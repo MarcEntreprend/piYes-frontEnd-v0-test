@@ -1,16 +1,16 @@
-'use client'
+"use client";
 
-import { useNav } from '../navigation'
-import { PrimaryButton } from '../primary-button'
-import { Avatar } from '../avatar'
-import { formatShortHTG } from '@/lib/format'
-import { Check, Share2, Repeat } from 'lucide-react'
+import { useNav } from "../navigation";
+import { PrimaryButton } from "../primary-button";
+import { Avatar } from "../avatar";
+import { formatShortHTG } from "@/lib/format";
+import { Check, Share2, Repeat } from "lucide-react";
 
 export function SendSuccessScreen() {
-  const { payload, reset } = useNav()
-  const contact = payload.contact
-  const amount = payload.amount ?? 0
-  const note = payload.note
+  const { payload, reset } = useNav();
+  const contact = payload.contact;
+  const amount = payload.amount ?? 0;
+  const note = payload.note;
 
   return (
     <div className="flex h-full flex-col bg-primary text-primary-foreground">
@@ -21,23 +21,33 @@ export function SendSuccessScreen() {
           </div>
         </div>
 
-        <p className="mt-8 text-sm font-medium text-primary-foreground/70">Lajan an voye</p>
+        <p className="mt-8 text-sm font-medium text-primary-foreground/70">
+          Lajan an voye
+        </p>
         <p className="mt-2 text-4xl font-extrabold tracking-tight tabular-nums">
           {formatShortHTG(amount)}
         </p>
 
         {contact ? (
           <div className="mt-8 flex items-center gap-3 rounded-full bg-primary-foreground/10 py-2 pl-2 pr-5">
-            <Avatar initials={contact.initials} color={contact.avatarColor} size="sm" />
+            <Avatar
+              initials={contact.initials}
+              color={contact.avatarColor}
+              size="sm"
+            />
             <div className="text-left">
-              <p className="text-sm font-semibold leading-tight">{contact.name}</p>
-              <p className="text-xs text-primary-foreground/60">{contact.tag}</p>
+              <p className="text-sm font-semibold leading-tight">
+                {contact.name}
+              </p>
+              <p className="text-xs text-primary-foreground/60">
+                {contact.tag}
+              </p>
             </div>
           </div>
         ) : null}
 
         {note ? (
-          <p className="mt-5 max-w-[240px] text-pretty text-sm text-primary-foreground/70">
+          <p className="mt-5 max-w-60 text-pretty text-sm text-primary-foreground/70">
             {'"'}
             {note}
             {'"'}
@@ -56,10 +66,10 @@ export function SendSuccessScreen() {
             Voye ankò
           </button>
         </div>
-        <PrimaryButton variant="onPrimary" onClick={() => reset('home')}>
+        <PrimaryButton variant="onPrimary" onClick={() => reset("home")}>
           Fini
         </PrimaryButton>
       </div>
     </div>
-  )
+  );
 }
