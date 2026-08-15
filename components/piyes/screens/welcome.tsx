@@ -1,5 +1,3 @@
-// components\piyes\screens\welcome.tsx
-
 "use client";
 
 import { ShieldCheck, Zap, Users } from "lucide-react";
@@ -8,9 +6,11 @@ import { Logo } from "../logo";
 import { PrimaryButton } from "../primary-button";
 import { useNav } from "../navigation";
 import { formatShortHTG } from "@/lib/format";
+import { appConfig } from "@/lib/data/config";
 
 export function WelcomeScreen() {
   const { push } = useNav();
+  const { welcomePreview } = appConfig;
 
   return (
     <div className="flex h-full flex-col bg-primary text-primary-foreground">
@@ -26,25 +26,25 @@ export function WelcomeScreen() {
               Balans ou
             </p>
             <p className="mt-1 text-4xl font-extrabold tracking-tight tabular-nums">
-              {formatShortHTG(48250)}
+              {formatShortHTG(welcomePreview.balance)}
             </p>
             <div className="mt-5 flex gap-3">
               <div className="flex-1 rounded-2xl bg-success/12 px-3 py-3 text-center">
                 <p className="text-xs font-medium text-success">Resevwa</p>
                 <p className="mt-0.5 text-sm font-bold text-foreground">
-                  +5 000
+                  +{welcomePreview.receive.toLocaleString("fr-FR")}
                 </p>
               </div>
               <div className="flex-1 rounded-2xl bg-primary/10 px-3 py-3 text-center">
                 <p className="text-xs font-medium text-primary">Voye</p>
                 <p className="mt-0.5 text-sm font-bold text-foreground">
-                  3 200
+                  {welcomePreview.send.toLocaleString("fr-FR")}
                 </p>
               </div>
             </div>
           </div>
           <span className="animate-pop absolute -right-1 top-6 rounded-2xl bg-accent px-3 py-2 text-sm font-bold text-accent-foreground shadow-lg">
-            +5 000 HTG
+            +{welcomePreview.badge.toLocaleString("fr-FR")} HTG
           </span>
         </div>
 

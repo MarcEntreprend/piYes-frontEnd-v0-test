@@ -1,14 +1,15 @@
 import type { User } from '@/lib/types'
+import { mockAuthUser } from '@/data'
 
-// Mock current user. Replace with a Supabase `profiles` row later.
+// Current user — sourced exclusively from /data (auth domain).
 export const currentUser: User = {
-  id: 'usr_001',
-  fullName: 'Naïka Jean-Baptiste',
-  tag: '@naika',
-  phone: '+509 3 44 12 88',
-  email: 'naika.jb@gmail.com',
-  avatarColor: 'primary',
-  initials: 'NJ',
-  verified: true,
-  balanceHTG: 48250.75,
+  id: mockAuthUser.id,
+  fullName: mockAuthUser.name,
+  tag: mockAuthUser.tag,
+  phone: mockAuthUser.phone,
+  email: mockAuthUser.email,
+  avatarColor: mockAuthUser.avatarColor ?? 'primary',
+  initials: mockAuthUser.initials ?? 'PY',
+  verified: mockAuthUser.verified ?? true,
+  balanceHTG: mockAuthUser.balance,
 }

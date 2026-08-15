@@ -1,71 +1,14 @@
 import type { Contact } from '@/lib/types'
+import { mockContacts } from '@/data'
 
-// Mock contacts (other piYès users). Replace with a Supabase query later.
-export const contacts: Contact[] = [
-  {
-    id: 'ct_001',
-    name: 'Woodline Pierre',
-    tag: '@woodline',
-    phone: '+509 3 71 09 22',
-    initials: 'WP',
-    avatarColor: 'chart-1',
-    favorite: true,
-    lastSentHTG: 2500,
-  },
-  {
-    id: 'ct_002',
-    name: 'Rose-Berline Casimir',
-    tag: '@roseb',
-    phone: '+509 4 12 88 01',
-    initials: 'RC',
-    avatarColor: 'chart-2',
-    favorite: true,
-    lastSentHTG: 3200,
-  },
-  {
-    id: 'ct_003',
-    name: 'Jonas Alcindor',
-    tag: '@jonas',
-    phone: '+509 3 90 55 47',
-    initials: 'JA',
-    avatarColor: 'chart-5',
-    favorite: true,
-  },
-  {
-    id: 'ct_004',
-    name: 'Fabiola Désir',
-    tag: '@fabiola',
-    phone: '+509 4 66 21 90',
-    initials: 'FD',
-    avatarColor: 'chart-3',
-    favorite: false,
-    lastSentHTG: 1000,
-  },
-  {
-    id: 'ct_005',
-    name: 'Kervens Louis',
-    tag: '@kervens',
-    phone: '+509 3 22 47 13',
-    initials: 'KL',
-    avatarColor: 'chart-4',
-    favorite: false,
-  },
-  {
-    id: 'ct_006',
-    name: 'Manuela Charles',
-    tag: '@manuela',
-    phone: '+509 4 80 33 76',
-    initials: 'MC',
-    avatarColor: 'chart-1',
-    favorite: false,
-  },
-  {
-    id: 'ct_007',
-    name: 'Steevens Joseph',
-    tag: '@steevens',
-    phone: '+509 3 55 90 12',
-    initials: 'SJ',
-    avatarColor: 'chart-2',
-    favorite: false,
-  },
-]
+// Contacts (other piYès users) — sourced exclusively from /data (contacts domain).
+export const contacts: Contact[] = mockContacts.map((c) => ({
+  id: c.id,
+  name: c.name,
+  tag: c.tag,
+  phone: c.phone ?? '',
+  initials: c.initials ?? c.name.slice(0, 2).toUpperCase(),
+  avatarColor: c.avatarColor ?? 'primary',
+  favorite: c.favorite ?? false,
+  lastSentHTG: c.lastSentHTG,
+}))

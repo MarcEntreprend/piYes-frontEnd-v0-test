@@ -1,4 +1,6 @@
 // Formatting helpers shared across screens.
+// Display values (today's date, etc.) come from /data config, never hardcoded.
+import { appConfig } from '@/lib/data/config'
 
 export function formatHTG(amount: number, opts?: { withSign?: boolean }): string {
   const abs = Math.abs(amount)
@@ -43,7 +45,7 @@ export function formatTxDate(iso: string): string {
 
 export function formatDayGroup(iso: string): string {
   const d = new Date(iso)
-  const today = new Date('2026-08-13T12:00:00')
+  const today = new Date(appConfig.todayISO)
   const isSameDay = d.toDateString() === today.toDateString()
   const yesterday = new Date(today)
   yesterday.setDate(today.getDate() - 1)

@@ -1,56 +1,54 @@
-// components\piyes\screens\send-amount.tsx
+'use client'
 
-"use client";
+import { useEffect, useState } from 'react'
+import { Lock, Pencil } from 'lucide-react'
+import { StatusBar } from '../status-bar'
+import { ScreenHeader } from '../screen-header'
+import { Avatar } from '../avatar'
+import { Keypad } from '../keypad'
+import { PrimaryButton } from '../primary-button'
+import { useNav } from '../navigation'
+import { currentUser } from '@/lib/data/user'
+import { appConfig } from '@/lib/data/config'
+import { formatShortHTG } from '@/lib/format'
+import { cn } from '@/lib/utils'
+import type { Contact } from '@/lib/types'
 
-import { useEffect, useState } from "react";
-import { Lock, Pencil } from "lucide-react";
-import { StatusBar } from "../status-bar";
-import { ScreenHeader } from "../screen-header";
-import { Avatar } from "../avatar";
-import { Keypad } from "../keypad";
-import { PrimaryButton } from "../primary-button";
-import { useNav } from "../navigation";
-import { currentUser } from "@/lib/data/user";
-import { formatShortHTG } from "@/lib/format";
-import { cn } from "@/lib/utils";
-import type { Contact } from "@/lib/types";
-
-const quickAmounts = [500, 1000, 2500, 5000];
-const PIN_LENGTH = 4;
+const PIN_LENGTH = 4
 
 const fallbackContact: Contact = {
-  id: "self",
-  name: "Kont piYès",
+  id: 'self',
+  name: appConfig.fallbackContactName,
   tag: currentUser.tag,
   phone: currentUser.phone,
-  initials: "PY",
-  avatarColor: "primary",
+  initials: appConfig.fallbackContactInitials,
+  avatarColor: 'primary',
   favorite: false,
-};
+}
 
 export function SendAmountScreen() {
-  const { payload, push } = useNav();
-  const contact = payload.contact ?? fallbackContact;
-  const [amount, setAmount] = useState("");
-  const [note, setNote] = useState("");
-  const [showPin, setShowPin] = useState(false);
-  const [pin, setPin] = useState("");
+  const { payload, push } = useNav()
+  const contact = payload.contact ?? fallbackContact
+  const [amount, setAmount] = useState('')
+  const [note, setNote] = useState('')
+  const [showPin, setShowPin] = useState(false)
+  const [pin, setPin] = useState('')
 
-  const value = Number(amount || "0");
-  const tooMuch = value > currentUser.balanceHTG;
-  const canSend = value > 0 && !tooMuch;
+  const value = Number(amount || '0')
+  const tooMuch = value > currentUser.balanceHTG
+  const canSend = value > 0 && !tooMuch
 
   useEffect(() => {
     if (pin.length === PIN_LENGTH) {
       const t = setTimeout(
-        () => push("send-success", { contact, amount: value, note }),
+        () => push('send-success', { contact, amount: value, note }),
         280,
-      );
-      return () => clearTimeout(t);
+      )
+      return () => clearTimeout(t)
     }
-  }, [pin, push, contact, value, note]);
+  }, [pin, push, contact, value, note])
 
-  if (!contact) return null;
+  if (!contact) return null
 
   return (
     <div className="flex h-full flex-col">
@@ -60,18 +58,10 @@ export function SendAmountScreen() {
       <div className="flex flex-1 flex-col px-6">
         {/* Recipient */}
         <div className="flex items-center gap-3 rounded-2xl bg-secondary p-3">
-          <Avatar
-            initials={contact.initials}
-            color={contact.avatarColor}
-            size="md"
-          />
+          <Avatar initials={contact.initials} color={contact.avatarColor} size="md" />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[15px] font-bold leading-tight">
-              {contact.name}
-            </p>
-            <p className="truncate text-sm text-muted-foreground">
-              {contact.tag}
-            </p>
+            <p className="truncate text-[15px] font-bold leading-tight">{contact.name}</p>
+            <p className="truncate text-sm text-muted-foreground">{contact.tag}</p>
           </div>
           <span className="rounded-full bg-success/12 px-2.5 py-1 text-xs font-semibold text-success">
             piYès
@@ -82,34 +72,26 @@ export function SendAmountScreen() {
         <div className="flex flex-1 flex-col items-center justify-center">
           <p
             className={cn(
-              "text-5xl font-extrabold tabular-nums transition-colors",
-              value === 0
-                ? "text-muted-foreground/40"
-                : tooMuch
-                  ? "text-destructive"
-                  : "text-foreground",
+              'text-5xl font-extrabold tabular-nums transition-colors',
+              value === 0 ? 'text-muted-foreground/40' : tooMuch ? 'text-destructive' : 'text-foreground',
             )}
           >
-            {value === 0 ? "0" : new Intl.NumberFormat("fr-FR").format(value)}
-            <span className="ml-2 text-2xl font-bold text-muted-foreground">
-              HTG
-            </span>
+            {value === 0 ? '0' : new Intl.NumberFormat('fr-FR').format(value)}
+            <span className="ml-2 text-2xl font-bold text-muted-foreground">HTG</span>
           </p>
           <p className="mt-2 text-sm text-muted-foreground">
-            {tooMuch
-              ? "Balans ou pa sifi"
-              : `Balans: ${formatShortHTG(currentUser.balanceHTG)}`}
+            {tooMuch ? 'Balans ou pa sifi' : `Balans: ${formatShortHTG(currentUser.balanceHTG)}`}
           </p>
 
           <div className="mt-5 flex flex-wrap justify-center gap-2">
-            {quickAmounts.map((q) => (
+            {appConfig.quickAmounts.map((q) => (
               <button
                 key={q}
                 type="button"
                 onClick={() => setAmount(String(q))}
                 className="rounded-full bg-secondary px-4 py-2 text-sm font-semibold transition-colors hover:bg-muted active:scale-95"
               >
-                {new Intl.NumberFormat("fr-FR").format(q)}
+                {new Intl.NumberFormat('fr-FR').format(q)}
               </button>
             ))}
           </div>
@@ -129,13 +111,11 @@ export function SendAmountScreen() {
         <div className="pb-4">
           <Keypad
             className="mb-3"
-            onKey={(d) =>
-              setAmount((a) => (a.length < 7 ? (a === "0" ? d : a + d) : a))
-            }
+            onKey={(d) => setAmount((a) => (a.length < 7 ? (a === '0' ? d : a + d) : a))}
             onDelete={() => setAmount((a) => a.slice(0, -1))}
           />
           <PrimaryButton disabled={!canSend} onClick={() => setShowPin(true)}>
-            Voye {value > 0 ? formatShortHTG(value) : ""}
+            Voye {value > 0 ? formatShortHTG(value) : ''}
           </PrimaryButton>
         </div>
       </div>
@@ -145,7 +125,7 @@ export function SendAmountScreen() {
         <PinSheet pin={pin} setPin={setPin} onClose={() => setShowPin(false)} />
       ) : null}
     </div>
-  );
+  )
 }
 
 function PinSheet({
@@ -153,9 +133,9 @@ function PinSheet({
   setPin,
   onClose,
 }: {
-  pin: string;
-  setPin: (fn: (p: string) => string) => void;
-  onClose: () => void;
+  pin: string
+  setPin: (fn: (p: string) => string) => void
+  onClose: () => void
 }) {
   return (
     <div className="absolute inset-0 z-50 flex flex-col justify-end">
@@ -172,16 +152,14 @@ function PinSheet({
             <Lock className="size-6" strokeWidth={2.2} />
           </span>
           <h2 className="mt-3 text-lg font-extrabold">Antre kòd sekrè ou</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Pou konfime peman an
-          </p>
+          <p className="mt-1 text-sm text-muted-foreground">Pou konfime peman an</p>
           <div className="mt-5 flex gap-4">
             {Array.from({ length: PIN_LENGTH }).map((_, i) => (
               <span
                 key={i}
                 className={cn(
-                  "size-4 rounded-full transition-all duration-200",
-                  i < pin.length ? "scale-110 bg-primary" : "bg-input",
+                  'size-4 rounded-full transition-all duration-200',
+                  i < pin.length ? 'scale-110 bg-primary' : 'bg-input',
                 )}
               />
             ))}
@@ -194,5 +172,5 @@ function PinSheet({
         />
       </div>
     </div>
-  );
+  )
 }

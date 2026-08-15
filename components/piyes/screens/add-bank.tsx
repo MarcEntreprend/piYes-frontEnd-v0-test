@@ -1,21 +1,19 @@
-// components\piyes\screens\add-bank.tsx
+'use client'
 
-"use client";
-
-import { useState } from "react";
-import { Smartphone, Landmark, Check, ShieldCheck } from "lucide-react";
-import { StatusBar } from "../status-bar";
-import { ScreenHeader } from "../screen-header";
-import { PrimaryButton } from "../primary-button";
-import { useNav } from "../navigation";
-import { bankOptions } from "@/lib/data/banks";
-import { avatarBg } from "../tokens";
-import { cn } from "@/lib/utils";
+import { useState } from 'react'
+import { Smartphone, Landmark, Check, ShieldCheck } from 'lucide-react'
+import { StatusBar } from '../status-bar'
+import { ScreenHeader } from '../screen-header'
+import { PrimaryButton } from '../primary-button'
+import { useNav } from '../navigation'
+import { bankOptions } from '@/lib/data/banks'
+import { avatarBg } from '../tokens'
+import { cn } from '@/lib/utils'
 
 export function AddBankScreen() {
-  const { back } = useNav();
-  const [tab, setTab] = useState<"moncash" | "bank">("moncash");
-  const [selected, setSelected] = useState<string | null>(null);
+  const { back } = useNav()
+  const [tab, setTab] = useState<'moncash' | 'bank'>('moncash')
+  const [selected, setSelected] = useState<string | null>(null)
 
   return (
     <div className="flex h-full flex-col">
@@ -27,40 +25,36 @@ export function AddBankScreen() {
         <div className="flex rounded-2xl bg-secondary p-1">
           {(
             [
-              { id: "moncash", label: "MonCash", icon: Smartphone },
-              { id: "bank", label: "Bank", icon: Landmark },
+              { id: 'moncash', label: 'MonCash', icon: Smartphone },
+              { id: 'bank', label: 'Bank', icon: Landmark },
             ] as const
           ).map((t) => {
-            const Icon = t.icon;
-            const on = tab === t.id;
+            const Icon = t.icon
+            const on = tab === t.id
             return (
               <button
                 key={t.id}
                 onClick={() => {
-                  setTab(t.id);
-                  setSelected(null);
+                  setTab(t.id)
+                  setSelected(null)
                 }}
                 className={cn(
-                  "flex flex-1 items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-bold transition-all",
-                  on
-                    ? "bg-card text-foreground shadow-sm"
-                    : "text-muted-foreground",
+                  'flex flex-1 items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-bold transition-all',
+                  on ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground',
                 )}
               >
                 <Icon className="size-4" />
                 {t.label}
               </button>
-            );
+            )
           })}
         </div>
 
-        {tab === "moncash" ? (
+        {tab === 'moncash' ? (
           <div className="mt-6 flex flex-1 flex-col">
             <label className="text-sm font-semibold">Nimewo MonCash ou</label>
             <div className="mt-2 flex items-center gap-2 rounded-2xl bg-secondary px-4 py-3.5">
-              <span className="text-sm font-bold text-muted-foreground">
-                +509
-              </span>
+              <span className="text-sm font-bold text-muted-foreground">+509</span>
               <input
                 inputMode="tel"
                 placeholder="3 44 00 00"
@@ -76,19 +70,19 @@ export function AddBankScreen() {
             <p className="text-sm font-semibold">Chwazi bank ou</p>
             <div className="mt-3 flex flex-col gap-2.5">
               {bankOptions.map((b) => {
-                const on = selected === b.id;
+                const on = selected === b.id
                 return (
                   <button
                     key={b.id}
                     onClick={() => setSelected(b.id)}
                     className={cn(
-                      "flex items-center gap-3 rounded-2xl p-3.5 text-left ring-1 transition",
-                      on ? "bg-primary/6 ring-primary" : "bg-card ring-border",
+                      'flex items-center gap-3 rounded-2xl p-3.5 text-left ring-1 transition',
+                      on ? 'bg-primary/6 ring-primary' : 'bg-card ring-border',
                     )}
                   >
                     <span
                       className={cn(
-                        "flex size-10 items-center justify-center rounded-xl text-xs font-extrabold",
+                        'flex size-10 items-center justify-center rounded-xl text-xs font-extrabold',
                         avatarBg[b.logoColor] ?? avatarBg.primary,
                       )}
                     >
@@ -103,7 +97,7 @@ export function AddBankScreen() {
                       <span className="size-5 rounded-full ring-1 ring-inset ring-border" />
                     )}
                   </button>
-                );
+                )
               })}
             </div>
           </div>
@@ -114,11 +108,14 @@ export function AddBankScreen() {
             <ShieldCheck className="size-4 text-success" />
             Koneksyon sekirize ak chifman
           </div>
-          <PrimaryButton disabled={tab === "bank" && !selected} onClick={back}>
+          <PrimaryButton
+            disabled={tab === 'bank' && !selected}
+            onClick={back}
+          >
             Konekte
           </PrimaryButton>
         </div>
       </div>
     </div>
-  );
+  )
 }

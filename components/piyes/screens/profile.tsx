@@ -1,5 +1,3 @@
-// components\piyes\screens\profile.tsx
-
 "use client";
 
 import {
@@ -13,12 +11,17 @@ import {
   ChevronRight,
   QrCode,
   Lock,
+  UserCheck,
+  Eye,
+  KeyRound,
+  TicketPercent,
 } from "lucide-react";
 import { StatusBar } from "../status-bar";
 import { TabBar } from "../tab-bar";
 import { Avatar } from "../avatar";
 import { useNav } from "../navigation";
 import { currentUser } from "@/lib/data/user";
+import { appConfig } from "@/lib/data/config";
 import type { ScreenName } from "../navigation";
 
 type Row = {
@@ -44,14 +47,18 @@ export function ProfileScreen() {
         },
         { icon: CreditCard, label: "Bank ak MonCash", to: "wallet" },
         { icon: QrCode, label: "Kòd QR mwen", to: "receive" },
+        { icon: UserCheck, label: "Verifye idantite", to: "identity-verification" },
+        { icon: KeyRound, label: "Kle API", to: "keys-management" },
       ],
     },
     {
       title: "Preferans",
       rows: [
+        { icon: Eye, label: "Vi prive", to: "privacy-settings" },
+        { icon: TicketPercent, label: "Pwomosyon", to: "promotions" },
         { icon: Bell, label: "Notifikasyon", to: "notifications" },
-        { icon: Globe, label: "Lang", hint: "Kreyòl" },
-        { icon: CircleHelp, label: "Èd ak sipò" },
+        { icon: Globe, label: "Lang", hint: appConfig.defaultLanguage },
+        { icon: CircleHelp, label: "Èd ak sipò", to: "help-center" },
       ],
     },
   ];
@@ -136,7 +143,7 @@ export function ProfileScreen() {
         </button>
 
         <p className="mt-6 text-center text-xs text-muted-foreground">
-          piYès · vèsyon 1.0.0
+          {appConfig.appName} · vèsyon {appConfig.version}
         </p>
       </div>
 

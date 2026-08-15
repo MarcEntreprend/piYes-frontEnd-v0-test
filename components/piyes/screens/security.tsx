@@ -1,5 +1,3 @@
-// components\piyes\screens\security.tsx
-
 "use client";
 
 import { useState } from "react";
@@ -14,6 +12,7 @@ import {
 } from "lucide-react";
 import { StatusBar } from "../status-bar";
 import { ScreenHeader } from "../screen-header";
+import { appConfig } from "@/lib/data/config";
 import { cn } from "@/lib/utils";
 
 function Toggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
@@ -38,9 +37,10 @@ function Toggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
 }
 
 export function SecurityScreen() {
-  const [faceId, setFaceId] = useState(true);
-  const [fingerprint, setFingerprint] = useState(false);
-  const [confirmSend, setConfirmSend] = useState(true);
+  const defaults = appConfig.securityDefaults;
+  const [faceId, setFaceId] = useState(defaults.faceId);
+  const [fingerprint, setFingerprint] = useState(defaults.fingerprint);
+  const [confirmSend, setConfirmSend] = useState(defaults.confirmSend);
 
   const toggles = [
     {
@@ -68,7 +68,11 @@ export function SecurityScreen() {
 
   const actions = [
     { icon: KeyRound, label: "Chanje kòd sekrè (PIN)" },
-    { icon: Smartphone, label: "Aparèy ki konekte", hint: "2 aparèy" },
+    {
+      icon: Smartphone,
+      label: "Aparèy ki konekte",
+      hint: `${appConfig.connectedDevices} aparèy`,
+    },
   ];
 
   return (

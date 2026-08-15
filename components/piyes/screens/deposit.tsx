@@ -1,24 +1,16 @@
-//components\piyes\screens\deposit.tsx
+'use client'
 
-"use client";
-
-import {
-  Smartphone,
-  Landmark,
-  CreditCard,
-  ChevronRight,
-  Info,
-} from "lucide-react";
-import { StatusBar } from "../status-bar";
-import { ScreenHeader } from "../screen-header";
-import { useNav } from "../navigation";
-import { linkedAccounts } from "@/lib/data/banks";
-import { formatShortHTG } from "@/lib/format";
-import { avatarBg } from "../tokens";
-import { cn } from "@/lib/utils";
+import { Smartphone, Landmark, CreditCard, ChevronRight, Info } from 'lucide-react'
+import { StatusBar } from '../status-bar'
+import { ScreenHeader } from '../screen-header'
+import { useNav } from '../navigation'
+import { linkedAccounts } from '@/lib/data/banks'
+import { formatShortHTG } from '@/lib/format'
+import { avatarBg } from '../tokens'
+import { cn } from '@/lib/utils'
 
 export function DepositScreen() {
-  const { push } = useNav();
+  const { push } = useNav()
 
   return (
     <div className="flex h-full flex-col">
@@ -30,33 +22,19 @@ export function DepositScreen() {
           Chwazi kote ou vle pran lajan an pou mete nan bous piYès ou.
         </p>
 
-        <h2 className="mt-6 text-sm font-bold text-muted-foreground">
-          Kont ou yo
-        </h2>
+        <h2 className="mt-6 text-sm font-bold text-muted-foreground">Kont ou yo</h2>
         <div className="mt-3 flex flex-col gap-3">
           {linkedAccounts.map((acc) => {
-            const Icon = acc.kind === "moncash" ? Smartphone : Landmark;
+            const Icon = acc.kind === 'moncash' ? Smartphone : Landmark
             return (
               <button
                 key={acc.id}
-                onClick={() =>
-                  push("send-amount", {
-                    contact: {
-                      id: acc.id,
-                      name: acc.name,
-                      tag: acc.masked,
-                      phone: "",
-                      initials: acc.shortName,
-                      avatarColor: acc.logoColor,
-                      favorite: false,
-                    },
-                  })
-                }
+                onClick={() => push('send-amount', { contact: { id: acc.id, name: acc.name, tag: acc.masked, phone: '', initials: acc.shortName, avatarColor: acc.logoColor, favorite: false } })}
                 className="flex items-center gap-3 rounded-2xl bg-card p-4 text-left ring-1 ring-border transition active:scale-[0.98]"
               >
                 <span
                   className={cn(
-                    "flex size-11 items-center justify-center rounded-xl",
+                    'flex size-11 items-center justify-center rounded-xl',
                     avatarBg[acc.logoColor] ?? avatarBg.primary,
                   )}
                 >
@@ -66,20 +44,16 @@ export function DepositScreen() {
                   <p className="truncate font-bold leading-tight">{acc.name}</p>
                   <p className="text-sm text-muted-foreground">
                     {acc.masked}
-                    {acc.balanceHTG != null
-                      ? ` · ${formatShortHTG(acc.balanceHTG)}`
-                      : ""}
+                    {acc.balanceHTG != null ? ` · ${formatShortHTG(acc.balanceHTG)}` : ''}
                   </p>
                 </div>
                 <ChevronRight className="size-5 text-muted-foreground" />
               </button>
-            );
+            )
           })}
         </div>
 
-        <h2 className="mt-6 text-sm font-bold text-muted-foreground">
-          Lòt fason
-        </h2>
+        <h2 className="mt-6 text-sm font-bold text-muted-foreground">Lòt fason</h2>
         <button className="mt-3 flex w-full items-center gap-3 rounded-2xl bg-card p-4 text-left ring-1 ring-border transition active:scale-[0.98]">
           <span className="flex size-11 items-center justify-center rounded-xl bg-secondary text-foreground">
             <CreditCard className="size-5" strokeWidth={2.2} />
@@ -94,11 +68,10 @@ export function DepositScreen() {
         <div className="mt-6 flex items-start gap-2.5 rounded-2xl bg-primary/6 p-4 text-primary">
           <Info className="mt-0.5 size-4 shrink-0" />
           <p className="text-xs leading-relaxed">
-            Depo soti nan MonCash ak bank yo gratis. Lajan an rive nan bous ou
-            an kèk segonn.
+            Depo soti nan MonCash ak bank yo gratis. Lajan an rive nan bous ou an kèk segonn.
           </p>
         </div>
       </div>
     </div>
-  );
+  )
 }

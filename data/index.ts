@@ -1,0 +1,15 @@
+// Barrel export — mock data mirroring the piYès OpenAPI (v1.0.0).
+// The frontend imports from here instead of hardcoding values in screens.
+export * from './types'
+export * from './auth'
+export * from './user'
+export * from './transactions'
+export * from './contacts'
+export * from './friendship'
+export * from './scheduler'
+export * from './services'
+export * from './promotions'
+export * from './banks'
+export * from './openbanking'
+export * from './notifications'
+export * from './config'
