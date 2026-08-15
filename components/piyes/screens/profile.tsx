@@ -1,3 +1,5 @@
+// components\piyes\screens\profile.tsx
+
 "use client";
 
 import {

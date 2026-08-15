@@ -1,3 +1,5 @@
+// components\piyes\screens\receive.tsx
+
 "use client";
 
 import { useState } from "react";

@@ -1,18 +1,27 @@
-'use client'
+// components\piyes\screens\wallet.tsx
 
-import { Plus, ArrowDownToLine, ArrowUpFromLine, ChevronRight, Landmark, Smartphone } from 'lucide-react'
-import { StatusBar } from '../status-bar'
-import { TabBar } from '../tab-bar'
-import { useNav } from '../navigation'
-import { linkedAccounts } from '@/lib/data/banks'
-import { currentUser } from '@/lib/data/user'
-import { formatShortHTG } from '@/lib/format'
-import { avatarBg } from '../tokens'
-import { cn } from '@/lib/utils'
-import type { LinkedAccount } from '@/lib/types'
+"use client";
+
+import {
+  Plus,
+  ArrowDownToLine,
+  ArrowUpFromLine,
+  ChevronRight,
+  Landmark,
+  Smartphone,
+} from "lucide-react";
+import { StatusBar } from "../status-bar";
+import { TabBar } from "../tab-bar";
+import { useNav } from "../navigation";
+import { linkedAccounts } from "@/lib/data/banks";
+import { currentUser } from "@/lib/data/user";
+import { formatShortHTG } from "@/lib/format";
+import { avatarBg } from "../tokens";
+import { cn } from "@/lib/utils";
+import type { LinkedAccount } from "@/lib/types";
 
 export function WalletScreen() {
-  const { push } = useNav()
+  const { push } = useNav();
 
   return (
     <div className="flex h-full flex-col">
@@ -23,13 +32,15 @@ export function WalletScreen() {
 
         {/* piYès balance card */}
         <div className="mt-5 overflow-hidden rounded-3xl bg-primary p-5 text-primary-foreground shadow-xl shadow-primary/25">
-          <p className="text-sm font-medium text-primary-foreground/70">Balans piYès</p>
+          <p className="text-sm font-medium text-primary-foreground/70">
+            Balans piYès
+          </p>
           <p className="mt-1 text-3xl font-extrabold tabular-nums">
             {formatShortHTG(currentUser.balanceHTG)}
           </p>
           <div className="mt-5 flex gap-3">
             <button
-              onClick={() => push('deposit')}
+              onClick={() => push("deposit")}
               className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-primary-foreground py-3 text-sm font-bold text-primary transition active:scale-[0.97]"
             >
               <ArrowDownToLine className="size-4" />
@@ -46,7 +57,7 @@ export function WalletScreen() {
         <div className="mt-7 flex items-center justify-between">
           <h2 className="text-base font-bold">Kont ki konekte</h2>
           <button
-            onClick={() => push('add-bank')}
+            onClick={() => push("add-bank")}
             className="flex items-center gap-1 rounded-full bg-primary/10 px-3 py-1.5 text-xs font-bold text-primary transition active:scale-95"
           >
             <Plus className="size-3.5" />
@@ -61,7 +72,7 @@ export function WalletScreen() {
         </div>
 
         <button
-          onClick={() => push('add-bank')}
+          onClick={() => push("add-bank")}
           className="mt-3 flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-border py-4 text-sm font-semibold text-muted-foreground transition hover:border-primary/40 hover:text-primary active:scale-[0.98]"
         >
           <Plus className="size-4" />
@@ -71,16 +82,16 @@ export function WalletScreen() {
 
       <TabBar active="wallet" />
     </div>
-  )
+  );
 }
 
 function AccountCard({ account }: { account: LinkedAccount }) {
-  const Icon = account.kind === 'moncash' ? Smartphone : Landmark
+  const Icon = account.kind === "moncash" ? Smartphone : Landmark;
   return (
     <div className="flex items-center gap-3 rounded-2xl bg-card p-4 ring-1 ring-border">
       <span
         className={cn(
-          'flex size-11 items-center justify-center rounded-xl',
+          "flex size-11 items-center justify-center rounded-xl",
           avatarBg[account.logoColor] ?? avatarBg.primary,
         )}
       >
@@ -99,12 +110,14 @@ function AccountCard({ account }: { account: LinkedAccount }) {
       </div>
       {account.balanceHTG != null ? (
         <div className="text-right">
-          <p className="text-sm font-bold tabular-nums">{formatShortHTG(account.balanceHTG)}</p>
+          <p className="text-sm font-bold tabular-nums">
+            {formatShortHTG(account.balanceHTG)}
+          </p>
           <ChevronRight className="ml-auto size-4 text-muted-foreground" />
         </div>
       ) : (
         <ChevronRight className="size-4 text-muted-foreground" />
       )}
     </div>
-  )
+  );
 }

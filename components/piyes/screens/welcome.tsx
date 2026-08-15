@@ -1,3 +1,5 @@
+// components\piyes\screens\welcome.tsx
+
 "use client";
 
 import { ShieldCheck, Zap, Users } from "lucide-react";

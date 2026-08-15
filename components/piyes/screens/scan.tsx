@@ -1,3 +1,5 @@
+// components\piyes\screens\scan.tsx
+
 "use client";
 
 import { useEffect, useState } from "react";

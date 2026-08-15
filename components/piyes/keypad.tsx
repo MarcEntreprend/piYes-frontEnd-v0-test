@@ -1,7 +1,9 @@
-'use client'
+// components\piyes\keypad.tsx
 
-import { Delete } from 'lucide-react'
-import { cn } from '@/lib/utils'
+"use client";
+
+import { Delete } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 // Big, generous numeric keypad — easy to tap for every age group.
 export function Keypad({
@@ -10,18 +12,31 @@ export function Keypad({
   showDecimal = false,
   className,
 }: {
-  onKey: (digit: string) => void
-  onDelete: () => void
-  showDecimal?: boolean
-  className?: string
+  onKey: (digit: string) => void;
+  onDelete: () => void;
+  showDecimal?: boolean;
+  className?: string;
 }) {
-  const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', showDecimal ? '.' : '', '0', 'del']
+  const keys = [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    showDecimal ? "." : "",
+    "0",
+    "del",
+  ];
 
   return (
-    <div className={cn('grid grid-cols-3 gap-2', className)}>
+    <div className={cn("grid grid-cols-3 gap-2", className)}>
       {keys.map((k, i) => {
-        if (k === '') return <span key={i} />
-        if (k === 'del') {
+        if (k === "") return <span key={i} />;
+        if (k === "del") {
           return (
             <button
               key={i}
@@ -32,7 +47,7 @@ export function Keypad({
             >
               <Delete className="size-7" strokeWidth={2} />
             </button>
-          )
+          );
         }
         return (
           <button
@@ -43,8 +58,8 @@ export function Keypad({
           >
             {k}
           </button>
-        )
+        );
       })}
     </div>
-  )
+  );
 }

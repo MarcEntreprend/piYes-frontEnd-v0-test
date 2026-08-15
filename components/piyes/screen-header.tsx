@@ -1,8 +1,10 @@
-'use client'
+//components\piyes\screen-header.tsx
 
-import { ChevronLeft } from 'lucide-react'
-import { cn } from '@/lib/utils'
-import { useNav } from './navigation'
+"use client";
+
+import { ChevronLeft } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { useNav } from "./navigation";
 
 export function ScreenHeader({
   title,
@@ -11,15 +13,15 @@ export function ScreenHeader({
   onBack,
   className,
 }: {
-  title?: string
-  subtitle?: string
-  right?: React.ReactNode
-  onBack?: () => void
-  className?: string
+  title?: string;
+  subtitle?: string;
+  right?: React.ReactNode;
+  onBack?: () => void;
+  className?: string;
 }) {
-  const { back } = useNav()
+  const { back } = useNav();
   return (
-    <header className={cn('flex items-center gap-3 px-5 py-3', className)}>
+    <header className={cn("flex items-center gap-3 px-5 py-3", className)}>
       <button
         type="button"
         onClick={onBack ?? back}
@@ -29,10 +31,14 @@ export function ScreenHeader({
         <ChevronLeft className="size-6" strokeWidth={2.4} />
       </button>
       <div className="min-w-0 flex-1">
-        {title ? <h1 className="truncate text-lg font-bold leading-tight">{title}</h1> : null}
-        {subtitle ? <p className="truncate text-sm text-muted-foreground">{subtitle}</p> : null}
+        {title ? (
+          <h1 className="truncate text-lg font-bold leading-tight">{title}</h1>
+        ) : null}
+        {subtitle ? (
+          <p className="truncate text-sm text-muted-foreground">{subtitle}</p>
+        ) : null}
       </div>
       {right}
     </header>
-  )
+  );
 }

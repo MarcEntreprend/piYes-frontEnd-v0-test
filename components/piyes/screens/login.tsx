@@ -1,16 +1,18 @@
-'use client'
+// components\piyes\screens\login.tsx
 
-import { useState } from 'react'
-import { Phone, Lock, Eye, EyeOff } from 'lucide-react'
-import { StatusBar } from '../status-bar'
-import { ScreenHeader } from '../screen-header'
-import { Field } from '../field'
-import { PrimaryButton } from '../primary-button'
-import { useNav } from '../navigation'
+"use client";
+
+import { useState } from "react";
+import { Phone, Lock, Eye, EyeOff } from "lucide-react";
+import { StatusBar } from "../status-bar";
+import { ScreenHeader } from "../screen-header";
+import { Field } from "../field";
+import { PrimaryButton } from "../primary-button";
+import { useNav } from "../navigation";
 
 export function LoginScreen() {
-  const { push, replace } = useNav()
-  const [show, setShow] = useState(false)
+  const { push, replace } = useNav();
+  const [show, setShow] = useState(false);
 
   return (
     <div className="flex h-full flex-col">
@@ -24,8 +26,8 @@ export function LoginScreen() {
         <form
           className="mt-8 space-y-4"
           onSubmit={(e) => {
-            e.preventDefault()
-            push('otp')
+            e.preventDefault();
+            push("otp");
           }}
         >
           <Field
@@ -41,7 +43,7 @@ export function LoginScreen() {
             <Field
               label="Modpas"
               icon={Lock}
-              type={show ? 'text' : 'password'}
+              type={show ? "text" : "password"}
               placeholder="••••••••"
               defaultValue="motdepasse"
               autoComplete="current-password"
@@ -52,10 +54,17 @@ export function LoginScreen() {
                 onClick={() => setShow((s) => !s)}
                 className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
               >
-                {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-                {show ? 'Kache modpas' : 'Montre modpas'}
+                {show ? (
+                  <EyeOff className="size-4" />
+                ) : (
+                  <Eye className="size-4" />
+                )}
+                {show ? "Kache modpas" : "Montre modpas"}
               </button>
-              <button type="button" className="text-sm font-semibold text-primary hover:underline">
+              <button
+                type="button"
+                className="text-sm font-semibold text-primary hover:underline"
+              >
                 Ou bliye modpas?
               </button>
             </div>
@@ -67,10 +76,10 @@ export function LoginScreen() {
         </form>
 
         <div className="mt-auto pb-10 pt-6 text-center text-sm text-muted-foreground">
-          Ou pa gen kont?{' '}
+          Ou pa gen kont?{" "}
           <button
             type="button"
-            onClick={() => replace('register')}
+            onClick={() => replace("register")}
             className="font-bold text-primary hover:underline"
           >
             Enskri kounye a
@@ -78,5 +87,5 @@ export function LoginScreen() {
         </div>
       </div>
     </div>
-  )
+  );
 }

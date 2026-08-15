@@ -1,3 +1,5 @@
+// components\piyes\screens\send-success.tsx
+
 "use client";
 
 import { useNav } from "../navigation";

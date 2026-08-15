@@ -1,13 +1,15 @@
-import { Signal, Wifi, BatteryFull } from 'lucide-react'
-import { cn } from '@/lib/utils'
+//components\piyes\status-bar.tsx
+
+import { Signal, Wifi, BatteryFull } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 // iOS-style status bar to reinforce the "real phone" mockup feeling.
 export function StatusBar({ dark = false }: { dark?: boolean }) {
   return (
     <div
       className={cn(
-        'flex h-11 shrink-0 items-center justify-between px-6 pt-1 text-[13px] font-semibold tabular-nums',
-        dark ? 'text-white' : 'text-foreground',
+        "flex h-11 shrink-0 items-center justify-between px-6 pt-1 text-[13px] font-semibold tabular-nums",
+        dark ? "text-white" : "text-foreground",
       )}
     >
       <span>9:41</span>
@@ -17,5 +19,5 @@ export function StatusBar({ dark = false }: { dark?: boolean }) {
         <BatteryFull className="size-5" strokeWidth={2} />
       </div>
     </div>
-  )
+  );
 }
