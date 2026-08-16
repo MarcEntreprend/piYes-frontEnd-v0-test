@@ -1,8 +1,9 @@
 'use client'
 
-import { ArrowDownLeft, ArrowUpRight, ShieldAlert, Info, type LucideIcon } from 'lucide-react'
+import { ArrowDownLeft, ArrowUpRight, ShieldAlert, Info, Settings as SettingsIcon, type LucideIcon } from 'lucide-react'
 import { StatusBar } from '../status-bar'
 import { ScreenHeader } from '../screen-header'
+import { useNav } from '../navigation'
 import { notifications } from '@/lib/data/notifications'
 import { cn } from '@/lib/utils'
 
@@ -14,10 +15,23 @@ const iconMap: Record<string, { Icon: LucideIcon; cls: string }> = {
 }
 
 export function NotificationsScreen() {
+  const { push } = useNav()
   return (
     <div className="flex h-full flex-col">
       <StatusBar />
-      <ScreenHeader title="Notifikasyon" />
+      <ScreenHeader
+        title="Notifikasyon"
+        right={
+          <button
+            type="button"
+            onClick={() => push('notifications-settings')}
+            aria-label="Paramèt notifikasyon"
+            className="flex size-10 items-center justify-center rounded-full bg-secondary text-secondary-foreground transition-all active:scale-90"
+          >
+            <SettingsIcon className="size-5" strokeWidth={2.2} />
+          </button>
+        }
+      />
 
       <div className="flex-1 overflow-y-auto no-scrollbar px-5 pb-6">
         <div className="space-y-2">

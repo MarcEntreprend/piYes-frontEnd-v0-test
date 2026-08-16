@@ -18,7 +18,7 @@ const methodLabel: Record<string, string> = {
 }
 
 export function TransactionScreen() {
-  const { payload } = useNav()
+  const { payload, push } = useNav()
   const tx = transactions.find((t) => t.id === payload.transactionId) ?? transactions[0]
   const { Icon, tone } = txVisual(tx)
   const credit = isCredit(tx.type)
@@ -78,7 +78,7 @@ export function TransactionScreen() {
         </div>
 
         <div className="mt-6 space-y-3">
-          <PrimaryButton>
+          <PrimaryButton onClick={() => push('receipt', { transactionId: tx.id })}>
             <Share2 className="size-5" strokeWidth={2.2} />
             Pataje resi a
           </PrimaryButton>

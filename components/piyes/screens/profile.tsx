@@ -15,6 +15,8 @@ import {
   Eye,
   KeyRound,
   TicketPercent,
+  Users,
+  Settings,
 } from "lucide-react";
 import { StatusBar } from "../status-bar";
 import { TabBar } from "../tab-bar";
@@ -49,6 +51,8 @@ export function ProfileScreen() {
         { icon: QrCode, label: "Kòd QR mwen", to: "receive" },
         { icon: UserCheck, label: "Verifye idantite", to: "identity-verification" },
         { icon: KeyRound, label: "Kle API", to: "keys-management" },
+        { icon: Users, label: "Kontak", to: "contacts" },
+        { icon: Settings, label: "Paramèt", to: "settings" },
       ],
     },
     {

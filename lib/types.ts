@@ -52,6 +52,7 @@ export type {
   ObpAccount,
   ObpTransaction,
   AppConfig,
+  NotificationPrefs,
 } from '@/data'
 
 // ----------------------------------------------------------- View model types

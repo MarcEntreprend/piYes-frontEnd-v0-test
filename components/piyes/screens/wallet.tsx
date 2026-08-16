@@ -35,7 +35,10 @@ export function WalletScreen() {
               <ArrowDownToLine className="size-4" />
               Depoze
             </button>
-            <button className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-primary-foreground/15 py-3 text-sm font-bold transition active:scale-[0.97]">
+            <button
+              onClick={() => push('withdraw')}
+              className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-primary-foreground/15 py-3 text-sm font-bold transition active:scale-[0.97]"
+            >
               <ArrowUpFromLine className="size-4" />
               Retire
             </button>
@@ -99,9 +102,13 @@ export function WalletScreen() {
 }
 
 function AccountCard({ account }: { account: LinkedAccount }) {
+  const { push } = useNav()
   const Icon = account.kind === 'moncash' ? Smartphone : Landmark
   return (
-    <div className="flex items-center gap-3 rounded-2xl bg-card p-4 ring-1 ring-border">
+    <button
+      onClick={() => push('bank-history', { accountId: account.id })}
+      className="flex items-center gap-3 rounded-2xl bg-card p-4 text-left ring-1 ring-border transition active:scale-[0.98]"
+    >
       <span
         className={cn(
           'flex size-11 items-center justify-center rounded-xl',
@@ -129,6 +136,6 @@ function AccountCard({ account }: { account: LinkedAccount }) {
       ) : (
         <ChevronRight className="size-4 text-muted-foreground" />
       )}
-    </div>
+    </button>
   )
 }

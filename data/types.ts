@@ -436,6 +436,14 @@ export type AppNotification = {
   unread: boolean
 }
 
+export type NotificationPrefs = {
+  push: boolean
+  email: boolean
+  sms: boolean
+  security: boolean
+  promotions: boolean
+}
+
 export type AppConfig = {
   appName: string
   version: string

@@ -1,6 +1,6 @@
 // Mock data for the in-app notifications feed.
 // Source de vérité : ce fichier — les écrans n'ont pas de valeurs codées en dur.
-import type { AppNotification } from './types'
+import type { AppNotification, NotificationPrefs } from './types'
 
 export const mockNotifications: AppNotification[] = [
   {
@@ -36,3 +36,12 @@ export const mockNotifications: AppNotification[] = [
     unread: false,
   },
 ]
+
+// Préférences de notifications par défaut.
+export const mockNotificationPrefs: NotificationPrefs = {
+  push: true,
+  email: false,
+  sms: true,
+  security: true,
+  promotions: true,
+}

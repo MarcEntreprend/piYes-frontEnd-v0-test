@@ -1,10 +1,11 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { Search, ArrowDownLeft, ArrowUpRight } from 'lucide-react'
+import { Search, ArrowDownLeft, ArrowUpRight, BarChart3 } from 'lucide-react'
 import { StatusBar } from '../status-bar'
 import { TabBar } from '../tab-bar'
 import { TransactionRow } from '../transaction-row'
+import { useNav } from '../navigation'
 import { transactions } from '@/lib/data/transactions'
 import { formatDayGroup, isCredit, formatShortHTG } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -18,6 +19,7 @@ const filters: { key: Filter; label: string }[] = [
 ]
 
 export function ActivityScreen() {
+  const { push } = useNav()
   const [filter, setFilter] = useState<Filter>('all')
   const [query, setQuery] = useState('')
 
@@ -57,7 +59,17 @@ export function ActivityScreen() {
       <StatusBar />
 
       <div className="px-5 py-2">
-        <h1 className="text-2xl font-extrabold">Aktivite</h1>
+        <div className="flex items-center justify-between">
+          <h1 className="text-2xl font-extrabold">Aktivite</h1>
+          <button
+            type="button"
+            onClick={() => push('report')}
+            aria-label="Rapò"
+            className="flex size-10 items-center justify-center rounded-full bg-secondary text-secondary-foreground transition-all active:scale-90"
+          >
+            <BarChart3 className="size-5" strokeWidth={2.2} />
+          </button>
+        </div>
       </div>
 
       {/* In / Out summary */}
