@@ -1,92 +1,122 @@
-'use client'
+"use client";
 
-import { useMemo, useState } from 'react'
-import { Globe, Check, ArrowRight, Search, Banknote, Landmark, Smartphone, X } from 'lucide-react'
-import { StatusBar } from '../status-bar'
-import { ScreenHeader } from '../screen-header'
-import { Field } from '../field'
-import { Keypad } from '../keypad'
-import { PrimaryButton } from '../primary-button'
-import { SecurePinSheet } from '../secure-pin-sheet'
-import { useNav } from '../navigation'
-import { useToast } from '../toast'
-import { intlCountries } from '@/lib/data/international'
-import { currentUser, updateUserMock } from '@/lib/data/user'
-import { calculateFees } from '@/lib/data/finance'
-import { formatShortHTG } from '@/lib/format'
-import { cn } from '@/lib/utils'
-import type { IntlCountry } from '@/data'
+import { useMemo, useState } from "react";
+import {
+  Globe,
+  Check,
+  ArrowRight,
+  Search,
+  Banknote,
+  Landmark,
+  Smartphone,
+  X,
+} from "lucide-react";
+import { StatusBar } from "../status-bar";
+import { ScreenHeader } from "../screen-header";
+import { Field } from "../field";
+import { Keypad } from "../keypad";
+import { PrimaryButton } from "../primary-button";
+import { SecurePinSheet } from "../secure-pin-sheet";
+import { useNav } from "../navigation";
+import { useToast } from "../toast";
+import { intlCountries } from "@/lib/data/international";
+import { currentUser, updateUserMock } from "@/lib/data/user";
+import { calculateFees } from "@/lib/data/finance";
+import { formatShortHTG } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import type { IntlCountry } from "@/data";
 
 const methods = [
-  { id: 'bank', label: 'Depo bankè', icon: Landmark, info: 'Nimewo IBAN / kont bank destinasyon' },
-  { id: 'cash', label: 'Reti kach', icon: Banknote, info: 'Point retrait — non konplè + peyi' },
-  { id: 'mobile', label: 'Mobile money', icon: Smartphone, info: 'Nimewo telefòn moun k ap resevwa a' },
-]
+  {
+    id: "bank",
+    label: "Depo bankè",
+    icon: Landmark,
+    info: "Nimewo IBAN / kont bank destinasyon",
+  },
+  {
+    id: "cash",
+    label: "Reti kach",
+    icon: Banknote,
+    info: "Point retrait — non konplè + peyi",
+  },
+  {
+    id: "mobile",
+    label: "Mobile money",
+    icon: Smartphone,
+    info: "Nimewo telefòn moun k ap resevwa a",
+  },
+];
 
 function formatCurrency(amount: number, currency: string) {
-  return `${new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 }).format(amount)} ${currency}`
+  return `${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 }).format(amount)} ${currency}`;
 }
 
 export function InternationalTransferScreen() {
-  const { push } = useNav()
-  const { showToast } = useToast()
+  const { push } = useNav();
+  const { showToast } = useToast();
 
-  const [countryId, setCountryId] = useState('US')
-  const [method, setMethod] = useState('bank')
-  const [name, setName] = useState('')
-  const [detail, setDetail] = useState('')
-  const [amount, setAmount] = useState('')
-  const [showCountries, setShowCountries] = useState(false)
-  const [search, setSearch] = useState('')
-  const [showReview, setShowReview] = useState(false)
-  const [showPin, setShowPin] = useState(false)
-  const [processing, setProcessing] = useState(false)
+  const [countryId, setCountryId] = useState("US");
+  const [method, setMethod] = useState("bank");
+  const [name, setName] = useState("");
+  const [detail, setDetail] = useState("");
+  const [amount, setAmount] = useState("");
+  const [showCountries, setShowCountries] = useState(false);
+  const [search, setSearch] = useState("");
+  const [showReview, setShowReview] = useState(false);
+  const [showPin, setShowPin] = useState(false);
+  const [processing, setProcessing] = useState(false);
 
-  const country = intlCountries.find((c) => c.id === countryId) ?? intlCountries[0]
-  const value = Number(amount || '0')
-  const { fee } = calculateFees('international', value)
-  const received = (value - fee) * country.ratePerHTG
-  const insufficient = value > currentUser.balanceHTG
-  const nameOk = name.trim().length >= 3
-  const canReview = nameOk && value > 0 && !insufficient
+  const country =
+    intlCountries.find((c) => c.id === countryId) ?? intlCountries[0];
+  const value = Number(amount || "0");
+  const { fee } = calculateFees("international", value);
+  const received = (value - fee) * country.ratePerHTG;
+  const insufficient = value > currentUser.balanceHTG;
+  const nameOk = name.trim().length >= 3;
+  const canReview = nameOk && value > 0 && !insufficient;
 
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase()
-    return q ? intlCountries.filter((c) => c.name.toLowerCase().includes(q)) : intlCountries
-  }, [search])
+    const q = search.trim().toLowerCase();
+    return q
+      ? intlCountries.filter((c) => c.name.toLowerCase().includes(q))
+      : intlCountries;
+  }, [search]);
 
-  const methodInfo = methods.find((m) => m.id === method)!
+  const methodInfo = methods.find((m) => m.id === method)!;
 
   const processTransfer = () => {
-    setShowPin(false)
-    setProcessing(true)
+    setShowPin(false);
+    setProcessing(true);
     setTimeout(() => {
-      setProcessing(false)
-      const failed = Math.random() < 0.08
+      setProcessing(false);
+      const failed = Math.random() < 0.08;
       if (failed) {
-        push('send-success', {
-          outcome: 'failed',
+        push("send-success", {
+          outcome: "failed",
           amount: value,
-          reason: 'Sèvis entènasyonal la pa reponn. Ou pa te debite.',
+          reason: "Sèvis entènasyonal la pa reponn. Ou pa te debite.",
           txId: `INTL-${Date.now().toString(36).toUpperCase()}`,
           note: `Vireman ${country.name} — ${methodInfo.label}`,
-        })
-        return
+        });
+        return;
       }
-      updateUserMock({ balanceHTG: currentUser.balanceHTG - value })
-      push('send-success', {
-        outcome: 'success',
+      updateUserMock({ balanceHTG: currentUser.balanceHTG - value });
+      push("send-success", {
+        outcome: "success",
         amount: value,
         note: `Vireman ${country.name} — ${methodInfo.label}`,
         authCode: Math.random().toString(36).slice(2, 8).toUpperCase(),
-      })
-    }, 1100)
-  }
+      });
+    }, 1100);
+  };
 
   return (
     <div className="flex h-full flex-col">
       <StatusBar />
-      <ScreenHeader title="Vireman entènasyonal" subtitle="piYès International" />
+      <ScreenHeader
+        title="Vireman entènasyonal"
+        subtitle="piYès International"
+      />
 
       {showReview ? (
         /* ------------------------------------------------------- Review */
@@ -94,7 +124,7 @@ export function InternationalTransferScreen() {
           <div className="mt-2 rounded-3xl bg-card p-6 text-center ring-1 ring-border">
             <p className="text-4xl">{country.flag}</p>
             <p className="mt-2 text-3xl font-extrabold tabular-nums">
-              {new Intl.NumberFormat('fr-FR').format(value)} HTG
+              {new Intl.NumberFormat("fr-FR").format(value)} HTG
             </p>
             <p className="mt-1 text-sm font-semibold text-primary">
               ≈ {formatCurrency(received, country.currency)} resevwa
@@ -105,14 +135,20 @@ export function InternationalTransferScreen() {
             <Row label="Benefisyè" value={name} />
             <Row label="Peyi" value={`${country.flag} ${country.name}`} />
             <Row label="Metòd" value={methodInfo.label} />
-            {detail ? <Row label={methodInfo.info.split(' — ')[0]} value={detail} /> : null}
+            {detail ? (
+              <Row label={methodInfo.info.split(" — ")[0]} value={detail} />
+            ) : null}
             <Row label="Frè (1 %)" value={formatShortHTG(fee)} />
-            <Row label="Taux" value={`1 HTG = ${country.ratePerHTG} ${country.currency}`} />
+            <Row
+              label="Taux"
+              value={`1 HTG = ${country.ratePerHTG} ${country.currency}`}
+            />
             <Row label="Total debite" value={formatShortHTG(value)} bold />
           </div>
 
           <p className="mt-3 rounded-2xl bg-primary/6 p-3.5 text-xs leading-relaxed font-medium text-primary">
-            Livrezon estimasyon : 1 – 2 jou ouvri. Ou pral resevwa yon referans swivi.
+            Livrezon estimasyon : 1 – 2 jou ouvri. Ou pral resevwa yon referans
+            swivi.
           </p>
 
           <div className="mt-auto space-y-3 pt-4">
@@ -120,7 +156,7 @@ export function InternationalTransferScreen() {
               disabled={processing}
               onClick={() => setShowPin(true)}
             >
-              {processing ? 'N ap voye…' : 'Konfime vireman an'}
+              {processing ? "N ap voye…" : "Konfime vireman an"}
             </PrimaryButton>
             <button
               type="button"
@@ -133,9 +169,11 @@ export function InternationalTransferScreen() {
         </div>
       ) : (
         /* --------------------------------------------------------- Form */
-        <div className="no-scrollbar flex flex-1 flex-col overflow-y-auto px-6 pb-4">
+        <div className="no-scrollbar min-h-0 flex flex-1 flex-col overflow-y-auto px-6 pb-4">
           {/* Country */}
-          <p className="text-sm font-semibold text-muted-foreground">Peyi destinasyon</p>
+          <p className="text-sm font-semibold text-muted-foreground">
+            Peyi destinasyon
+          </p>
           <button
             type="button"
             onClick={() => setShowCountries(true)}
@@ -143,40 +181,43 @@ export function InternationalTransferScreen() {
           >
             <span className="text-3xl">{country.flag}</span>
             <span className="flex-1 font-bold">{country.name}</span>
-            <span className="font-mono text-xs text-muted-foreground">{country.currency}</span>
+            <span className="font-mono text-xs text-muted-foreground">
+              {country.currency}
+            </span>
           </button>
 
           {/* Method */}
-          <p className="mt-4 text-sm font-semibold text-muted-foreground">Metòd</p>
-          <div className="mt-2 flex flex-col gap-2">
+          <p className="mt-4 text-sm font-semibold text-muted-foreground">
+            Metòd
+          </p>
+          {/* Méthodes — chips horizontales + info contextuelle (gain de place) */}
+          <div className="mt-2 grid grid-cols-3 gap-1.5 rounded-2xl bg-secondary p-1.5">
             {methods.map((m) => {
-              const on = method === m.id
+              const on = method === m.id;
               return (
                 <button
                   key={m.id}
                   type="button"
                   onClick={() => setMethod(m.id)}
                   className={cn(
-                    'flex items-center gap-3 rounded-2xl p-3.5 text-left ring-1 transition',
-                    on ? 'bg-primary/6 ring-primary' : 'bg-card ring-border',
+                    "flex flex-col items-center gap-1 rounded-xl py-2.5 text-[11px] font-bold transition-all",
+                    on
+                      ? "bg-card text-primary shadow-sm"
+                      : "text-muted-foreground",
                   )}
                 >
-                  <span className="flex size-10 items-center justify-center rounded-xl bg-secondary text-primary">
-                    <m.icon className="size-5" strokeWidth={2.2} />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-semibold leading-tight">{m.label}</span>
-                    <span className="block truncate text-xs text-muted-foreground">{m.info}</span>
-                  </span>
-                  {on ? (
-                    <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                      <Check className="size-3.5" strokeWidth={3} />
-                    </span>
-                  ) : null}
+                  <m.icon className="size-4.5" strokeWidth={2.2} />
+                  {m.label}
                 </button>
-              )
+              );
             })}
           </div>
+          <p className="mt-2 px-1 text-xs text-muted-foreground">
+            <span className="font-semibold text-foreground">
+              {methodInfo.label}
+            </span>{" "}
+            · {methodInfo.info}
+          </p>
 
           <Field
             className="mt-4"
@@ -187,8 +228,14 @@ export function InternationalTransferScreen() {
           />
           <Field
             className="mt-3"
-            label={methodInfo.info.split(' — ')[0]}
-            placeholder={method === 'bank' ? 'HT59 BXXX…' : method === 'mobile' ? '+1 …' : 'Vil, peyi'}
+            label={methodInfo.info.split(" — ")[0]}
+            placeholder={
+              method === "bank"
+                ? "HT59 BXXX…"
+                : method === "mobile"
+                  ? "+1 …"
+                  : "Vil, peyi"
+            }
             value={detail}
             onChange={(e) => setDetail(e.target.value)}
           />
@@ -197,7 +244,9 @@ export function InternationalTransferScreen() {
           {value > 0 ? (
             <div className="mt-4 rounded-2xl bg-secondary px-4 py-3">
               <div className="flex items-center justify-between text-sm">
-                <span className="font-medium text-muted-foreground">Frè (1 %)</span>
+                <span className="font-medium text-muted-foreground">
+                  Frè (1 %)
+                </span>
                 <span className="font-bold">{formatShortHTG(fee)}</span>
               </div>
               <div className="mt-1 flex items-center justify-between text-sm">
@@ -207,7 +256,9 @@ export function InternationalTransferScreen() {
                 </span>
               </div>
               <div className="mt-1 flex items-center justify-between text-sm">
-                <span className="font-medium text-muted-foreground">Moun nan ap resevwa</span>
+                <span className="font-medium text-muted-foreground">
+                  Moun nan ap resevwa
+                </span>
                 <span className="font-extrabold text-primary">
                   {formatCurrency(received, country.currency)}
                 </span>
@@ -220,23 +271,28 @@ export function InternationalTransferScreen() {
       {!showReview ? (
         <div className="px-6 pb-4">
           <div className="mb-2 flex items-center justify-between px-1">
-            <span className="text-sm font-semibold text-muted-foreground">Montan (HTG)</span>
+            <span className="text-sm font-semibold text-muted-foreground">
+              Montan (HTG)
+            </span>
             <span
               className={cn(
-                'text-xs font-semibold',
-                insufficient ? 'text-destructive' : 'text-muted-foreground',
+                "text-xs font-semibold",
+                insufficient ? "text-destructive" : "text-muted-foreground",
               )}
             >
               {value > 0
                 ? insufficient
                   ? `Balans pa sifi (${formatShortHTG(currentUser.balanceHTG)})`
                   : `Balans : ${formatShortHTG(currentUser.balanceHTG)}`
-                : ''}
+                : ""}
             </span>
           </div>
           <Keypad
-            className="mb-3"
-            onKey={(d) => setAmount((a) => (a.length < 8 ? (a === '0' ? d : a + d) : a))}
+            size="sm"
+            className="mb-2"
+            onKey={(d) =>
+              setAmount((a) => (a.length < 8 ? (a === "0" ? d : a + d) : a))
+            }
             onDelete={() => setAmount((a) => a.slice(0, -1))}
           />
           <PrimaryButton
@@ -244,7 +300,7 @@ export function InternationalTransferScreen() {
             onClick={() => setShowReview(true)}
           >
             <ArrowRight className="size-5" strokeWidth={2.2} />
-            Revize {value > 0 ? `— ${formatShortHTG(value)}` : ''}
+            Revize {value > 0 ? `— ${formatShortHTG(value)}` : ""}
           </PrimaryButton>
         </div>
       ) : null}
@@ -286,9 +342,9 @@ export function InternationalTransferScreen() {
                   key={c.id}
                   type="button"
                   onClick={() => {
-                    setCountryId(c.id)
-                    setShowCountries(false)
-                    setSearch('')
+                    setCountryId(c.id);
+                    setShowCountries(false);
+                    setSearch("");
                   }}
                   className="flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left transition hover:bg-secondary"
                 >
@@ -305,7 +361,9 @@ export function InternationalTransferScreen() {
                 </button>
               ))}
               {filtered.length === 0 ? (
-                <p className="py-6 text-center text-sm text-muted-foreground">Pa gen peyi ki koresponn.</p>
+                <p className="py-6 text-center text-sm text-muted-foreground">
+                  Pa gen peyi ki koresponn.
+                </p>
               ) : null}
             </div>
           </div>
@@ -317,20 +375,33 @@ export function InternationalTransferScreen() {
           sub={`Vireman ${formatShortHTG(value)} pou ${country.name}`}
           onSuccess={processTransfer}
           onClose={() => setShowPin(false)}
-          onError={(m) => showToast(m, 'error')}
+          onError={(m) => showToast(m, "error")}
         />
       ) : null}
     </div>
-  )
+  );
 }
 
-function Row({ label, value, bold }: { label: string; value: string; bold?: boolean }) {
+function Row({
+  label,
+  value,
+  bold,
+}: {
+  label: string;
+  value: string;
+  bold?: boolean;
+}) {
   return (
     <div className="flex items-center justify-between gap-4 px-4 py-3">
       <span className="text-sm font-medium text-muted-foreground">{label}</span>
-      <span className={cn('truncate text-right text-[15px] font-semibold', bold && 'text-primary')}>
+      <span
+        className={cn(
+          "truncate text-right text-[15px] font-semibold",
+          bold && "text-primary",
+        )}
+      >
         {value}
       </span>
     </div>
-  )
+  );
 }
