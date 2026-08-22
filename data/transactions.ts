@@ -371,3 +371,92 @@ export const mockResolvedKey = {
     avatarUrl: '/placeholder-user.jpg',
   },
 }
+
+// ---------------------------------- historique étendu (pagination, rapports)
+// Généré de façon déterministe autour de appConfig.todayISO — même rendu à
+// chaque chargement (aucun Math.random() au runtime).
+
+const GEN_NAMES = [
+  'Woodline Pierre',
+  'Kervens Delice',
+  'Rose-Berline Casimir',
+  'Jonas Alcindor',
+  'Mariette Joseph',
+  'Épicerie Ti Machann',
+  'EDH — Faktirè',
+  'Jean-Robert Thomas',
+  'Fany Louis',
+  'Barbershop Kreyol',
+  'MonCash (Digicel)',
+  'Unibank',
+]
+
+function mulberry32(seed: number) {
+  let a = seed
+  return () => {
+    a |= 0
+    a = (a + 0x6d2b79f5) | 0
+    let t = Math.imul(a ^ (a >>> 15), 1 | a)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+const genTypes: Array<{
+  type: Transaction['type']
+  role: Transaction['role']
+  method: NonNullable<Transaction['method']>
+  min: number // centimes
+  max: number
+}> = [
+  { type: 'TRANSFER', role: 'PAYER', method: 'piyes', min: 15000, max: 800000 },
+  { type: 'TRANSFER', role: 'RECEIVER', method: 'piyes', min: 20000, max: 900000 },
+  { type: 'DEPOSIT', role: 'RECEIVER', method: 'moncash', min: 50000, max: 1200000 },
+  { type: 'WITHDRAW', role: 'PAYER', method: 'bank', min: 100000, max: 600000 },
+  { type: 'RECHARGE', role: 'PAYER', method: 'piyes', min: 5000, max: 60000 },
+  { type: 'CARD_PAYMENT', role: 'PAYER', method: 'qr', min: 12000, max: 300000 },
+  { type: 'INTERNATIONAL', role: 'RECEIVER', method: 'bank', min: 200000, max: 2500000 },
+  { type: 'INTERBANK_OUT', role: 'PAYER', method: 'bank', min: 100000, max: 900000 },
+]
+
+export const mockGeneratedTransactions: Transaction[] = (() => {
+  const rand = mulberry32(20260813)
+  const out: Transaction[] = []
+  const today = new Date('2026-08-13T12:00:00.000Z')
+  for (let i = 0; i < 72; i++) {
+    const spec = genTypes[Math.floor(rand() * genTypes.length)]
+    const amount = Math.round((spec.min + rand() * (spec.max - spec.min)) / 500) * 500
+    const daysAgo = Math.floor((i / 72) * 90 + rand() * 2)
+    const hour = 6 + Math.floor(rand() * 18)
+    const minute = Math.floor(rand() * 60)
+    const d = new Date(today)
+    d.setDate(d.getDate() - daysAgo)
+    d.setHours(hour, minute, 0, 0)
+    const name = GEN_NAMES[Math.floor(rand() * GEN_NAMES.length)]
+    const refNum = String(1000 + Math.floor(rand() * 9000))
+    const statusRoll = rand()
+    out.push({
+      id: `txg_${String(i + 1).padStart(3, '0')}`,
+      type: spec.type,
+      amount,
+      description: `${spec.type === 'INTERNATIONAL' ? 'Vireman aletranje' : 'Tranzaksyon'} ${name}`,
+      date: d.toISOString(),
+      role: spec.role,
+      counterpartyName: name,
+      status: statusRoll < 0.94 ? 'COMPLETED' : statusRoll < 0.98 ? 'PENDING' : 'FAILED',
+      reference: `PY-${refNum}-${spec.type.slice(0, 2)}${Math.floor(rand() * 90 + 10)}`,
+      title: name,
+      subtitle:
+        spec.role === 'RECEIVER'
+          ? spec.type === 'INTERNATIONAL'
+            ? 'Ou resevwa yon vireman entènasyonal'
+            : 'Ou resevwa lajan'
+          : spec.type === 'WITHDRAW'
+            ? 'Retrè kach'
+            : 'Ou voye lajan',
+      method: spec.method,
+      counterpartyTag: name.startsWith('@') || name.includes('(') ? undefined : `@${name.split(' ')[0].toLowerCase().replace(/[^a-z]/g, '')}`,
+    })
+  }
+  return out.sort((a, b) => +new Date(b.date) - +new Date(a.date))
+})()

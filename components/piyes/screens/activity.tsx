@@ -1,36 +1,88 @@
 'use client'
 
-import { useMemo, useState } from 'react'
-import { Search, ArrowDownLeft, ArrowUpRight, BarChart3 } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  Search,
+  ArrowDownLeft,
+  ArrowUpRight,
+  BarChart3,
+  ChevronDown,
+  CheckSquare,
+  X,
+} from 'lucide-react'
 import { StatusBar } from '../status-bar'
 import { TabBar } from '../tab-bar'
-import { TransactionRow } from '../transaction-row'
 import { useNav } from '../navigation'
+import { txVisual } from '../transaction-row'
 import { transactions } from '@/lib/data/transactions'
-import { formatDayGroup, isCredit, formatShortHTG } from '@/lib/format'
+import { formatDayGroupFine, isCredit, formatShortHTG, formatHTG } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import type { Transaction } from '@/lib/types'
 
-type Filter = 'all' | 'in' | 'out'
+type Filter = 'all' | 'in' | 'out' | 'intl'
 
 const filters: { key: Filter; label: string }[] = [
   { key: 'all', label: 'Tout' },
   { key: 'in', label: 'Antre' },
   { key: 'out', label: 'Soti' },
+  { key: 'intl', label: 'Entènasyonal' },
 ]
+
+const PAGE_SIZE = 15
 
 export function ActivityScreen() {
   const { push } = useNav()
   const [filter, setFilter] = useState<Filter>('all')
   const [query, setQuery] = useState('')
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
+  // Mode sélection multi (long-press) — v0 History.
+  const [selectMode, setSelectMode] = useState(false)
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const swipeX = useRef<number | null>(null)
+  const sentinelRef = useRef<HTMLDivElement>(null)
 
   const filtered = useMemo(() => {
     return transactions.filter((tx) => {
+      if (tx.status === 'failed' && filter !== 'all') return false
       const credit = isCredit(tx.type)
       if (filter === 'in' && !credit) return false
       if (filter === 'out' && credit) return false
-      if (query && !tx.title.toLowerCase().includes(query.toLowerCase())) return false
+      if (filter === 'intl' && !tx.intl) return false
+      const q = query.toLowerCase()
+      if (
+        q &&
+        !tx.title.toLowerCase().includes(q) &&
+        !(tx.subtitle ?? '').toLowerCase().includes(q)
+      )
+        return false
       return true
     })
+  }, [filter, query])
+
+  const visible = filtered.slice(0, visibleCount)
+  const hasMore = visibleCount < filtered.length
+
+  // Pagination infinie — IntersectionObserver sur la sentinelle.
+  useEffect(() => {
+    const el = sentinelRef.current
+    if (!el) return
+    const io = new IntersectionObserver((entries) => {
+      if (entries[0].isIntersecting && hasMore && !loadingMore) {
+        setLoadingMore(true)
+        setTimeout(() => {
+          setVisibleCount((c) => c + PAGE_SIZE)
+          setLoadingMore(false)
+        }, 400)
+      }
+    })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [hasMore, loadingMore])
+
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE)
   }, [filter, query])
 
   const totals = useMemo(() => {
@@ -45,14 +97,47 @@ export function ActivityScreen() {
   }, [])
 
   const groups = useMemo(() => {
-    const map = new Map<string, typeof filtered>()
-    for (const tx of filtered) {
-      const key = formatDayGroup(tx.dateISO)
+    const map = new Map<string, Transaction[]>()
+    for (const tx of visible) {
+      const key = formatDayGroupFine(tx.dateISO)
       if (!map.has(key)) map.set(key, [])
       map.get(key)!.push(tx)
     }
     return Array.from(map.entries())
-  }, [filtered])
+  }, [visible])
+
+  // Statistiques de la sélection multi (v0 barre flottante).
+  const selectionStats = useMemo(() => {
+    const items = transactions.filter((t) => selected.has(t.id))
+    if (items.length === 0) return null
+    const amounts = items.map((t) => t.amountHTG)
+    const sum = amounts.reduce((a, b) => a + b, 0)
+    return {
+      count: items.length,
+      sum,
+      avg: sum / items.length,
+      min: Math.min(...amounts),
+      max: Math.max(...amounts),
+    }
+  }, [selected])
+
+  const toggleCollapse = useCallback((key: string) => {
+    setCollapsed((s) => {
+      const next = new Set(s)
+      if (next.has(key)) next.delete(key)
+      else next.add(key)
+      return next
+    })
+  }, [])
+
+  const onFilterSwipeEnd = (e: React.TouchEvent) => {
+    if (swipeX.current == null) return
+    const dx = e.changedTouches[0].clientX - swipeX.current
+    const i = filters.findIndex((f) => f.key === filter)
+    if (dx < -50 && i < filters.length - 1) setFilter(filters[i + 1].key)
+    if (dx > 50 && i > 0) setFilter(filters[i - 1].key)
+    swipeX.current = null
+  }
 
   return (
     <div className="flex h-full flex-col">
@@ -73,26 +158,28 @@ export function ActivityScreen() {
       </div>
 
       {/* In / Out summary */}
-      <div className="grid grid-cols-2 gap-3 px-5">
-        <div className="rounded-2xl bg-success/10 p-4">
-          <span className="flex size-8 items-center justify-center rounded-full bg-success/15 text-success">
-            <ArrowDownLeft className="size-4" strokeWidth={2.5} />
-          </span>
-          <p className="mt-2 text-xs font-medium text-muted-foreground">Antre (mwa a)</p>
-          <p className="text-lg font-extrabold tabular-nums text-foreground">
-            {formatShortHTG(totals.inc)}
-          </p>
+      {!selectMode ? (
+        <div className="grid grid-cols-2 gap-3 px-5">
+          <div className="rounded-2xl bg-success/10 p-4">
+            <span className="flex size-8 items-center justify-center rounded-full bg-success/15 text-success">
+              <ArrowDownLeft className="size-4" strokeWidth={2.5} />
+            </span>
+            <p className="mt-2 text-xs font-medium text-muted-foreground">Antre (tout)</p>
+            <p className="text-lg font-extrabold tabular-nums text-foreground">
+              {formatShortHTG(totals.inc)}
+            </p>
+          </div>
+          <div className="rounded-2xl bg-secondary p-4">
+            <span className="flex size-8 items-center justify-center rounded-full bg-primary/12 text-primary">
+              <ArrowUpRight className="size-4" strokeWidth={2.5} />
+            </span>
+            <p className="mt-2 text-xs font-medium text-muted-foreground">Soti (tout)</p>
+            <p className="text-lg font-extrabold tabular-nums text-foreground">
+              {formatShortHTG(totals.out)}
+            </p>
+          </div>
         </div>
-        <div className="rounded-2xl bg-secondary p-4">
-          <span className="flex size-8 items-center justify-center rounded-full bg-primary/12 text-primary">
-            <ArrowUpRight className="size-4" strokeWidth={2.5} />
-          </span>
-          <p className="mt-2 text-xs font-medium text-muted-foreground">Soti (mwa a)</p>
-          <p className="text-lg font-extrabold tabular-nums text-foreground">
-            {formatShortHTG(totals.out)}
-          </p>
-        </div>
-      </div>
+      ) : null}
 
       {/* Search */}
       <div className="px-5 pt-4">
@@ -107,8 +194,12 @@ export function ActivityScreen() {
         </span>
       </div>
 
-      {/* Filters */}
-      <div className="flex gap-2 px-5 pt-3">
+      {/* Filters — swipe horizontal */}
+      <div
+        className="flex gap-2 px-5 pt-3"
+        onTouchStart={(e) => (swipeX.current = e.touches[0].clientX)}
+        onTouchEnd={onFilterSwipeEnd}
+      >
         {filters.map((f) => (
           <button
             key={f.key}
@@ -127,29 +218,217 @@ export function ActivityScreen() {
       </div>
 
       {/* Grouped list */}
-      <div className="mt-2 flex-1 overflow-y-auto no-scrollbar px-5 pb-32">
+      <div
+        className="mt-2 flex-1 overflow-y-auto no-scrollbar px-5 pb-32"
+        onTouchStart={(e) => (swipeX.current = e.touches[0].clientX)}
+        onTouchEnd={onFilterSwipeEnd}
+      >
         {groups.length === 0 ? (
           <p className="mt-16 text-center text-muted-foreground">Pa gen rezilta.</p>
         ) : (
-          groups.map(([day, items]) => (
-            <div key={day} className="mt-4">
-              <p className="px-2 pb-1 text-xs font-bold uppercase tracking-wide text-muted-foreground">
-                {day}
-              </p>
-              <div className="rounded-3xl bg-card p-2 shadow-sm ring-1 ring-border">
-                {items.map((tx, i) => (
-                  <div key={tx.id}>
-                    <TransactionRow tx={tx} />
-                    {i < items.length - 1 ? <div className="mx-4 h-px bg-border/70" /> : null}
+          groups.map(([day, items]) => {
+            const isCollapsed = collapsed.has(day)
+            return (
+              <div key={day} className="mt-4">
+                <button
+                  type="button"
+                  onClick={() => toggleCollapse(day)}
+                  className="flex w-full items-center justify-between rounded-lg px-2 pb-1"
+                >
+                  <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                    {day} · {items.length}
+                  </span>
+                  <ChevronDown
+                    className={cn(
+                      'size-4 text-muted-foreground transition-transform',
+                      isCollapsed && '-rotate-90',
+                    )}
+                  />
+                </button>
+                {!isCollapsed ? (
+                  <div className="rounded-3xl bg-card p-2 shadow-sm ring-1 ring-border">
+                    {items.map((tx, i) => (
+                      <SelectableRow
+                        key={tx.id}
+                        tx={tx}
+                        selectMode={selectMode}
+                        selected={selected.has(tx.id)}
+                        onSelectToggle={() =>
+                          setSelected((s) => {
+                            const next = new Set(s)
+                            if (next.has(tx.id)) next.delete(tx.id)
+                            else next.add(tx.id)
+                            if (next.size === 0) setSelectMode(false)
+                            return next
+                          })
+                        }
+                        onEnterSelect={() => {
+                          setSelectMode(true)
+                          setSelected(new Set([tx.id]))
+                        }}
+                        onOpen={() => push('transaction', { transactionId: tx.id })}
+                      >
+                        {i < items.length - 1 ? <div className="mx-4 h-px bg-border/70" /> : null}
+                      </SelectableRow>
+                    ))}
                   </div>
-                ))}
+                ) : null}
               </div>
-            </div>
-          ))
+            )
+          })
         )}
+
+        {/* Sentinelle pagination + fin d'historique */}
+        <div ref={sentinelRef} className="h-1" />
+        {loadingMore ? (
+          <div className="flex justify-center py-4">
+            <span className="size-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+          </div>
+        ) : null}
+        {!hasMore && filtered.length > PAGE_SIZE ? (
+          <p className="py-4 text-center text-xs font-medium text-muted-foreground">
+            — Fin istwa ou —
+          </p>
+        ) : null}
       </div>
 
+      {/* Floating selection stats bar (v0) */}
+      {selectMode && selectionStats ? (
+        <div className="absolute inset-x-4 bottom-24 z-40 animate-rise rounded-3xl bg-neutral-900/95 p-4 text-white shadow-2xl backdrop-blur-xl">
+          <div className="flex items-center justify-between">
+            <p className="flex items-center gap-2 text-sm font-extrabold">
+              <CheckSquare className="size-4" /> {selectionStats.count} chwazi
+            </p>
+            <button
+              type="button"
+              aria-label="Fèmen seleksyon an"
+              onClick={() => {
+                setSelectMode(false)
+                setSelected(new Set())
+              }}
+              className="flex size-7 items-center justify-center rounded-full bg-white/10 active:scale-90"
+            >
+              <X className="size-3.5" />
+            </button>
+          </div>
+          <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
+            <Stat label="Total" value={formatHTG(selectionStats.sum)} />
+            <Stat label="Mwayèn" value={formatShortHTG(Math.round(selectionStats.avg))} />
+            <Stat label="Min" value={formatShortHTG(selectionStats.min)} />
+            <Stat label="Max" value={formatShortHTG(selectionStats.max)} />
+          </div>
+        </div>
+      ) : null}
+
       <TabBar active="activity" />
+    </div>
+  )
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <p className="flex items-center justify-between gap-2">
+      <span className="text-white/60">{label}</span>
+      <span className="font-bold tabular-nums">{value}</span>
+    </p>
+  )
+}
+
+/**
+ * Rangée avec long-press 500 ms → mode sélection multi (v0 History),
+ * sinon navigation vers l'écran transaction.
+ */
+function SelectableRow({
+  tx,
+  selectMode,
+  selected,
+  onSelectToggle,
+  onEnterSelect,
+  onOpen,
+  children,
+}: {
+  tx: Transaction
+  selectMode: boolean
+  selected: boolean
+  onSelectToggle: () => void
+  onEnterSelect: () => void
+  onOpen: () => void
+  children?: React.ReactNode
+}) {
+  const pressTimer = useRef<number | null>(null)
+  const longPressed = useRef(false)
+
+  const startPress = () => {
+    longPressed.current = false
+    pressTimer.current = window.setTimeout(() => {
+      longPressed.current = true
+      onEnterSelect()
+    }, 500)
+  }
+  const cancelPress = () => {
+    if (pressTimer.current) clearTimeout(pressTimer.current)
+  }
+
+  const { Icon, tone, credit } = txVisual(tx)
+
+  return (
+    <div>
+      <button
+        type="button"
+        onPointerDown={startPress}
+        onPointerUp={cancelPress}
+        onPointerLeave={cancelPress}
+        onContextMenu={(e) => e.preventDefault()}
+        onClick={() => (selectMode ? onSelectToggle() : longPressed.current ? undefined : onOpen())}
+        className={cn(
+          'flex w-full items-center gap-3 rounded-2xl px-2 py-2.5 text-left transition-colors duration-150',
+          selected ? 'bg-primary/8' : 'hover:bg-secondary',
+        )}
+      >
+        {selectMode ? (
+          <span
+            className={cn(
+              'flex size-6 shrink-0 items-center justify-center rounded-md border-2 transition-all',
+              selected ? 'border-primary bg-primary text-primary-foreground' : 'border-input',
+            )}
+          >
+            {selected ? <CheckSquare className="size-3.5" strokeWidth={3} /> : null}
+          </span>
+        ) : null}
+        <span
+          className={cn(
+            'flex size-11 shrink-0 items-center justify-center rounded-full',
+            tone === 'success' ? 'bg-success/12 text-success' : 'bg-secondary text-foreground',
+          )}
+        >
+          <Icon className="size-5" strokeWidth={2.2} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[15px] font-bold leading-tight">{tx.title}</span>
+          <span className="block truncate text-sm text-muted-foreground">{tx.subtitle}</span>
+        </span>
+        <span className="text-right">
+          <span
+            className={cn(
+              'block text-[15px] font-extrabold tabular-nums',
+              credit ? 'text-success' : 'text-foreground',
+            )}
+          >
+            {formatHTG(credit ? tx.amountHTG : -tx.amountHTG, { withSign: true })}
+          </span>
+          {tx.status !== 'completed' ? (
+            <span
+              className={cn(
+                'mt-0.5 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold',
+                tx.status === 'pending' ? 'bg-accent/12 text-accent' : 'bg-destructive/12 text-destructive',
+              )}
+            >
+              {tx.status === 'pending' ? 'An atant' : 'Echwe'}
+            </span>
+          ) : null}
+        </span>
+      </button>
+      {children}
     </div>
   )
 }

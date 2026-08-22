@@ -54,3 +54,21 @@ export function formatDayGroup(iso: string): string {
   if (isYesterday) return 'Yè'
   return new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long' }).format(d)
 }
+
+/** Segmentation fine (v0 useGroupedTransactions) : hier, avant-hier, jour de semaine, semaine/mois nommés. */
+export function formatDayGroupFine(iso: string): string {
+  const d = new Date(iso)
+  const today = new Date(appConfig.todayISO)
+  const startOfToday = new Date(today)
+  startOfToday.setHours(0, 0, 0, 0)
+
+  const dayMs = 86_400_000
+  const daysAgo = Math.floor((startOfToday.getTime() - new Date(d).setHours(0, 0, 0, 0)) / dayMs)
+
+  if (daysAgo <= 0) return 'Jodi a'
+  if (daysAgo === 1) return 'Yè'
+  if (daysAgo === 2) return 'Avan-yè'
+  if (daysAgo < 7) return new Intl.DateTimeFormat('fr-FR', { weekday: 'long' }).format(d)
+  if (daysAgo < 14) return 'Semèn ki pase'
+  return new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' }).format(d)
+}

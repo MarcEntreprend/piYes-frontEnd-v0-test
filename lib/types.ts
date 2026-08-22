@@ -95,6 +95,7 @@ export type Transaction = {
   note?: string
   dateISO: string
   reference: string
+  intl?: boolean // virement international (filtre History)
 }
 
 export type Contact = {
