@@ -41,6 +41,7 @@ export type ScreenName =
   | 'scheduler-create'
   | 'scheduler-detail'
   | 'promotions'
+  | 'plans'
   | 'keys-management'
   | 'keys-settings'
   | 'financial-tools'

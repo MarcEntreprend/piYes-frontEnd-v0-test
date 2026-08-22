@@ -50,6 +50,7 @@ import { ScheduledPaymentsScreen } from './screens/scheduled-payments'
 import { SchedulerCreateScreen } from './screens/scheduler-create'
 import { SchedulerDetailScreen } from './screens/scheduler-detail'
 import { PromotionsScreen } from './screens/promotions'
+import { PlansScreen } from './screens/plans'
 import { KeysManagementScreen } from './screens/keys-management'
 import { KeysSettingsScreen } from './screens/keys-settings'
 import { FinancialToolsScreen } from './screens/financial-tools'
@@ -107,6 +108,7 @@ const SCREENS: Record<ScreenName, React.ComponentType> = {
   'scheduler-create': SchedulerCreateScreen,
   'scheduler-detail': SchedulerDetailScreen,
   promotions: PromotionsScreen,
+  plans: PlansScreen,
   'keys-management': KeysManagementScreen,
   'keys-settings': KeysSettingsScreen,
   'financial-tools': FinancialToolsScreen,

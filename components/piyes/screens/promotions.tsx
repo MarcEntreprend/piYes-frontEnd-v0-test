@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { TicketPercent, Copy, Check, Sparkles } from 'lucide-react'
+import { TicketPercent, Copy, Check, Sparkles, Crown, ChevronRight } from 'lucide-react'
 import { StatusBar } from '../status-bar'
 import { ScreenHeader } from '../screen-header'
 import { useNav } from '../navigation'
@@ -9,7 +9,7 @@ import { promotions } from '@/lib/data/promotions'
 import { cn } from '@/lib/utils'
 
 export function PromotionsScreen() {
-  const { back } = useNav()
+  const { back, push } = useNav()
   const [copied, setCopied] = useState<string | null>(null)
 
   const copy = (id: string, code?: string) => {
@@ -26,6 +26,24 @@ export function PromotionsScreen() {
       <ScreenHeader title="Pwomosyon" />
 
       <div className="no-scrollbar flex-1 overflow-y-auto px-6 pb-8">
+        {/* Club piYès — abonnements */}
+        <button
+          type="button"
+          onClick={() => push('plans')}
+          className="mt-4 flex w-full items-center gap-3 rounded-3xl bg-gradient-to-br from-[var(--chart-4)] to-[var(--chart-5)] p-5 text-left text-white shadow-xl transition active:scale-[0.98]"
+        >
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-white/20">
+            <Crown className="size-6" strokeWidth={2.2} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-lg font-extrabold leading-tight">Club piYès</span>
+            <span className="block text-sm text-white/85">
+              Abònman ak kachbak, kat ilimite ak plis
+            </span>
+          </span>
+          <ChevronRight className="size-5 shrink-0" />
+        </button>
+
         {active.map((p) => (
           <div
             key={p.id}

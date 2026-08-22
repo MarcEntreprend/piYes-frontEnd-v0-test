@@ -1,7 +1,7 @@
 'use client'
 
-import { useMemo } from 'react'
-import { CalendarClock, Plus, ChevronRight, Repeat } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { CalendarClock, Plus, ChevronRight, Repeat, ArrowDownLeft, ArrowUpRight } from 'lucide-react'
 import { StatusBar } from '../status-bar'
 import { ScreenHeader } from '../screen-header'
 import { useNav } from '../navigation'
@@ -23,13 +23,42 @@ const statusMeta: Record<string, { label: string; cls: string }> = {
   DRAFT: { label: 'Brouyon', cls: 'bg-secondary text-muted-foreground' },
 }
 
+type Tab = 'outgoing' | 'incoming'
+
 export function ScheduledPaymentsScreen() {
   const { push } = useNav()
+  const [tab, setTab] = useState<Tab>('outgoing')
 
-  const sorted = useMemo(
-    () => [...scheduledPayments].sort((a, b) => +new Date(a.dueDate) - +new Date(b.dueDate)),
-    [],
+  const counts = useMemo(
+    () => ({
+      outgoing: scheduledPayments.filter((s) => s.type === 'outgoing').length,
+      incoming: scheduledPayments.filter((s) => s.type === 'incoming').length,
+    }),
+    // Recalcul à chaque rendu : le store est mutable.
+    [scheduledPayments.length],
   )
+
+  const list = useMemo(
+    () =>
+      scheduledPayments
+        .filter((s) => s.type === tab)
+        .sort((a, b) => +new Date(a.dueDate) - +new Date(b.dueDate)),
+    [tab, scheduledPayments.length],
+  )
+
+  // Stats du tab actif (v0 carte stats).
+  const totals = useMemo(() => {
+    const pending = list.filter((s) => s.status === 'PENDING' || s.status === 'DRAFT')
+    const done = list.filter((s) => s.status === 'EXECUTED')
+    return {
+      total: pending.reduce((a, s) => a + s.amountHTG, 0),
+      doneTotal: done.reduce((a, s) => a + s.amountHTG, 0),
+      progress:
+        pending.length + done.length > 0
+          ? Math.round((done.length / (pending.length + done.length)) * 100)
+          : 0,
+    }
+  }, [list])
 
   return (
     <div className="flex h-full flex-col">
@@ -48,13 +77,48 @@ export function ScheduledPaymentsScreen() {
         }
       />
 
-      <div className="no-scrollbar flex-1 overflow-y-auto px-6 pb-8">
-        <p className="text-sm text-muted-foreground">
-          Peman yo fèt otomatikman jou dat la. Ou ka anile yo nenpòt lè.
-        </p>
+      {/* Tabs entrant / sortant */}
+      <div className="mx-6 grid grid-cols-2 gap-1.5 rounded-2xl bg-secondary p-1.5">
+        {(['outgoing', 'incoming'] as Tab[]).map((t) => (
+          <button
+            key={t}
+            type="button"
+            onClick={() => setTab(t)}
+            className={cn(
+              'flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition-all',
+              tab === t ? 'bg-card text-primary shadow-sm' : 'text-muted-foreground',
+            )}
+          >
+            {t === 'outgoing' ? (
+              <ArrowUpRight className="size-3.5" />
+            ) : (
+              <ArrowDownLeft className="size-3.5" />
+            )}
+            {t === 'outgoing' ? `M ap peye (${counts.outgoing})` : `M ap resevwa (${counts.incoming})`}
+          </button>
+        ))}
+      </div>
 
+      <div className="no-scrollbar flex-1 overflow-y-auto px-6 pb-8">
+        {/* Stats card */}
+        {list.length > 0 ? (
+          <div className="mt-4 rounded-3xl bg-primary p-4 text-primary-foreground shadow-lg shadow-primary/20">
+            <p className="text-xs text-primary-foreground/70">
+              {tab === 'outgoing' ? 'Total a peye' : 'Total a resevwa'}
+            </p>
+            <p className="text-2xl font-extrabold tabular-nums">{formatShortHTG(totals.total)}</p>
+            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/20">
+              <div className="h-full rounded-full bg-white" style={{ width: `${totals.progress}%` }} />
+            </div>
+            <p className="mt-1.5 text-[11px] font-semibold text-primary-foreground/70">
+              {totals.progress}% deja egzekite · {formatShortHTG(totals.doneTotal)} fèt
+            </p>
+          </div>
+        ) : null}
+
+        {/* List */}
         <div className="mt-4 flex flex-col gap-3">
-          {sorted.map((s) => {
+          {list.map((s) => {
             const meta = statusMeta[s.status] ?? statusMeta.DRAFT
             return (
               <button
@@ -62,7 +126,12 @@ export function ScheduledPaymentsScreen() {
                 onClick={() => push('scheduler-detail', { scheduledPaymentId: s.id })}
                 className="flex items-center gap-3 rounded-2xl bg-card p-4 text-left ring-1 ring-border transition active:scale-[0.98]"
               >
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <span
+                  className={cn(
+                    'flex size-11 shrink-0 items-center justify-center rounded-xl',
+                    s.type === 'outgoing' ? 'bg-primary/10 text-primary' : 'bg-success/12 text-success',
+                  )}
+                >
                   <CalendarClock className="size-5" strokeWidth={2.2} />
                 </span>
                 <span className="min-w-0 flex-1">
@@ -71,7 +140,9 @@ export function ScheduledPaymentsScreen() {
                     {s.counterparty} · {freqLabel[s.frequency]}
                   </span>
                   <span className="mt-1 flex items-center gap-2 text-xs">
-                    <span className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold', meta.cls)}>
+                    <span
+                      className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold', meta.cls)}
+                    >
                       {meta.label}
                     </span>
                     <span className="font-medium text-muted-foreground">
@@ -87,7 +158,7 @@ export function ScheduledPaymentsScreen() {
                     <Repeat className="size-3" /> {freqLabel[s.frequency]}
                   </span>
                 </span>
-                <ChevronRight className="size-5 text-muted-foreground" />
+                <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
               </button>
             )
           })}
