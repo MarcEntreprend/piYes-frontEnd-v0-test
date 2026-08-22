@@ -3,6 +3,7 @@
 import { Home, ArrowLeftRight, Wallet, User, QrCode } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useNav, type Tab } from './navigation'
+import { unreadCount } from '@/lib/data/notifications'
 
 const items: { tab: Tab; label: string; icon: typeof Home }[] = [
   { tab: 'home', label: 'Akèy', icon: Home },
@@ -13,12 +14,19 @@ const items: { tab: Tab; label: string; icon: typeof Home }[] = [
 
 export function TabBar({ active }: { active: Tab }) {
   const { goTab, push } = useNav()
+  const unread = unreadCount()
 
   return (
     <div className="relative shrink-0 border-t border-border bg-card/95 backdrop-blur-xl">
       <nav className="flex items-stretch justify-around px-2 pb-6 pt-2">
         {items.slice(0, 2).map((item) => (
-          <TabButton key={item.tab} {...item} active={active === item.tab} onClick={() => goTab(item.tab)} />
+          <TabButton
+            key={item.tab}
+            {...item}
+            badge={item.tab === 'home' && unread > 0 ? unread : undefined}
+            active={active === item.tab}
+            onClick={() => goTab(item.tab)}
+          />
         ))}
 
         {/* Center pay button */}
@@ -45,11 +53,13 @@ function TabButton({
   label,
   icon: Icon,
   active,
+  badge,
   onClick,
 }: {
   label: string
   icon: typeof Home
   active: boolean
+  badge?: number
   onClick: () => void
 }) {
   return (
@@ -57,12 +67,19 @@ function TabButton({
       type="button"
       onClick={onClick}
       className={cn(
-        'flex flex-1 flex-col items-center gap-1 rounded-xl py-1.5 transition-colors duration-200 active:scale-95',
+        'relative flex flex-1 flex-col items-center gap-1 rounded-xl py-1.5 transition-colors duration-200 active:scale-95',
         active ? 'text-primary' : 'text-muted-foreground',
       )}
       aria-current={active ? 'page' : undefined}
     >
-      <Icon className="size-6" strokeWidth={active ? 2.6 : 2} />
+      <span className="relative">
+        <Icon className="size-6" strokeWidth={active ? 2.6 : 2} />
+        {badge ? (
+          <span className="absolute -right-2 -top-1 flex min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[9px] font-black text-accent-foreground">
+            {badge > 9 ? '9+' : badge}
+          </span>
+        ) : null}
+      </span>
       <span className={cn('text-[11px]', active ? 'font-bold' : 'font-medium')}>{label}</span>
     </button>
   )

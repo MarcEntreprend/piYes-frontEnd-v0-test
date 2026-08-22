@@ -46,7 +46,7 @@ export function ContactsScreen() {
   const [query, setQuery] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
   const [quickContact, setQuickContact] = useState<Contact | null>(null);
-  // POST /contacts/sync + POST /user/by-phones â€” matched phone contacts.
+  // POST /contacts/sync + POST /user/by-phones �?" matched phone contacts.
   const [synced, setSynced] = useState(false);
   const [syncing, setSyncing] = useState(false);
 
@@ -90,7 +90,7 @@ export function ContactsScreen() {
         }
       />
 
-      {/* Friendship requests â€” actionnables */}
+      {/* Friendship requests �?" actionnables */}
       {incomingFriendshipRequests.length > 0 ? (
         <div className="px-5">
           <div className="rounded-2xl bg-accent/8 px-4 py-3 ring-1 ring-accent/20">
@@ -101,7 +101,7 @@ export function ContactsScreen() {
               {incomingFriendshipRequests.map((r) => (
                 <div key={r.id} className="flex items-center gap-2.5">
                   <span className="min-w-0 flex-1 truncate text-xs font-semibold text-foreground">
-                    {r.from.name} Â· {r.from.tag}
+                    {r.from.name} · {r.from.tag}
                   </span>
                   <button
                     type="button"
@@ -140,7 +140,7 @@ export function ContactsScreen() {
           <div className="rounded-2xl bg-success/8 p-3.5 ring-1 ring-success/20">
             <p className="flex items-center gap-1.5 text-sm font-bold text-success">
               <UserCheck className="size-4" />
-              {mockResolveByPhones.resolved.length} kontak jwenn sou piYès
+              {mockResolveByPhones.resolved.length} kontak jwenn sou piY�s
             </p>
             <div className="mt-1 flex flex-col">
               {mockResolveByPhones.resolved.map((r) => (
@@ -182,7 +182,7 @@ export function ContactsScreen() {
             className="flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-border py-3.5 text-sm font-semibold text-muted-foreground transition hover:border-primary/40 hover:text-primary active:scale-[0.98] disabled:opacity-60"
           >
             <RefreshCcw className={cn("size-4", syncing && "animate-spin")} />
-            {syncing ? "N ap senkronize" : "Senkronize kontak telefòn ou"}
+            {syncing ? "N ap senkronize" : "Senkronize kontak telef�n ou"}
           </button>
         )}
       </div>
@@ -194,7 +194,7 @@ export function ContactsScreen() {
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Chèche yon kontak"
+            placeholder="Ch�che yon kontak"
             className="h-12 w-full bg-transparent text-[15px] font-medium outline-none placeholder:text-muted-foreground/70"
           />
         </span>
@@ -332,13 +332,13 @@ function CreateContactSheet({
   const [kind, setKind] = useState<KeyKind>("tag");
   const [name, setName] = useState("");
   const [keyValue, setKeyValue] = useState("");
-  // RÃ©solution live de la clÃ© : idle / checking / ok(+contact) / not_found.
+  // Résolution live de la clé : idle / checking / ok(+contact) / not_found.
   const [checkState, setCheckState] = useState<
     "idle" | "checking" | "ok" | "not_found"
   >("idle");
   const [resolved, setResolved] = useState<Contact | null>(null);
 
-  // VÃ©rification debouncÃ©e Ã  la frappe (500 ms).
+  // Vérification debouncée à la frappe (500 ms).
   useEffect(() => {
     const v = keyValue.trim();
     if (!v || !name.trim()) {
@@ -363,8 +363,8 @@ function CreateContactSheet({
 
   const kindMeta: Record<KeyKind, { label: string; icon: typeof AtSign }> = {
     tag: { label: "Tag @", icon: AtSign },
-    email: { label: "Imèl", icon: Mail },
-    phone: { label: "Telefòn", icon: Phone },
+    email: { label: "Im�l", icon: Mail },
+    phone: { label: "Telef�n", icon: Phone },
   };
 
   const canSave =
@@ -381,9 +381,9 @@ function CreateContactSheet({
         : kind === "tag"
           ? `@${keyValue.replace(/^@/, "").toLowerCase()}`
           : `@${name
-              .split(" ")[0]
-              .toLowerCase()
-              .replace(/[^a-z]/g, "")}`,
+            .split(" ")[0]
+            .toLowerCase()
+            .replace(/[^a-z]/g, "")}`,
       phone: kind === "phone" ? `+509 ${keyValue}` : (resolved?.phone ?? ""),
       avatarUrl: resolved?.avatarUrl,
       initials:
@@ -405,14 +405,14 @@ function CreateContactSheet({
         <button
           type="button"
           onClick={onClose}
-          aria-label="Fèmen"
+          aria-label="F�men"
           className="flex size-9 items-center justify-center rounded-full bg-secondary"
         >
           <X className="size-4.5" />
         </button>
       </div>
       <p className="mt-1 text-sm text-muted-foreground">
-        Antre non an ak yon kle (@tag, imèl oswa telefòn).
+        Antre non an ak yon kle (@tag, im�l oswa telef�n).
       </p>
 
       <label className="mt-4 block">
@@ -420,7 +420,7 @@ function CreateContactSheet({
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="Non konplè"
+          placeholder="Non konpl�"
           className="h-13 w-full rounded-2xl border border-input bg-card px-4 font-medium outline-none focus:border-primary focus:ring-4 focus:ring-primary/12"
         />
       </label>
@@ -474,7 +474,7 @@ function CreateContactSheet({
           }}
           placeholder={
             kind === "tag"
-              ? "@non_itilizatè"
+              ? "@non_itilizat�"
               : kind === "email"
                 ? "ou@egzanp.com"
                 : "3441 2288"
@@ -491,11 +491,11 @@ function CreateContactSheet({
       </label>
       {checkState === "ok" ? (
         <p className="mt-2 text-xs font-semibold text-success">
-          Kont piYès jwenn!
+          Kont piY�s jwenn!
         </p>
       ) : checkState === "not_found" ? (
         <p className="mt-2 text-xs font-semibold text-destructive">
-          Pa se yon itilizatè piYès â€” ou ka anrejistre l kanmèm pou voye ba li
+          Pa se yon itilizat� piY�s �?" ou ka anrejistre l kanm�m pou voye ba li
           pita.
         </p>
       ) : null}
@@ -557,7 +557,7 @@ function ContactRow({
       </span>
       {contact.lastSentHTG ? (
         <span className="text-xs font-medium text-muted-foreground">
-          Dènye: {formatShort(contact.lastSentHTG)}
+          D�nye: {formatShort(contact.lastSentHTG)}
         </span>
       ) : null}
       <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
@@ -576,7 +576,7 @@ function Overlay({
     <div className="absolute inset-0 z-50 flex items-end">
       <button
         type="button"
-        aria-label="Fèmen"
+        aria-label="F�men"
         onClick={onClose}
         className="absolute inset-0 bg-foreground/40 backdrop-blur-sm animate-[piyes-rise_0.2s]"
       />

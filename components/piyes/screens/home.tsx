@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   Bell,
   Eye,
@@ -20,6 +20,7 @@ import {
   Link2,
   Mic,
   Smartphone,
+  Search,
 } from 'lucide-react'
 import { StatusBar } from '../status-bar'
 import { TabBar } from '../tab-bar'
@@ -32,8 +33,12 @@ import { currentUser } from '@/lib/data/user'
 import { contacts } from '@/lib/data/contacts'
 import { transactions } from '@/lib/data/transactions'
 import { notifications } from '@/lib/data/notifications'
+import { linkedAccounts } from '@/lib/data/banks'
+import { promotions } from '@/lib/data/promotions'
 import { formatShortHTG } from '@/lib/format'
 import { cn } from '@/lib/utils'
+
+type AccountView = { id: string; name: string; balance: number }
 
 const quickActions = [
   { key: 'send', label: 'Voye', icon: ArrowUpRight, screen: 'send' as const },
@@ -54,12 +59,7 @@ const services = [
   { key: 'bank', label: 'Bank', icon: ArrowLeftRight, screen: 'interbank-transfer' as const },
   { key: 'plan', label: 'Planifye', icon: CalendarClock, screen: 'scheduled-payments' as const },
   { key: 'promo', label: 'Pwomosyon', icon: TicketPercent, screen: 'promotions' as const },
-  {
-    key: 'proximity',
-    label: 'Pwoksimite',
-    icon: Smartphone,
-    action: 'proximity' as const,
-  },
+  { key: 'proximity', label: 'Pwoksimite', icon: Smartphone, action: 'proximity' as const },
 ] as const
 
 export function HomeScreen() {
@@ -67,12 +67,59 @@ export function HomeScreen() {
   const [hidden, setHidden] = useState(false)
   const [pasteOpen, setPasteOpen] = useState(false)
   const [voiceOpen, setVoiceOpen] = useState(false)
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [searchQ, setSearchQ] = useState('')
+  // Switcher multi-comptes (v0 Dashboard) : bous piYès + comptes liés + « Tout ».
+  const accounts: AccountView[] = useMemo(
+    () => [
+      { id: 'wallet', name: 'piYès', balance: currentUser.balanceHTG },
+      ...linkedAccounts.map((a) => ({
+        id: a.id,
+        name: a.shortName,
+        balance: a.balanceHTG ?? 0,
+      })),
+    ],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  )
+  const [accountId, setAccountId] = useState('wallet')
+
+  const totalBalance = accounts.reduce((s, a) => s + a.balance, 0)
+  const shownBalance =
+    accountId === 'all' ? totalBalance : (accounts.find((a) => a.id === accountId)?.balance ?? 0)
+
+  // Carrousel promos — rotation 5 s (v0).
+  const activePromos = useMemo(() => promotions.filter((p) => p.active).slice(0, 4), [])
+  const [promoIdx, setPromoIdx] = useState(0)
+  useEffect(() => {
+    if (activePromos.length < 2) return
+    const i = setInterval(() => setPromoIdx((n) => (n + 1) % activePromos.length), 5000)
+    return () => clearInterval(i)
+  }, [activePromos.length])
+
+  // Recherche globale : écrans + contacts + transactions.
+  const results = useMemo(() => {
+    const q = searchQ.trim().toLowerCase()
+    if (!q) return null
+    return {
+      screens: [
+        { label: 'Voye lajan', to: 'send' as const },
+        { label: 'Depo', to: 'deposit' as const },
+        { label: 'Kat vityèl', to: 'cards-hub' as const },
+        { label: 'Zouti finansye', to: 'financial-tools' as const },
+        { label: 'Open Banking', to: 'open-banking' as const },
+      ].filter((s) => s.label.toLowerCase().includes(q)),
+      contacts: contacts.filter(
+        (c) => c.name.toLowerCase().includes(q) || c.tag.toLowerCase().includes(q),
+      ),
+      txs: transactions.filter((t) => t.title.toLowerCase().includes(q)).slice(0, 3),
+    }
+  }, [searchQ])
+
   const favorites = contacts.filter((c) => c.favorite)
   const unread = notifications.filter((n) => n.unread).length
 
-  const runService = (
-    s: (typeof services)[number],
-  ) => {
+  const runService = (s: (typeof services)[number]) => {
     if ('screen' in s && s.screen) return push(s.screen)
     if (s.action === 'link') return setPasteOpen(true)
     if (s.action === 'voice') return setVoiceOpen(true)
@@ -98,6 +145,17 @@ export function HomeScreen() {
           </div>
           <button
             type="button"
+            onClick={() => setSearchOpen((s) => !s)}
+            aria-label="Rechèch"
+            className={cn(
+              'flex size-11 items-center justify-center rounded-full transition-colors active:scale-90',
+              searchOpen ? 'bg-primary text-primary-foreground' : 'bg-secondary hover:bg-muted',
+            )}
+          >
+            <Search className="size-5" strokeWidth={2.2} />
+          </button>
+          <button
+            type="button"
             onClick={() => push('notifications')}
             aria-label="Notifikasyon"
             className="relative flex size-11 items-center justify-center rounded-full bg-secondary transition-colors hover:bg-muted active:scale-90"
@@ -109,11 +167,86 @@ export function HomeScreen() {
           </button>
         </div>
 
+        {/* Panneau recherche globale (v0 SearchResultsPanel) */}
+        {searchOpen && results ? (
+          <div className="animate-rise mx-5 rounded-2xl bg-card p-3 shadow-lg ring-1 ring-border">
+            <input
+              autoFocus
+              value={searchQ}
+              onChange={(e) => setSearchQ(e.target.value)}
+              placeholder="Chèche kontak, tranzaksyon, paj…"
+              className="h-10 w-full bg-transparent text-sm font-medium outline-none placeholder:text-muted-foreground/60"
+            />
+            <div className="mt-1 max-h-72 space-y-0.5 overflow-y-auto">
+              {results.screens.map((s) => (
+                <button
+                  key={s.label}
+                  type="button"
+                  onClick={() => { setSearchOpen(false); setSearchQ(''); push(s.to) }}
+                  className="flex w-full items-center gap-2.5 rounded-xl px-2 py-2 text-left text-sm font-semibold transition hover:bg-secondary"
+                >
+                  <Search className="size-4 text-muted-foreground" /> {s.label}
+                </button>
+              ))}
+              {results.contacts.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => { setSearchOpen(false); setSearchQ(''); push('contact-detail', { contact: c }) }}
+                  className="flex w-full items-center gap-2.5 rounded-xl px-2 py-2 text-left transition hover:bg-secondary"
+                >
+                  <Avatar initials={c.initials} color={c.avatarColor} src={c.avatarUrl} size="sm" />
+                  <span className="min-w-0 flex-1 truncate text-sm font-semibold">{c.name}</span>
+                  <span className="text-xs text-muted-foreground">{c.tag}</span>
+                </button>
+              ))}
+              {results.txs.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => { setSearchOpen(false); setSearchQ(''); push('transaction', { transactionId: t.id }) }}
+                  className="flex w-full items-center gap-2.5 rounded-xl px-2 py-2 text-left transition hover:bg-secondary"
+                >
+                  <ArrowUpRight className="size-4 shrink-0 text-muted-foreground" />
+                  <span className="min-w-0 flex-1 truncate text-sm">{t.title}</span>
+                  <span className="text-xs font-bold tabular-nums text-muted-foreground">
+                    {formatShortHTG(t.amountHTG)}
+                  </span>
+                </button>
+              ))}
+              {!results.screens.length && !results.contacts.length && !results.txs.length ? (
+                <p className="py-6 text-center text-sm text-muted-foreground">Pa gen rezilta.</p>
+              ) : null}
+            </div>
+          </div>
+        ) : null}
+
+        {/* Account switcher pills (v0 multi-comptes) */}
+        <div className="no-scrollbar mt-4 flex gap-2 overflow-x-auto px-5">
+          {[{ id: 'all', name: 'Tout' }, ...accounts].map((a) => (
+            <button
+              key={a.id}
+              type="button"
+              onClick={() => setAccountId(a.id)}
+              className={cn(
+                'shrink-0 rounded-full px-4 py-2 text-xs font-bold transition-all active:scale-95',
+                accountId === a.id
+                  ? 'bg-primary text-primary-foreground shadow-sm'
+                  : 'bg-secondary text-secondary-foreground hover:bg-muted',
+              )}
+            >
+              {a.name}
+            </button>
+          ))}
+        </div>
+
         {/* Balance card */}
-        <div className="px-5">
+        <div className="mt-3 px-5">
           <div className="animate-rise overflow-hidden rounded-3xl bg-primary p-6 text-primary-foreground shadow-xl shadow-primary/25">
             <div className="flex items-center justify-between">
-              <p className="text-sm font-medium text-primary-foreground/80">Balans total</p>
+              <p className="text-sm font-medium text-primary-foreground/80">
+                {accountId === 'all' ? 'Balans tout kont yo' : `Balans ${accounts.find((a) => a.id === accountId)?.name ?? ''}`}
+              </p>
               <button
                 type="button"
                 onClick={() => setHidden((h) => !h)}
@@ -124,8 +257,50 @@ export function HomeScreen() {
               </button>
             </div>
             <p className="mt-2 text-[2.5rem] font-extrabold leading-none tracking-tight tabular-nums">
-              {hidden ? '•••••••' : formatShortHTG(currentUser.balanceHTG)}
+              {hidden ? '•••••••' : formatShortHTG(shownBalance)}
             </p>
+
+            {/* Barre de répartition (vue agrégée) */}
+            {accountId === 'all' ? (
+              <div className="mt-4">
+                <div className="flex h-2 overflow-hidden rounded-full bg-white/15">
+                  {accounts.map((a, i) => (
+                    <div
+                      key={a.id}
+                      style={{
+                        width: `${totalBalance ? Math.max((a.balance / totalBalance) * 100, 2) : 0}%`,
+                      }}
+                      className={cn(
+                        i % 5 === 0 && 'bg-white',
+                        i % 5 === 1 && 'bg-accent',
+                        i % 5 === 2 && 'bg-[var(--chart-3)]',
+                        i % 5 === 3 && 'bg-[var(--chart-4)]',
+                        i % 5 === 4 && 'bg-[var(--chart-5)]',
+                      )}
+                    />
+                  ))}
+                </div>
+                <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+                  {accounts.map((a, i) => (
+                    <span key={a.id} className="flex items-center gap-1.5 text-[11px] font-semibold">
+                      <span
+                        className={cn(
+                          'size-2 rounded-full',
+                          i % 5 === 0 && 'bg-white',
+                          i % 5 === 1 && 'bg-accent',
+                          i % 5 === 2 && 'bg-[var(--chart-3)]',
+                          i % 5 === 3 && 'bg-[var(--chart-4)]',
+                          i % 5 === 4 && 'bg-[var(--chart-5)]',
+                        )}
+                      />
+                      {a.name} ·{' '}
+                      {Math.round(totalBalance ? (a.balance / totalBalance) * 100 : 0)}%
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+
             <div className="mt-5 flex items-center gap-2">
               <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">
                 {currentUser.tag}
@@ -135,6 +310,31 @@ export function HomeScreen() {
               </span>
             </div>
           </div>
+
+          {/* Carrousel promos auto-rotatif */}
+          {activePromos.length > 0 ? (
+            <button
+              type="button"
+              onClick={() => push('promotions')}
+              className="relative mt-3 block w-full overflow-hidden rounded-2xl bg-gradient-to-r from-accent to-accent/70 p-4 text-left text-accent-foreground shadow-lg transition active:scale-[0.98]"
+            >
+              <p className="text-sm font-extrabold">{activePromos[promoIdx]?.title}</p>
+              <p className="mt-0.5 line-clamp-1 text-xs text-accent-foreground/85">
+                {activePromos[promoIdx]?.subtitle}
+              </p>
+              <div className="mt-2 flex gap-1.5">
+                {activePromos.map((_, i) => (
+                  <span
+                    key={i}
+                    className={cn(
+                      'h-1 rounded-full transition-all duration-500',
+                      i === promoIdx ? 'w-5 bg-white' : 'w-1.5 bg-white/40',
+                    )}
+                  />
+                ))}
+              </div>
+            </button>
+          ) : null}
         </div>
 
         {/* Quick actions */}

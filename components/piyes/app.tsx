@@ -50,6 +50,7 @@ import { ScheduledPaymentsScreen } from './screens/scheduled-payments'
 import { SchedulerCreateScreen } from './screens/scheduler-create'
 import { SchedulerDetailScreen } from './screens/scheduler-detail'
 import { PromotionsScreen } from './screens/promotions'
+import { VerificationScreen } from './screens/verification'
 import { PlansScreen } from './screens/plans'
 import { KeysManagementScreen } from './screens/keys-management'
 import { KeysSettingsScreen } from './screens/keys-settings'
@@ -108,6 +109,7 @@ const SCREENS: Record<ScreenName, React.ComponentType> = {
   'scheduler-create': SchedulerCreateScreen,
   'scheduler-detail': SchedulerDetailScreen,
   promotions: PromotionsScreen,
+  verification: VerificationScreen,
   plans: PlansScreen,
   'keys-management': KeysManagementScreen,
   'keys-settings': KeysSettingsScreen,
@@ -196,6 +198,52 @@ function PiyesShell() {
   // ------------------------------------------------------------- Splash
   const [showSplash, setShowSplash] = useState(true)
 
+  // Deep-link externe �?" piyes.ht/pay?to=&amount= · /schedule?token=
+  // (v0 PayRedirect) : lu au démarrage, routé après le splash.
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const q = new URLSearchParams(window.location.search)
+    const token = q.get('token')
+    const to = q.get('to') ?? q.get('recipient')
+    if (token) {
+      pendingDeepLink.current = { kind: 'schedule', token }
+      return
+    }
+    if (to) {
+      pendingDeepLink.current = {
+        kind: 'pay',
+        to,
+        amount: q.get('amount') ?? undefined,
+      }
+    }
+  }, [])
+
+  const pendingDeepLink = useRef<{ kind: 'pay'; to: string; amount?: string } | { kind: 'schedule'; token: string } | null>(null)
+
+  const finishSplash = useCallback(() => {
+    setShowSplash(false)
+    const link = pendingDeepLink.current
+    pendingDeepLink.current = null
+    if (!link) return
+    if (link.kind === 'schedule') {
+      push('scheduled-payments')
+    } else {
+      const label = link.to.replace(/^@/, '')
+      push('send-amount', {
+        amount: link.amount ? Number(link.amount) : undefined,
+        contact: {
+          id: `link_${label}`,
+          name: label,
+          tag: link.to.startsWith('@') ? link.to : `@${label}`,
+          phone: '',
+          initials: label.slice(0, 2).toUpperCase(),
+          avatarColor: 'primary',
+          favorite: false,
+        },
+      })
+    }
+  }, [push])
+
   // Thème + taille de police persistés (avant premier rendu utile).
   useEffect(() => {
     initAppearance()
@@ -219,7 +267,7 @@ function PiyesShell() {
     const handleOffline = () => {
       wasOfflineRef.current = true
       setOnline(false)
-      showToast('Pa gen entènèt — tcheke koneksyon ou', 'error')
+      showToast('Pa gen entènèt �?" tcheke koneksyon ou', 'error')
     }
     window.addEventListener('online', handleOnline)
     window.addEventListener('offline', handleOffline)
@@ -279,7 +327,7 @@ function PiyesShell() {
           {/* --- Active screen --- */}
           <div className="relative min-h-0 flex-1">
             {showSplash ? (
-              <Splash onComplete={() => setShowSplash(false)} />
+              <Splash onComplete={finishSplash} />
             ) : (
               <div
                 key={current.key}

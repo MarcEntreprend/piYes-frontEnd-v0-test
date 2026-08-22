@@ -16,6 +16,7 @@ import {
   Calculator,
   Globe,
   SlidersHorizontal,
+  BadgeCheck,
   Headset,
   MessageSquareHeart,
   Palette,
@@ -97,6 +98,7 @@ export function SettingsScreen() {
       title: 'Zouti',
       rows: [
         { Icon: Calculator, label: 'Zouti finansye', to: 'financial-tools' },
+        { Icon: BadgeCheck, label: 'Verifye yon resi', to: 'verification' },
         { Icon: CreditCard, label: 'Kat vityèl', to: 'cards-hub' },
         { Icon: SlidersHorizontal, label: 'Paramèt avanse', to: 'advanced' },
       ],
@@ -115,7 +117,7 @@ export function SettingsScreen() {
         { Icon: Info, label: 'Sou piYès', to: 'legal' },
         { Icon: FileText, label: 'Kondisyon yo', to: 'legal' },
         { Icon: UserCheck, label: 'Vi prive (règleman)', to: 'legal' },
-        { Icon: HelpCircle, label: 'Èd ak sipò', to: 'help-center' },
+        { Icon: HelpCircle, label: '�^d ak sipò', to: 'help-center' },
         { Icon: Headset, label: 'Kontakte sipò', to: 'support' },
         { Icon: MessageSquareHeart, label: 'Fè yon fidbak', to: 'feedback' },
       ],
@@ -145,7 +147,7 @@ export function SettingsScreen() {
           Aparans
         </h2>
 
-        {/* QR permanent du tag — v0 Settings QRCodeSVG */}
+        {/* QR permanent du tag �?" v0 Settings QRCodeSVG */}
         <button
           type="button"
           onClick={() => setShowQr(true)}

@@ -1,89 +1,273 @@
 'use client'
 
-import { useState } from 'react'
-import { Mail, ArrowRight, ShieldCheck } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import {
+  Mail,
+  Lock,
+  Eye,
+  EyeOff,
+  Check,
+  RefreshCcw,
+} from 'lucide-react'
 import { StatusBar } from '../status-bar'
 import { ScreenHeader } from '../screen-header'
-import { Field } from '../field'
+import { Keypad } from '../keypad'
 import { PrimaryButton } from '../primary-button'
 import { useNav } from '../navigation'
-import { currentUser } from '@/lib/data/user'
-import { mockOtpRequested } from '@/data'
+import { useToast } from '../toast'
+import { cn } from '@/lib/utils'
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const OTP_LEN = 6
+
+type Step = 'identifier' | 'otp' | 'reset' | 'done'
+
+/** Flow v0 : identifiant �?' OTP 6 chif �?' nouvo modpas + konfime �?' siksè (auto-login). */
 export function ForgotPasswordScreen() {
-  const { push } = useNav()
-  const [sent, setSent] = useState(false)
+  const { replace } = useNav()
+  const { showToast } = useToast()
+  const [step, setStep] = useState<Step>('identifier')
+  const [email, setEmail] = useState('')
+  const [otp, setOtp] = useState('')
+  const [resend, setResend] = useState(30)
+  const [pwd, setPwd] = useState('')
+  const [confirm, setConfirm] = useState('')
+  const [show, setShow] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
-  if (sent) {
-    return (
-      <div className="flex h-full flex-col">
-        <StatusBar />
-        <ScreenHeader />
-        <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
-          <span className="flex size-16 items-center justify-center rounded-full bg-success/12 text-success">
-            <ShieldCheck className="size-8" strokeWidth={2.2} />
-          </span>
-          <h1 className="mt-5 text-2xl font-extrabold">Tcheke boit mail ou</h1>
-          <p className="mt-2 text-pretty text-muted-foreground">
-            {mockOtpRequested.message} Kòd la valab pandan{' '}
-            <span className="font-semibold text-foreground">{mockOtpRequested.expiresInSeconds / 60} minit</span>.
-          </p>
-          <PrimaryButton
-            variant="secondary"
-            className="mt-8"
-            onClick={() => push('otp')}
-          >
-            Antre kòd la
-          </PrimaryButton>
-        </div>
-      </div>
-    )
+  // Resend countdown (étape OTP).
+  useEffect(() => {
+    if (step !== 'otp' || resend <= 0) return
+    const t = setTimeout(() => setResend((s) => s - 1), 1000)
+    return () => clearTimeout(t)
+  }, [step, resend])
+
+  const sendCode = () => {
+    if (!EMAIL_RE.test(email)) {
+      setError('Antre yon imèl valid.')
+      return
+    }
+    setError(null)
+    setStep('otp')
+    setResend(30)
+    showToast('Kod reyajisteman voye nan imèl ou.', 'info')
+  }
+
+  const verifyOtp = () => {
+    if (otp.length !== OTP_LEN) return
+    // POST /auth/otp/verify (mock) �?" tout kod 6 chif pase.
+    setStep('reset')
+  }
+
+  const resetPwd = () => {
+    if (pwd.length < 6) {
+      setError('Modpas la dwe gen omwen 6 karaktè.')
+      return
+    }
+    if (pwd !== confirm) {
+      setError('Modpas yo pa menm.')
+      return
+    }
+    // POST /auth/reset-password (mock) �?' auto-login.
+    setError(null)
+    setStep('done')
+    showToast('Modpas ou chanje!', 'success')
   }
 
   return (
     <div className="flex h-full flex-col">
       <StatusBar />
-      <ScreenHeader />
+      <ScreenHeader
+        onBack={
+          step === 'identifier'
+            ? undefined
+            : () => {
+                setStep(step === 'reset' ? 'otp' : step === 'otp' ? 'identifier' : 'identifier')
+                setError(null)
+              }
+        }
+      />
 
-      <div className="flex flex-1 flex-col px-6">
-        <h1 className="text-2xl font-extrabold">Ou bliye modpas?</h1>
-        <p className="mt-1 text-pretty text-muted-foreground">
-          Nou pral voye yon kòd verifikasyon sou boit mail ou pou reyalimite modpas la.
-        </p>
-
-        <form
-          className="mt-8 space-y-4"
-          onSubmit={(e) => {
-            e.preventDefault()
-            setSent(true)
-          }}
-        >
-          <Field
-            label="Adrès imèl ou"
-            icon={Mail}
-            type="email"
-            inputMode="email"
-            placeholder="non@gmail.com"
-            defaultValue={currentUser.email}
-            autoComplete="email"
-          />
-          <PrimaryButton type="submit" className="mt-2">
-            Voye kòd la
-            <ArrowRight className="size-5" strokeWidth={2.2} />
-          </PrimaryButton>
-        </form>
-
-        <div className="mt-auto pb-10 pt-6 text-center text-sm text-muted-foreground">
-          Ou sonje li ankò?{' '}
-          <button
-            type="button"
-            onClick={() => push('login')}
-            className="font-bold text-primary hover:underline"
-          >
-            Konekte
-          </button>
+      <div className="no-scrollbar flex flex-1 flex-col overflow-y-auto px-6 pb-6">
+        {/* Stepper */}
+        <div className="mt-2 flex gap-1.5">
+          {(['identifier', 'otp', 'reset', 'done'] as Step[]).map((s, i) => (
+            <span
+              key={s}
+              className={cn(
+                'h-1.5 rounded-full transition-all',
+                i <= ['identifier', 'otp', 'reset', 'done'].indexOf(step) ? 'w-7 bg-primary' : 'w-3 bg-input',
+              )}
+            />
+          ))}
         </div>
+
+        {/* ------------------------------------------------ Identifier */}
+        {step === 'identifier' ? (
+          <>
+            <h1 className="mt-6 text-2xl font-extrabold">Bliye modpas?</h1>
+            <p className="mt-1 text-muted-foreground">
+              Antre imèl ou �?" n ap voye yon kod pou reyajiste l.
+            </p>
+            <div
+              className={cn(
+                'mt-8 flex items-center gap-2.5 rounded-2xl border bg-card px-4 focus-within:ring-4',
+                error
+                  ? 'border-destructive focus-within:ring-destructive/12'
+                  : 'border-input focus-within:border-primary focus-within:ring-primary/12',
+              )}
+            >
+              <Mail className="size-5 shrink-0 text-muted-foreground" strokeWidth={2} />
+              <input
+                autoFocus
+                type="email"
+                inputMode="email"
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value)
+                  setError(null)
+                }}
+                placeholder="ou@egzanp.com"
+                className="h-14 w-full bg-transparent font-medium outline-none placeholder:text-muted-foreground/60"
+              />
+            </div>
+            {error ? <p className="mt-2 text-xs font-semibold text-destructive">{error}</p> : null}
+            <PrimaryButton className="mt-5" disabled={!email.trim()} onClick={sendCode}>
+              Voye kòd la
+            </PrimaryButton>
+          </>
+        ) : null}
+
+        {/* ------------------------------------------------------- OTP */}
+        {step === 'otp' ? (
+          <>
+            <h1 className="mt-6 text-2xl font-extrabold">Antre kòd la</h1>
+            <p className="mt-1 text-muted-foreground">
+              Nou voye yon kod 6 chif sou <span className="font-semibold text-foreground">{email}</span>.
+            </p>
+
+            <input
+              autoFocus
+              inputMode="numeric"
+              value={otp}
+              onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, OTP_LEN))}
+              placeholder="······"
+              className="mx-auto mt-8 block h-14 w-48 rounded-2xl border border-input bg-secondary text-center font-mono text-2xl font-bold tracking-[0.45em] outline-none focus:border-primary focus:ring-4 focus:ring-primary/12"
+            />
+
+            <div className="mt-5 text-center text-sm text-muted-foreground">
+              {resend > 0 ? (
+                <span>
+                  Renvoye nan{' '}
+                  <span className="font-semibold tabular-nums text-foreground">{resend}s</span>
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setResend(30)
+                    showToast('Nouvo kòd voye!', 'info')
+                  }}
+                  className="inline-flex items-center gap-1.5 font-bold text-primary hover:underline"
+                >
+                  <RefreshCcw className="size-4" /> Renvoye kòd la
+                </button>
+              )}
+            </div>
+
+            <Keypad
+              className="mx-auto mt-6 w-full max-w-72"
+              onKey={(d) => setOtp((c) => (c.length < OTP_LEN ? c + d : c))}
+              onDelete={() => setOtp((c) => c.slice(0, -1))}
+            />
+            <PrimaryButton className="mt-3" disabled={otp.length !== OTP_LEN} onClick={verifyOtp}>
+              Verifye
+            </PrimaryButton>
+          </>
+        ) : null}
+
+        {/* ------------------------------------------------------ Reset */}
+        {step === 'reset' ? (
+          <>
+            <h1 className="mt-6 text-2xl font-extrabold">Nouvo modpas</h1>
+            <p className="mt-1 text-muted-foreground">Chwazi yon modpas solid (omwen 6 karaktè).</p>
+
+            <label className="mt-7 block">
+              <span className="mb-1.5 block px-1 text-sm font-semibold">Modpas</span>
+              <span className="flex items-center gap-3 rounded-2xl border border-input bg-card px-4 focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/12">
+                <Lock className="size-5 shrink-0 text-muted-foreground" strokeWidth={2} />
+                <input
+                  autoFocus
+                  type={show ? 'text' : 'password'}
+                  value={pwd}
+                  onChange={(e) => {
+                    setPwd(e.target.value)
+                    setError(null)
+                  }}
+                  className="h-14 w-full bg-transparent font-medium outline-none"
+                />
+                <button type="button" tabIndex={-1} onClick={() => setShow((s) => !s)} className="shrink-0 text-muted-foreground">
+                  {show ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
+                </button>
+              </span>
+            </label>
+
+            <label className="mt-4 block">
+              <span className="mb-1.5 flex items-center justify-between px-1">
+                <span className="text-sm font-semibold">Konfime</span>
+                {confirm.length > 0 ? (
+                  <span
+                    className={cn(
+                      'text-xs font-bold',
+                      pwd === confirm ? 'text-success' : 'text-destructive',
+                    )}
+                  >
+                    {pwd === confirm ? '�o" yo menm' : '�o- yo pa menm'}
+                  </span>
+                ) : null}
+              </span>
+              <span className="flex items-center gap-3 rounded-2xl border border-input bg-card px-4 focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/12">
+                <Lock className="size-5 shrink-0 text-muted-foreground" strokeWidth={2} />
+                <input
+                  type={show ? 'text' : 'password'}
+                  value={confirm}
+                  onChange={(e) => {
+                    setConfirm(e.target.value)
+                    setError(null)
+                  }}
+                  className="h-14 w-full bg-transparent font-medium outline-none"
+                />
+              </span>
+            </label>
+            {error ? <p className="mt-2 text-xs font-semibold text-destructive">{error}</p> : null}
+
+            <PrimaryButton
+              className="mt-6"
+              disabled={pwd.length < 6 || confirm.length === 0}
+              onClick={resetPwd}
+            >
+              Reyajiste modpas la
+            </PrimaryButton>
+          </>
+        ) : null}
+
+        {/* ------------------------------------------------------- Done */}
+        {step === 'done' ? (
+          <div className="flex flex-1 flex-col items-center justify-center text-center">
+            <span className="animate-pop flex size-20 items-center justify-center rounded-full bg-success text-white shadow-xl">
+              <Check className="size-10" strokeWidth={3} />
+            </span>
+            <h1 className="mt-6 text-2xl font-extrabold">Modpas chanje!</h1>
+            <p className="mt-2 max-w-64 text-sm text-muted-foreground">
+              Ou ka konekte ak nouvo modpas ou kounye a.
+            </p>
+            <PrimaryButton className="mt-8" onClick={() => replace('login')}>
+              Konekte kounye a
+            </PrimaryButton>
+          </div>
+        ) : null}
       </div>
     </div>
   )
 }
+

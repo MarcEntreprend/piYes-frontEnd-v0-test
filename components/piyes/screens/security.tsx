@@ -14,6 +14,9 @@ import {
 import { StatusBar } from "../status-bar";
 import { ScreenHeader } from "../screen-header";
 import { PrimaryButton } from "../primary-button";
+import { PinOverlay } from "../pin-overlay";
+import { useNav } from "../navigation";
+import { useToast } from "../toast";
 import { appConfig } from "@/lib/data/config";
 import { currentUser } from "@/lib/data/user";
 import { mockUserDeleted } from "@/data";
@@ -42,12 +45,19 @@ function Toggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
 
 export function SecurityScreen() {
   const defaults = appConfig.securityDefaults;
+  const { showToast } = useToast();
+  const { reset } = useNav();
   const [faceId, setFaceId] = useState(defaults.faceId);
   const [fingerprint, setFingerprint] = useState(defaults.fingerprint);
   const [confirmSend, setConfirmSend] = useState(defaults.confirmSend);
   // DELETE /user/delete — confirmation sheet.
   const [showDelete, setShowDelete] = useState(false);
   const [deleteArmed, setDeleteArmed] = useState(false);
+  // Changement PIN — PinOverlay mode setup (POST /user/pin mock).
+  const [showPinChange, setShowPinChange] = useState(false);
+  // Sessions appareils — GET /user/sessions (mock) avec suppression.
+  const [sessionsOpen, setSessionsOpen] = useState(false);
+  const [devices, setDevices] = useState(appConfig.connectedDevicesList);
 
   const toggles = [
     {
@@ -74,11 +84,16 @@ export function SecurityScreen() {
   ];
 
   const actions = [
-    { icon: KeyRound, label: "Chanje kòd sekrè (PIN)" },
+    {
+      icon: KeyRound,
+      label: "Chanje kòd sekrè (PIN)",
+      onClick: () => setShowPinChange(true),
+    },
     {
       icon: Smartphone,
       label: "Aparèy ki konekte",
-      hint: `${appConfig.connectedDevices} aparèy`,
+      hint: `${devices.length} aparèy`,
+      onClick: () => setSessionsOpen(true),
     },
   ];
 
@@ -133,6 +148,7 @@ export function SecurityScreen() {
             return (
               <button
                 key={a.label}
+                onClick={a.onClick}
                 className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition active:bg-secondary"
                 style={{
                   borderTop:
@@ -202,7 +218,11 @@ export function SecurityScreen() {
               <div className="mt-6 flex w-full flex-col gap-2">
                 <PrimaryButton
                   className={cn("bg-destructive shadow-destructive/25")}
-                  onClick={() => (deleteArmed ? setShowDelete(false) : setDeleteArmed(true))}
+                  onClick={() =>
+                    deleteArmed
+                      ? (setShowDelete(false), showToast("Kont ou efase.", "info"), reset("welcome"))
+                      : setDeleteArmed(true)
+                  }
                 >
                   {deleteArmed ? "Fèmen" : "Wi, efase kont mwen"}
                 </PrimaryButton>
@@ -211,6 +231,78 @@ export function SecurityScreen() {
                 </PrimaryButton>
               </div>
             </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Changement PIN — PinOverlay setup */}
+      {showPinChange ? (
+        <PinOverlay
+          mode="setup"
+          onSuccess={() => {
+            setShowPinChange(false);
+            showToast("Kòd sekrè ou chanje!", "success");
+          }}
+          onCancel={() => setShowPinChange(false)}
+        />
+      ) : null}
+
+      {/* Sessions appareils — GET/DELETE /user/sessions (mock) */}
+      {sessionsOpen ? (
+        <div className="absolute inset-0 z-50 flex flex-col justify-end">
+          <button
+            type="button"
+            aria-label="Fèmen"
+            onClick={() => setSessionsOpen(false)}
+            className="absolute inset-0 bg-foreground/40 backdrop-blur-sm animate-[piyes-rise_0.2s]"
+          />
+          <div className="animate-[piyes-rise_0.3s] relative max-h-[75%] overflow-y-auto rounded-t-[2rem] bg-card p-6 pb-8 shadow-2xl">
+            <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-input" />
+            <h2 className="flex items-center gap-2 text-lg font-extrabold">
+              <Smartphone className="size-5 text-primary" /> Aparèy konekte
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Dekonekte yon aparèy ou pa rekonèt touswit.
+            </p>
+            <div className="mt-4 space-y-2">
+              {devices.map((d) => (
+                <div key={d.id} className="flex items-center gap-3 rounded-2xl bg-secondary p-3.5">
+                  <Smartphone className={cn("size-5 shrink-0", d.current ? "text-success" : "text-muted-foreground")} />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-bold leading-tight">{d.name}</p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {d.location} · {d.lastActive}
+                    </p>
+                  </div>
+                  {d.current ? (
+                    <span className="rounded-full bg-success/12 px-2.5 py-1 text-[11px] font-bold text-success">
+                      Kounye a
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDevices((ds) => ds.filter((x) => x.id !== d.id));
+                        showToast(`${d.name} dekonekte.`, "info");
+                      }}
+                      className="shrink-0 rounded-full bg-destructive/10 px-3 py-1.5 text-xs font-bold text-destructive transition active:scale-95"
+                    >
+                      Retire
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+            <PrimaryButton
+              variant="secondary"
+              className="mt-4"
+              onClick={() => {
+                setSessionsOpen(false);
+                showToast("Tout lòt sesyon yo fèmen.", "success");
+              }}
+            >
+              Dekonekte tout lòt sesyon
+            </PrimaryButton>
           </div>
         </div>
       ) : null}
