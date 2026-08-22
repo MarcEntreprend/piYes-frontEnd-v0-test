@@ -1,40 +1,266 @@
 'use client'
 
-import { useState } from 'react'
-import { ArrowDownToLine, Check } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import {
+  ArrowDownToLine,
+  Copy,
+  Check,
+  Users,
+  CalendarClock,
+  Send as SendIcon,
+  RefreshCcw,
+} from 'lucide-react'
+import { QRCodeSVG } from 'qrcode.react'
 import { StatusBar } from '../status-bar'
 import { ScreenHeader } from '../screen-header'
 import { Avatar } from '../avatar'
 import { Keypad } from '../keypad'
 import { PrimaryButton } from '../primary-button'
 import { useNav } from '../navigation'
+import { useToast } from '../toast'
 import { contacts } from '@/lib/data/contacts'
+import { currentUser, updateUserMock } from '@/lib/data/user'
 import { formatShortHTG } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import type { Contact } from '@/lib/types'
+
+const TTL_SECONDS = 120
 
 export function RequestPaymentScreen() {
-  const { push } = useNav()
-  const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [amount, setAmount] = useState('')
-  const selected = contacts.find((c) => c.id === selectedId)
-  const value = Number(amount || '0')
-  const canSend = !!selected && value > 0
+  const { payload, push } = useNav()
+  const { showToast } = useToast()
+  const [payer, setPayer] = useState<Contact | null>(null)
+  const [amount, setAmount] = useState(payload.amount && payload.amount > 0 ? String(payload.amount) : '')
+  const [created, setCreated] = useState(false)
+  const [secondsLeft, setSecondsLeft] = useState(TTL_SECONDS)
+  const [copied, setCopied] = useState(false)
+  const paidTimer = useRef<number | null>(null)
 
+  const value = Number(amount || '0')
+  const [paidBy, setPaidBy] = useState<string | null>(null)
+  const link = useMemo(
+    () =>
+      `https://piyes.ht/pay?to=${currentUser.tag}&type=tag${value > 0 ? `&amount=${value}` : ''}${payer ? `&payer=${encodeURIComponent(payer.name)}` : ''}`,
+    [value, payer],
+  )
+
+  // Countdown + détection simulée du paiement entrant (polling v0).
+  useEffect(() => {
+    if (!created) return
+    const i = setInterval(() => setSecondsLeft((s) => (s > 0 ? s - 1 : 0)), 1000)
+    const delay = 10_000 + Math.random() * 8000
+    paidTimer.current = window.setTimeout(() => {
+      updateUserMock({ balanceHTG: currentUser.balanceHTG + value })
+      setPaidBy(payer?.name ?? 'Yon itilizatè piYès')
+    }, delay)
+    return () => {
+      clearInterval(i)
+      if (paidTimer.current) clearTimeout(paidTimer.current)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [created])
+
+  const expired = created && secondsLeft <= 0 && !paidBy
+  const progress = (secondsLeft / TTL_SECONDS) * 100
+
+  const copyLink = () => {
+    try {
+      void navigator.clipboard?.writeText(link)
+    } catch {
+      /* noop */
+    }
+    setCopied(true)
+    setTimeout(() => setCopied(false), 1600)
+  }
+
+  const regenerate = () => {
+    setSecondsLeft(TTL_SECONDS)
+    showToast('Nouvo demann kreye — kod la valab 2 minit.', 'info')
+  }
+
+  // ---------------------------------------------------------- Paid view
+  if (paidBy) {
+    return (
+      <div className="flex h-full flex-col bg-success text-success-foreground">
+        <StatusBar dark />
+        <div className="flex flex-1 flex-col items-center justify-center px-8 text-center">
+          <span className="animate-pop flex size-24 items-center justify-center rounded-full bg-white/15 ring-1 ring-white/30">
+            <span className="flex size-16 items-center justify-center rounded-full bg-white text-success">
+              <Check className="size-9" strokeWidth={3} />
+            </span>
+          </span>
+          <p className="mt-8 text-sm font-medium text-white/80">Peman an resevwa!</p>
+          <p className="mt-2 text-4xl font-extrabold tabular-nums">{formatShortHTG(value)}</p>
+          <div className="mt-8 flex items-center gap-3 rounded-full bg-white/10 py-2 pl-2 pr-5">
+            <span className="flex size-9 items-center justify-center rounded-full bg-white/20 text-sm font-bold">
+              {paidBy.slice(0, 2).toUpperCase()}
+            </span>
+            <p className="text-left text-sm font-semibold">{paidBy}</p>
+          </div>
+          <p className="mt-5 text-xs text-success-foreground/70">
+            Nouvo balans : {formatShortHTG(currentUser.balanceHTG)}
+          </p>
+        </div>
+        <div className="px-6 pb-8">
+          <PrimaryButton variant="onPrimary" className="bg-white text-success" onClick={() => push('home')}>
+            Fini
+          </PrimaryButton>
+        </div>
+      </div>
+    )
+  }
+
+  // ------------------------------------------------------- Waiting view
+  if (created) {
+    return (
+      <div className="flex h-full flex-col">
+        <StatusBar />
+        <ScreenHeader title="Demann lan aktif" />
+
+        <div className="no-scrollbar flex-1 overflow-y-auto px-6 pb-8">
+          <div className="relative mt-2 overflow-hidden rounded-3xl bg-card p-6 text-center ring-1 ring-border">
+            {/* Expiration */}
+            <div className="flex items-center justify-center gap-2">
+              <span className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
+                {expired ? 'Ekspire' : 'Ekspire nan'}
+              </span>
+              {!expired ? (
+                <span
+                  className={cn(
+                    'rounded-full px-3 py-1 text-sm font-extrabold tabular-nums',
+                    secondsLeft < 30 ? 'bg-destructive/12 text-destructive' : 'bg-secondary text-foreground',
+                  )}
+                >
+                  {String(Math.floor(secondsLeft / 60)).padStart(2, '0')}:
+                  {String(secondsLeft % 60).padStart(2, '0')}
+                </span>
+              ) : null}
+            </div>
+            {/* Progress bar */}
+            <div className="mx-auto mt-3 h-1.5 w-40 overflow-hidden rounded-full bg-input">
+              <div
+                className={cn(
+                  'h-full rounded-full transition-all duration-1000 ease-linear',
+                  secondsLeft < 30 ? 'bg-destructive' : 'bg-primary',
+                )}
+                style={{ width: `${progress}%` }}
+              />
+            </div>
+
+            {/* QR */}
+            <div className="relative mx-auto mt-5 w-fit">
+              <div className={cn('rounded-2xl bg-white p-3', expired && 'blur-[6px]')}>
+                <QRCodeSVG value={link} size={168} fgColor="#1e2430" level="M" />
+              </div>
+              {expired ? (
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-2">
+                  <p className="text-sm font-bold text-destructive">Demann an ekspire</p>
+                  <button
+                    type="button"
+                    onClick={regenerate}
+                    className="flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-xs font-bold text-primary-foreground shadow-lg"
+                  >
+                    <RefreshCcw className="size-3.5" /> Rejenerere
+                  </button>
+                </div>
+              ) : null}
+            </div>
+
+            <p className="mt-4 font-mono text-sm font-bold text-primary">{currentUser.tag}</p>
+            <p className="text-2xl font-extrabold tabular-nums">{formatShortHTG(value)}</p>
+
+            {/* Waiting indicator */}
+            {!expired ? (
+              <div className="mt-4 flex items-center justify-center gap-2 text-xs font-semibold text-muted-foreground">
+                <span className="flex gap-1">
+                  {[0, 150, 300].map((d) => (
+                    <span
+                      key={d}
+                      className="size-1.5 animate-bounce rounded-full bg-primary/60"
+                      style={{ animationDelay: `${d}ms` }}
+                    />
+                  ))}
+                </span>
+                N ap tann {payer ? `${payer.name} peye` : 'youn peye'}…
+              </div>
+            ) : null}
+          </div>
+
+          {/* Link + actions */}
+          <button
+            type="button"
+            onClick={copyLink}
+            className="mt-4 flex w-full items-center justify-between gap-2 rounded-2xl bg-secondary px-4 py-3 transition active:scale-[0.98]"
+          >
+            <span className="truncate font-mono text-xs">{link}</span>
+            <span
+              className={cn(
+                'flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold',
+                copied ? 'bg-success/15 text-success' : 'bg-primary/10 text-primary',
+              )}
+            >
+              {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+              {copied ? 'Kopye!' : 'Kopye'}
+            </span>
+          </button>
+
+          <div className="mt-6 space-y-3">
+            <button
+              type="button"
+              onClick={() => push('send-amount', { amount: value, contact: payer ?? undefined })}
+              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-secondary py-3.5 text-sm font-bold transition active:scale-[0.98]"
+            >
+              <SendIcon className="size-4" /> Voye montan sa a pito
+            </button>
+            <button
+              type="button"
+              onClick={() => push('scheduler-create', { title: payer ? `Demann ${payer.name}` : 'Demann peman' })}
+              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-secondary py-3.5 text-sm font-bold transition active:scale-[0.98]"
+            >
+              <CalendarClock className="size-4" /> Planifye peman an
+            </button>
+            <button
+              type="button"
+              onClick={() => push('home')}
+              className="w-full py-2 text-center text-sm font-semibold text-destructive hover:underline"
+            >
+              Anile demann lan
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  // --------------------------------------------------------- Create view
   return (
     <div className="flex h-full flex-col">
       <StatusBar />
-      <ScreenHeader title="Mande lajan" subtitle="Chwazi moun nan ak montan an" />
+      <ScreenHeader title="Mande lajan" subtitle="Jenere yon QR oswa yon lyen peman" />
 
       <div className="flex flex-1 flex-col px-6">
-        <p className="text-sm font-semibold text-muted-foreground">Pou kimoun?</p>
+        <p className="text-sm font-semibold text-muted-foreground">Kibò moun? (opsyonèl)</p>
         <div className="no-scrollbar mt-3 flex gap-3 overflow-x-auto pb-1">
+          <button
+            type="button"
+            onClick={() => setPayer(null)}
+            className={cn(
+              'flex shrink-0 flex-col items-center gap-1.5 rounded-2xl border-2 p-3 transition-all active:scale-95',
+              payer === null ? 'border-primary bg-primary/6' : 'border-transparent bg-card',
+            )}
+          >
+            <span className="flex size-11 items-center justify-center rounded-full bg-primary/10 text-primary">
+              <Users className="size-5" strokeWidth={2.2} />
+            </span>
+            <span className="w-16 truncate text-center text-xs font-semibold">Nenpòt moun</span>
+          </button>
           {contacts.map((c) => {
-            const on = selectedId === c.id
+            const on = payer?.id === c.id
             return (
               <button
                 key={c.id}
                 type="button"
-                onClick={() => setSelectedId(c.id)}
+                onClick={() => setPayer(c)}
                 className={cn(
                   'flex shrink-0 flex-col items-center gap-1.5 rounded-2xl border-2 p-3 transition-all active:scale-95',
                   on ? 'border-primary bg-primary/6' : 'border-transparent bg-card',
@@ -49,20 +275,11 @@ export function RequestPaymentScreen() {
           })}
         </div>
 
-        {selected ? (
-          <div className="mt-3 flex items-center gap-3 rounded-2xl bg-secondary p-3">
-            <Avatar initials={selected.initials} color={selected.avatarColor} src={selected.avatarUrl} size="md" />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-[15px] font-bold leading-tight">{selected.name}</p>
-              <p className="truncate text-sm text-muted-foreground">{selected.tag}</p>
-            </div>
-          </div>
-        ) : null}
-
         <div className="flex flex-1 flex-col items-center justify-center">
+          <ArrowDownToLine className="size-6 text-success" />
           <p
             className={cn(
-              'text-5xl font-extrabold tabular-nums transition-colors',
+              'mt-2 text-5xl font-extrabold tabular-nums transition-colors',
               value === 0 ? 'text-muted-foreground/40' : 'text-foreground',
             )}
           >
@@ -90,18 +307,9 @@ export function RequestPaymentScreen() {
             onKey={(d) => setAmount((a) => (a.length < 7 ? (a === '0' ? d : a + d) : a))}
             onDelete={() => setAmount((a) => a.slice(0, -1))}
           />
-          <PrimaryButton
-            disabled={!canSend}
-            onClick={() =>
-              push('send-success', {
-                contact: selected!,
-                amount: value,
-                note: 'Demann peman',
-              })
-            }
-          >
+          <PrimaryButton disabled={value <= 0} onClick={() => setCreated(true)}>
             <ArrowDownToLine className="size-5" strokeWidth={2.2} />
-            Mande {value > 0 ? formatShortHTG(value) : ''}
+            Kreye demann lan
           </PrimaryButton>
         </div>
       </div>

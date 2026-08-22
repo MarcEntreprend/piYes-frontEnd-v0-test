@@ -57,6 +57,23 @@ export const mockLinkedAccounts: LinkedAccount[] = [
   },
 ]
 
+// -------------------------------------- retrait cash — agents & ATM
+
+export type WithdrawAgent = {
+  id: string
+  name: string
+  kind: 'agency' | 'atm'
+  distanceKm: number
+  open: boolean
+}
+
+export const mockWithdrawAgents: WithdrawAgent[] = [
+  { id: 'ag_001', name: 'Ajan Siti Solèy — Delmas 33', kind: 'agency', distanceKm: 0.8, open: true },
+  { id: 'ag_002', name: 'ATM Unibank — Petyonvil', kind: 'atm', distanceKm: 1.6, open: true },
+  { id: 'ag_003', name: 'Ajan Kach Fò — Kwadèbouke', kind: 'agency', distanceKm: 3.2, open: false },
+  { id: 'ag_004', name: 'ATM Sogebank — Ayewopò', kind: 'atm', distanceKm: 5.4, open: true },
+]
+
 // ----------------------------------------------------- /banks/link (POST)
 
 export const mockBankLinkRequest: BankLinkRequest = {

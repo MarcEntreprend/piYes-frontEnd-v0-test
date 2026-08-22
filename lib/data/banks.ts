@@ -1,5 +1,10 @@
 import type { BankOption, LinkedAccount, Transaction } from '@/lib/types'
-import { mockBanksAvailable, mockLinkedAccounts, mockBankTransactions } from '@/data'
+import {
+  mockBanksAvailable,
+  mockLinkedAccounts,
+  mockBankTransactions,
+  mockWithdrawAgents,
+} from '@/data'
 // Haitian banks + MonCash available for linking.
 // Sourced exclusively from /data (banks domain).
 export const bankOptions: BankOption[] = mockBanksAvailable.map((b) => ({
@@ -21,6 +26,9 @@ export const linkedAccounts: LinkedAccount[] = mockLinkedAccounts.map((a) => ({
   primary: a.primary,
   logoColor: a.logoColor ?? 'primary',
 }))
+
+// Agents / ATM pour le retrait cash — sourced exclusively from /data.
+export const withdrawAgents = mockWithdrawAgents
 
 // Transactions of a linked bank account — sourced exclusively from /data.
 export function bankTransactions(accountId: string): Transaction[] {

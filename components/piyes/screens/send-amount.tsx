@@ -1,20 +1,22 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Lock, Pencil } from 'lucide-react'
+import { Pencil, AlertTriangle, ShieldAlert } from 'lucide-react'
 import { StatusBar } from '../status-bar'
 import { ScreenHeader } from '../screen-header'
 import { Avatar } from '../avatar'
 import { Keypad } from '../keypad'
 import { PrimaryButton } from '../primary-button'
+import { SecurePinSheet } from '../secure-pin-sheet'
+import { FeeSummary } from '../fee-summary'
 import { useNav } from '../navigation'
-import { currentUser } from '@/lib/data/user'
+import { useToast } from '../toast'
+import { currentUser, updateUserMock } from '@/lib/data/user'
 import { appConfig } from '@/lib/data/config'
+import { resolveRecipient, type RecipientResolution } from '@/lib/data/finance'
 import { formatShortHTG } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import type { Contact } from '@/lib/types'
-
-const PIN_LENGTH = 4
 
 const fallbackContact: Contact = {
   id: 'self',
@@ -27,46 +29,143 @@ const fallbackContact: Contact = {
 }
 
 export function SendAmountScreen() {
-  const { payload, push } = useNav()
-  const contact = payload.contact ?? fallbackContact
+  const { payload, push, back } = useNav()
+  const { showToast } = useToast()
+  const inputContact = payload.contact
+
+  // Résolution destinataire (tags/contacts issus de liens, IA, saisie libre).
+  const [resolution, setResolution] = useState<RecipientResolution | null>(
+    inputContact && !['ai_', 'link_'].some((p) => inputContact.id.startsWith(p))
+      ? { status: 'ok', contact: inputContact }
+      : null,
+  )
+
+  useEffect(() => {
+    if (!inputContact || resolution) return
+    let cancelled = false
+    setResolution({ status: 'checking' })
+    void resolveRecipient(inputContact.tag.replace('@', '')).then((r) => {
+      if (cancelled) return
+      // Le contact résolu remplace le pseudo-contact.
+      if (r.status === 'ok') setResolution({ status: 'ok', contact: r.contact })
+      else setResolution(r)
+    })
+    return () => {
+      cancelled = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const contact =
+    resolution?.status === 'ok' ? resolution.contact : inputContact ?? fallbackContact
+  const isSelf = resolution?.status === 'self'
+  const notFound = resolution?.status === 'not_found'
+
   const [amount, setAmount] = useState(payload.amount && payload.amount > 0 ? String(payload.amount) : '')
   const [note, setNote] = useState('')
   const [showPin, setShowPin] = useState(false)
-  const [pin, setPin] = useState('')
+  const [processing, setProcessing] = useState(false)
 
   const value = Number(amount || '0')
   const tooMuch = value > currentUser.balanceHTG
-  const canSend = value > 0 && !tooMuch
+  const canSend = value > 0 && !tooMuch && resolution?.status === 'ok' && !processing
 
-  useEffect(() => {
-    if (pin.length === PIN_LENGTH) {
-      const t = setTimeout(
-        () => push('send-success', { contact, amount: value, note }),
-        280,
-      )
-      return () => clearTimeout(t)
-    }
-  }, [pin, push, contact, value, note])
+  // PIN vérifié → traitement simulé → succès ou échec (OperationResult).
+  const processTransfer = () => {
+    setShowPin(false)
+    setProcessing(true)
+    setTimeout(() => {
+      setProcessing(false)
+      // ~8 % d'échec simulé pour démontrer le chemin d'erreur.
+      const failed = Math.random() < 0.08
+      if (failed) {
+        push('send-success', {
+          outcome: 'failed',
+          amount: value,
+          contact,
+          note,
+          reason: 'Ledger la refize tranzaksyon an. Eseye ankò.',
+          txId: `TX-${Date.now().toString(36).toUpperCase()}`,
+        })
+        return
+      }
+      updateUserMock({ balanceHTG: currentUser.balanceHTG - value })
+      push('send-success', {
+        outcome: 'success',
+        amount: value,
+        contact,
+        note,
+        authCode: Math.random().toString(36).slice(2, 8).toUpperCase(),
+      })
+      showToast('Lajan an voye!', 'success')
+    }, 900)
+  }
 
-  if (!contact) return null
+  if (notFound) {
+    return (
+      <div className="flex h-full flex-col">
+        <StatusBar />
+        <ScreenHeader title="Voye lajan" onBack={back} />
+        <div className="flex flex-1 flex-col items-center justify-center px-8 text-center">
+          <span className="flex size-16 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+            <ShieldAlert className="size-8" strokeWidth={2} />
+          </span>
+          <h1 className="mt-4 text-xl font-extrabold">Destinatè pa jwenn</h1>
+          <p className="mt-1 max-w-64 text-sm text-muted-foreground">
+            Pa gen kont piYès pou «{' '}
+            <span className="font-semibold">{inputContact?.tag}</span> ». Tcheke tag la e eseye ankò.
+          </p>
+          <PrimaryButton variant="secondary" className="mt-6" onClick={back}>
+            Retounen
+          </PrimaryButton>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="flex h-full flex-col">
       <StatusBar />
       <ScreenHeader title="Konbyen?" />
 
-      <div className="flex flex-1 flex-col px-6">
+      <div className={cn('flex flex-1 flex-col px-6', processing && 'pointer-events-none opacity-60')}>
         {/* Recipient */}
         <div className="flex items-center gap-3 rounded-2xl bg-secondary p-3">
-          <Avatar initials={contact.initials} color={contact.avatarColor} src={contact.avatarUrl} size="md" />
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-[15px] font-bold leading-tight">{contact.name}</p>
-            <p className="truncate text-sm text-muted-foreground">{contact.tag}</p>
-          </div>
-          <span className="rounded-full bg-success/12 px-2.5 py-1 text-xs font-semibold text-success">
-            piYès
-          </span>
+          {resolution?.status === 'checking' ? (
+            <>
+              <span className="flex size-11 items-center justify-center rounded-full bg-primary/10">
+                <span className="size-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[15px] font-bold leading-tight">N ap verifye destinatè a…</p>
+                <p className="truncate text-sm text-muted-foreground">{inputContact?.tag}</p>
+              </div>
+            </>
+          ) : (
+            <>
+              <Avatar initials={contact.initials} color={contact.avatarColor} src={contact.avatarUrl} size="md" />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[15px] font-bold leading-tight">{contact.name}</p>
+                <p className="truncate text-sm text-muted-foreground">{contact.tag}</p>
+              </div>
+              <span
+                className={cn(
+                  'rounded-full px-2.5 py-1 text-xs font-semibold',
+                  isSelf ? 'bg-accent/12 text-accent' : 'bg-success/12 text-success',
+                )}
+              >
+                piYès
+              </span>
+            </>
+          )}
         </div>
+
+        {isSelf ? (
+          <p className="mt-3 flex items-start gap-2 rounded-2xl bg-accent/10 p-3.5 text-xs font-semibold text-accent">
+            <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+            Se kont ou menm — ou pa ka voye lajan ba ou. Chwazi yon lòt destinatè.
+          </p>
+        ) : null}
 
         {/* Amount */}
         <div className="flex flex-1 flex-col items-center justify-center">
@@ -80,7 +179,9 @@ export function SendAmountScreen() {
             <span className="ml-2 text-2xl font-bold text-muted-foreground">HTG</span>
           </p>
           <p className="mt-2 text-sm text-muted-foreground">
-            {tooMuch ? 'Balans ou pa sifi' : `Balans: ${formatShortHTG(currentUser.balanceHTG)}`}
+            {tooMuch
+              ? 'Balans ou pa sifi'
+              : `Balans: ${formatShortHTG(currentUser.balanceHTG)}`}
           </p>
 
           <div className="mt-5 flex flex-wrap justify-center gap-2">
@@ -106,71 +207,35 @@ export function SendAmountScreen() {
               className="w-full bg-transparent text-sm font-medium outline-none placeholder:text-muted-foreground/70"
             />
           </label>
+
+          {/* Frais / net */}
+          {value > 0 && !tooMuch ? (
+            <FeeSummary kind="transfer" amountHTG={value} className="mt-4 w-full" />
+          ) : null}
         </div>
 
-        <div className="pb-4">
+        <div className="pb-4 pt-3">
           <Keypad
             className="mb-3"
             onKey={(d) => setAmount((a) => (a.length < 7 ? (a === '0' ? d : a + d) : a))}
             onDelete={() => setAmount((a) => a.slice(0, -1))}
           />
           <PrimaryButton disabled={!canSend} onClick={() => setShowPin(true)}>
-            Voye {value > 0 ? formatShortHTG(value) : ''}
+            {processing
+              ? 'N ap voye…'
+              : `Voye ${value > 0 ? formatShortHTG(value) : ''}`}
           </PrimaryButton>
         </div>
       </div>
 
-      {/* PIN confirmation sheet */}
       {showPin ? (
-        <PinSheet pin={pin} setPin={setPin} onClose={() => setShowPin(false)} />
-      ) : null}
-    </div>
-  )
-}
-
-function PinSheet({
-  pin,
-  setPin,
-  onClose,
-}: {
-  pin: string
-  setPin: (fn: (p: string) => string) => void
-  onClose: () => void
-}) {
-  return (
-    <div className="absolute inset-0 z-50 flex flex-col justify-end">
-      <button
-        type="button"
-        aria-label="Fèmen"
-        onClick={onClose}
-        className="absolute inset-0 bg-foreground/40 backdrop-blur-sm animate-[piyes-rise_0.2s]"
-      />
-      <div className="animate-[piyes-rise_0.3s] relative rounded-t-[2rem] bg-card p-6 pb-8 shadow-2xl">
-        <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-input" />
-        <div className="flex flex-col items-center text-center">
-          <span className="flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-            <Lock className="size-6" strokeWidth={2.2} />
-          </span>
-          <h2 className="mt-3 text-lg font-extrabold">Antre kòd sekrè ou</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Pou konfime peman an</p>
-          <div className="mt-5 flex gap-4">
-            {Array.from({ length: PIN_LENGTH }).map((_, i) => (
-              <span
-                key={i}
-                className={cn(
-                  'size-4 rounded-full transition-all duration-200',
-                  i < pin.length ? 'scale-110 bg-primary' : 'bg-input',
-                )}
-              />
-            ))}
-          </div>
-        </div>
-        <Keypad
-          className="mt-6"
-          onKey={(d) => setPin((p) => (p.length < PIN_LENGTH ? p + d : p))}
-          onDelete={() => setPin((p) => p.slice(0, -1))}
+        <SecurePinSheet
+          sub={`Pou konfime voye ${formatShortHTG(value)}`}
+          onSuccess={processTransfer}
+          onClose={() => setShowPin(false)}
+          onError={(m) => showToast(m, 'error')}
         />
-      </div>
+      ) : null}
     </div>
   )
 }

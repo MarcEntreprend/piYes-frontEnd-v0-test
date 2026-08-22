@@ -77,4 +77,11 @@ export const mockAppConfig: AppConfig = {
     sch_001: 'Peman pwograme « Lwaye mwa septanm »',
     tx_001: 'Transfè ledger #A17F — COMPLETED',
   },
+  feeRules: {
+    transferPercent: 0, // zéro frais P2P (marketing piYès)
+    transferFixed: 0,
+    interbankOutPercent: 0.5,
+    internationalPercent: 1,
+    withdrawFee: 25,
+  },
 }

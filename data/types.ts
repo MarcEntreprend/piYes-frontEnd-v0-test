@@ -526,4 +526,11 @@ export type AppConfig = {
   supportAvailability: string
   apiHealth: ApiHealth
   debugIdMap: Record<string, string> // décryptage d'ID (écran Advanced)
+  feeRules: {
+    transferPercent: number // transfert P2P (0 = zéro frais)
+    transferFixed: number // HTG
+    interbankOutPercent: number // virement sortant interbancaire
+    internationalPercent: number // virement international
+    withdrawFee: number // retrait cash agence/ATM (fixe, HTG)
+  }
 }

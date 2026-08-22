@@ -70,6 +70,12 @@ export type NavPayload = {
   accountId?: string
   legalType?: 'about' | 'terms' | 'privacy'
   scheduledPaymentId?: string
+  // Résultat d'opération (OperationResult v0)
+  outcome?: 'success' | 'failed'
+  reason?: string
+  txId?: string
+  authCode?: string
+  payerName?: string
 }
 
 export type Tab = 'home' | 'activity' | 'wallet' | 'profile'

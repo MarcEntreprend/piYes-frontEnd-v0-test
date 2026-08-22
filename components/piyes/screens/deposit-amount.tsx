@@ -1,8 +1,7 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import {
-  Lock,
   Smartphone,
   Landmark,
   Check,
@@ -13,14 +12,14 @@ import { StatusBar } from '../status-bar'
 import { ScreenHeader } from '../screen-header'
 import { Keypad } from '../keypad'
 import { PrimaryButton } from '../primary-button'
+import { SecurePinSheet } from '../secure-pin-sheet'
 import { useNav } from '../navigation'
+import { useToast } from '../toast'
 import { linkedAccounts } from '@/lib/data/banks'
-import { currentUser } from '@/lib/data/user'
+import { currentUser, updateUserMock } from '@/lib/data/user'
 import { appConfig } from '@/lib/data/config'
 import { formatShortHTG } from '@/lib/format'
 import { cn } from '@/lib/utils'
-
-const PIN_LENGTH = 4
 
 // Mock MonCash payloads — /transactions/moncash/*
 const moncashOrderId = 'order_PY_88213'
@@ -29,34 +28,23 @@ const moncashReference = 'PY-MC-99120'
 
 export function DepositAmountScreen() {
   const { payload, push } = useNav()
+  const { showToast } = useToast()
   const account = linkedAccounts.find((a) => a.id === payload.accountId) ?? linkedAccounts[0]
   const isMoncash = account.kind === 'moncash'
 
   const [amount, setAmount] = useState('')
   const [showPin, setShowPin] = useState(false)
-  const [pin, setPin] = useState('')
   // MonCash flow: confirm → verify status → done
   const [stage, setStage] = useState<'amount' | 'confirm' | 'verify' | 'done'>('amount')
   const [checking, setChecking] = useState(false)
-  const [statusResult, setStatusResult] = useState<'COMPLETED' | null>(null)
 
   const value = Number(amount || '0')
   const canContinue = value > 0
-
-  useEffect(() => {
-    if (pin.length !== PIN_LENGTH) return
-    const t = setTimeout(() => {
-      setShowPin(false)
-      setStage(isMoncash ? 'confirm' : 'done')
-    }, 280)
-    return () => clearTimeout(t)
-  }, [pin, isMoncash])
 
   const checkStatus = () => {
     setChecking(true)
     setTimeout(() => {
       setChecking(false)
-      setStatusResult('COMPLETED')
       setStage('done')
     }, 900)
   }
@@ -248,40 +236,16 @@ export function DepositAmountScreen() {
 
       {/* PIN confirmation sheet */}
       {showPin ? (
-        <div className="absolute inset-0 z-50 flex flex-col justify-end">
-          <button
-            type="button"
-            aria-label="Fèmen"
-            onClick={() => setShowPin(false)}
-            className="absolute inset-0 bg-foreground/40 backdrop-blur-sm animate-[piyes-rise_0.2s]"
-          />
-          <div className="animate-[piyes-rise_0.3s] relative rounded-t-[2rem] bg-card p-6 pb-8 shadow-2xl">
-            <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-input" />
-            <div className="flex flex-col items-center text-center">
-              <span className="flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-                <Lock className="size-6" strokeWidth={2.2} />
-              </span>
-              <h2 className="mt-3 text-lg font-extrabold">Antre kòd sekrè ou</h2>
-              <p className="mt-1 text-sm text-muted-foreground">Pou konfime depozit la</p>
-              <div className="mt-5 flex gap-4">
-                {Array.from({ length: PIN_LENGTH }).map((_, i) => (
-                  <span
-                    key={i}
-                    className={cn(
-                      'size-4 rounded-full transition-all duration-200',
-                      i < pin.length ? 'scale-110 bg-primary' : 'bg-input',
-                    )}
-                  />
-                ))}
-              </div>
-            </div>
-            <Keypad
-              className="mt-6"
-              onKey={(d) => setPin((p) => (p.length < PIN_LENGTH ? p + d : p))}
-              onDelete={() => setPin((p) => p.slice(0, -1))}
-            />
-          </div>
-        </div>
+        <SecurePinSheet
+          sub={`Pou konfime depozit ${formatShortHTG(value)}`}
+          onSuccess={() => {
+            setShowPin(false)
+            updateUserMock({ balanceHTG: currentUser.balanceHTG + value })
+            setStage(isMoncash ? 'confirm' : 'done')
+          }}
+          onClose={() => setShowPin(false)}
+          onError={(m) => showToast(m, 'error')}
+        />
       ) : null}
     </div>
   )
