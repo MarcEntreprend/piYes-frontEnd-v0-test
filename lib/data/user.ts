@@ -1,0 +1,53 @@
+import type { User } from '@/lib/types'
+import {
+  mockAuthUser,
+  mockSecondaryKeys,
+  mockPinRequest,
+  mockUpdateProfileRequest,
+} from '@/data'
+
+// Mutable user store — screens re-read on mount (stack navigation remounts).
+// POST /user/profile is mocked here until the backend is wired.
+const userState: User = {
+  id: mockAuthUser.id,
+  fullName: mockAuthUser.name,
+  tag: mockAuthUser.tag,
+  phone: mockAuthUser.phone,
+  email: mockAuthUser.email,
+  avatarUrl: mockAuthUser.avatarUrl,
+  avatarColor: mockAuthUser.avatarColor ?? 'primary',
+  initials: mockAuthUser.initials ?? 'PY',
+  verified: mockAuthUser.verified ?? true,
+  accountNumber: mockAuthUser.accountNumber,
+  balanceHTG: mockAuthUser.balance,
+  address: mockUpdateProfileRequest.address,
+  nationality: mockUpdateProfileRequest.nationality,
+}
+
+export const currentUser: User = userState
+
+export function updateUserMock(patch: Partial<User>): User {
+  Object.assign(userState, patch)
+  if (patch.fullName) {
+    userState.initials = patch.fullName
+      .split(' ')
+      .map((w) => w[0])
+      .slice(0, 2)
+      .join('')
+      .toUpperCase()
+  }
+  return userState
+}
+
+// Secondary keys (email / phone / tag) — /data (user domain).
+export const secondaryKeys = mockSecondaryKeys
+
+// ------------------------------------------------------- PIN verification
+// POST /user/pin/verify — mocked until the backend is wired.
+
+export const demoPin = mockPinRequest.pin
+
+export async function verifyPinMock(pin: string): Promise<boolean> {
+  await new Promise((r) => setTimeout(r, 400))
+  return pin === demoPin
+}

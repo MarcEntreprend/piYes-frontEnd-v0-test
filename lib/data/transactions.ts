@@ -1,0 +1,55 @@
+import type { Transaction } from '@/lib/types'
+import { mockTransactions, mockGeneratedTransactions } from '@/data'
+
+// Maps OpenAPI transaction types + role to the UI transaction type.
+// Centimes HTG → gourdes HTG (amount / 100).
+function toUiType(
+  type: (typeof mockTransactions)[number]['type'],
+  role: (typeof mockTransactions)[number]['role'],
+): Transaction['type'] {  switch (type) {
+    case 'DEPOSIT':
+      return 'deposit'
+    case 'WITHDRAW':
+    case 'INTERBANK_OUT':
+      return 'withdraw'
+    case 'TRANSFER':
+    case 'INTERNATIONAL':
+      return role === 'RECEIVER' ? 'receive' : 'send'
+    case 'CARD_PAYMENT':
+    case 'RECHARGE':
+    case 'SCHEDULED':
+      return 'payment'
+    case 'REQUEST':
+      return 'receive'
+  }
+}
+
+function toUiStatus(status: (typeof mockTransactions)[number]['status']): Transaction['status'] {
+  switch (status) {
+    case 'COMPLETED':
+      return 'completed'
+    case 'PENDING':
+      return 'pending'
+    case 'FAILED':
+      return 'failed'
+  }
+}
+
+// Transaction history — sourced exclusively from /data (transactions domain).
+// 10 entrées curatées + historique généré déterministe (pagination, rapports).
+export const transactions: Transaction[] = [...mockTransactions, ...mockGeneratedTransactions]
+  .map((tx) => ({
+    id: tx.id,
+    type: toUiType(tx.type, tx.role),
+    status: toUiStatus(tx.status),
+    amountHTG: Math.abs(tx.amount) / 100,
+    title: tx.title ?? tx.counterpartyName ?? 'piYès',
+    subtitle: tx.subtitle ?? tx.description ?? '',
+    counterpartyTag: tx.counterpartyTag,
+    method: (tx.method ?? 'piyes') as Transaction['method'],
+    note: tx.description,
+    dateISO: tx.date,
+    reference: tx.reference ?? '',
+    intl: tx.type === 'INTERNATIONAL',
+  }))
+  .sort((a, b) => +new Date(b.dateISO) - +new Date(a.dateISO))

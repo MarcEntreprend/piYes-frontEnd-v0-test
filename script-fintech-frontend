@@ -1,0 +1,116 @@
+montre moi / genere des mockups d appli fintech
+en te basant sur ces infos :
+
+```
+Le frontend doit reproduire une UX de fintech mobile qui soit **réactive, fluide et interactive** — avec un feedback utilisateur soigné au survol, au clic et au focus. Je te montrerai des modèles pour que tu puisses t'en inspirer, sans simplement les copier. Je te laisse la liberté de proposer ta propre organisation des écrans, du contenu et des parcours, tant que les principes suivants sont respectés :
+
+---
+
+### 🎯 Grand public avant tout
+
+L'application doit être comprise et utilisée par un public large, qui n'a pas de connaissances techniques. Tu joues le rôle d'une interface qui rend **simple, claire et attractive** toute la complexité du backend — ce qui serait ennuyeux ou incompréhensible pour l'utilisateur doit disparaître derrière une expérience épurée.
+
+---
+
+### 👥 Une audience très large
+
+Elle va de jeunes de 15 ans à des adultes de 60 ans.  
+**Règle d'or :** tout ce qui n'est pas intuitif, tout ce qui crée de la friction, tout ce qui semble compliqué ou qui demande trop d'étapes — **ne convient pas**.
+
+Chaque choix compte :
+
+- **Polices** : lisibles, généreuses
+- **Couleurs** : contrastées, apaisantes
+- **Explications** : courtes, en langage clair
+- **Interfaces** : épurées, sans jargon
+
+L'appli doit être aussi abordable pour un sexagénaire peu habitué au smartphone que pour un adolescent de 15-16 ans. Quoi que tu fasses, ajoute , itère, demande toi en quoi est-ce que cela va certainement aider un vieux de 50-60 ans.
+
+---
+
+### 🧑‍💻 L'utilisateur idéal
+
+Il a la vingtaine, est assez à l'aise avec la technologie, et moyennement curieux — il ne va pas persister si l'expérience est frustrante. L'appli doit donc capter son attention rapidement et le retenir sans effort.
+
+---
+
+### 📱 Contexte haïtien
+
+En Haïti, les smartphones sont relativement récents pour une grande partie de la population. La plupart des gens maîtrisent surtout les réseaux sociaux principaux :
+
+- WhatsApp
+- Facebook
+- Instagram
+- Telegram
+- YouTube
+
+Ils sont encore peu familiers avec une grande variété d'applications. Il y a majoritairement des android, meme si certains ont des iPhones. On trouve parfois des applis de chants religieux, des Bibles numériques, ou des recherches Google basiques et qqs autres applis. Seuls les plus technophiles utilisent des applications complexes comme des banques locales. Donc on se démarque et on impose la norme.
+
+**Tous font partie de notre audience large.**
+
+---
+
+### ✅ Référence sécurisée
+
+Une application qui se sent **familière**, comme Telegram, est une référence sûre. L'interface doit inspirer confiance, simplicité et modernité sans être intimidante.
+
+---
+
+### 🧩 Ce qu'on attend du frontend
+
+- **Transitions fluides** : tout mouvement doit être naturel et agréable
+- **Bonne réactivité** : les interactions (hover, clic, focus) doivent avoir un retour visuel immédiat
+- **Animations soignées** : discrètes mais présentes, elles renforcent l'impression de qualité
+- **Feedback visuel top** : chaque action de l'utilisateur est confirmée visuellement
+- **Performance / faible latence** : l'application doit sembler instantanée (même si le front seul n'est pas le seul responsable)
+- **Excellente expérience utilisateur (UX)** : tout doit être pensé pour éviter la frustration
+
+---
+
+### 🇭🇹 Un mot sur le contexte
+
+Haïti est un pays pauvre. L'application doit donc :
+
+- Donner une impression de **sérieux et de fiabilité**
+- Être **utile** avant tout
+- Inspirer **confiance**
+- Être suffisamment **engageante** pour donner envie de revenir — voire **addictive**, dans le bon sens du terme
+
+## pas de donnée en dure dans les pages. crée un folder qui contient les différents fichiers data qui simulent les données. ce sera plus facil pr moi de le rediriger vers ma supabase apres.
+
+---
+
+### 🧠 En résumé : les maîtres-mots du projet
+
+| Concept | Attendu |
+|---------|---------|
+| Public | Grand public, non technique |
+| Âge | 15 à 60 ans |
+| Niveau | Débutant à intermédiaire |
+| Contexte | Haïti — usage principal : réseaux sociaux |
+| Référence UI | Telegram (familier, simple, efficace) |
+| Expérience | Fluide, réactive, engageante |
+| Feedback | Visuel, immédiat, clair |
+| Objectif | Utile, fiable, addictive |
+
+je veux que tu me donne un frontend pour cette application que je construis :
+piYès est une application de paiement mobile haïtienne (fintech) de type wallet bancaire. 
+
+Parmi ce que fait l appli (pas que ça):
+Authentification : inscription, connexion, réinitialisation de mot de passe, gestion de sessions multi-appareils avec OTP par email/SMS.
+Wallet : solde en gourdes (HTG), historique de transactions, reçus, transferts entre utilisateurs piYès.
+Paiements / transfer : QR codes, contacts, virement par tag, par numero ou email (comme PIX au brésil) transferts interbancaires, virements internationaux.
+Banques & MonCash : liaison de comptes bancaires haïtiens (Unibank, Sogebank, BNC, Capital Bank, BUH, etc.) et intégration MonCash (Digicel) pour dépôts (paiement via gateway) et retraits (payout) — la monnaie locale se recharge/décharge via MonCash.
+Sécurité : PIN pour les transactions, verrouillage, taux de limitation, clés API pour tiers (Open Banking), notifications.
+## Component Priorities 
+Start with all components, UI elements, to establish consistency and visual direction
+## Technical Constraints 
+## main focus : 
+format for mobile.
+pc yes but secondary. think like telegram for this one.beauty and practical : must feel like a top notch Apple app, good spacing, etc where eveything serves a purpose.
+Nothing should be confusing at all.
+Navigation should be intuitive and clear to understand
+the app should me memorizable for everyone.
+"
+
+```

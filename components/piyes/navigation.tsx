@@ -1,0 +1,106 @@
+'use client'
+
+import { createContext, useContext } from 'react'
+import type { Contact } from '@/lib/types'
+
+export type ScreenName =
+  | 'onboarding'
+  | 'welcome'
+  | 'login'
+  | 'register'
+  | 'otp'
+  | 'pin-setup'
+  | 'forgot-password'
+  | 'home'
+  | 'activity'
+  | 'wallet'
+  | 'profile'
+  | 'send'
+  | 'send-amount'
+  | 'send-success'
+  | 'receive'
+  | 'scan'
+  | 'transaction'
+  | 'notifications'
+  | 'deposit'
+  | 'deposit-amount'
+  | 'add-bank'
+  | 'security'
+  | 'privacy-settings'
+  | 'identity-verification'
+  | 'help-center'
+  | 'support'
+  | 'feedback'
+  | 'services-market'
+  | 'mobile-recharge'
+  | 'request-payment'
+  | 'interbank-transfer'
+  | 'international-transfer'
+  | 'international-providers'
+  | 'scheduled-payments'
+  | 'scheduler-create'
+  | 'scheduler-detail'
+  | 'promotions'
+  | 'verification'
+  | 'plans'
+  | 'keys-management'
+  | 'keys-settings'
+  | 'financial-tools'
+  | 'cards-hub'
+  | 'open-banking'
+  | 'advanced'
+  | 'bank-history'
+  | 'withdraw'
+  | 'receipt'
+  | 'report'
+  | 'contacts'
+  | 'contact-detail'
+  | 'transfer-interactions'
+  | 'notifications-settings'
+  | 'legal'
+  | 'settings'
+  | 'profile-info'
+
+export type NavPayload = {
+  contact?: Contact
+  transactionId?: string
+  amount?: number
+  note?: string
+  method?: 'moncash' | 'bank'
+  providerId?: string
+  title?: string
+  accountId?: string
+  legalType?: 'about' | 'terms' | 'privacy'
+  scheduledPaymentId?: string
+  // Résultat d'opération (OperationResult v0)
+  outcome?: 'success' | 'failed'
+  reason?: string
+  txId?: string
+  authCode?: string
+  payerName?: string
+}
+
+export type Tab = 'home' | 'activity' | 'wallet' | 'profile'
+
+type NavContextValue = {
+  push: (screen: ScreenName, payload?: NavPayload) => void
+  replace: (screen: ScreenName, payload?: NavPayload) => void
+  reset: (screen: ScreenName, payload?: NavPayload) => void
+  back: () => void
+  goTab: (tab: Tab) => void
+  payload: NavPayload
+}
+
+export const NavContext = createContext<NavContextValue | null>(null)
+
+export function useNav() {
+  const ctx = useContext(NavContext)
+  if (!ctx) throw new Error('useNav must be used within NavContext')
+  return ctx
+}
+
+export const MAIN_TABS: ScreenName[] = ['home', 'activity', 'wallet', 'profile']
+
+export function isMainTab(screen: ScreenName): screen is Tab {
+  return (MAIN_TABS as string[]).includes(screen)
+}
