@@ -25,6 +25,7 @@ import { PrimaryButton } from '../primary-button'
 import { AiSupportChat } from '../ai-support-chat'
 import { useNav } from '../navigation'
 import { useToast } from '../toast'
+import { copyText } from '@/lib/clipboard'
 import { secondaryKeys } from '@/lib/data/user'
 import { parseAiMessage } from '@/lib/data/ai'
 import type { Contact, ParsedTransaction, SecondaryKey } from '@/lib/types'
@@ -206,12 +207,9 @@ export function KeysManagementScreen() {
     setVerifyTarget(created) // non vérifiée → OTP immédiat
   }
 
-  const copyKey = (k: SecondaryKey) => {
-    try {
-      void navigator.clipboard?.writeText(k.value)
-    } catch {
-      /* fallback silencieux */
-    }
+  const copyKey = async (k: SecondaryKey) => {
+    const ok = await copyText(k.value)
+    if (!ok) return showToast('Kopi pa reyisi.', 'error')
     setCopiedKeyId(k.id)
     showToast('Kle a kopye!', 'success')
     setTimeout(() => setCopiedKeyId(null), 2000)

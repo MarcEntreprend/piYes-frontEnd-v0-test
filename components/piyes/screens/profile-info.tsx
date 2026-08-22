@@ -21,6 +21,7 @@ import { PrimaryButton } from '../primary-button'
 import { useNav } from '../navigation'
 import { useToast } from '../toast'
 import { currentUser, secondaryKeys, updateUserMock } from '@/lib/data/user'
+import { copyText } from '@/lib/clipboard'
 import { appConfig } from '@/lib/data/config'
 import type { User } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -126,13 +127,11 @@ export function ProfileInfoScreen() {
     else back()
   }
 
-  const copyAccount = () => {
-    try {
-      void navigator.clipboard?.writeText(currentUser.accountNumber ?? '')
-    } catch {
-      /* noop */
-    }
+  const copyAccount = async () => {
+    const ok = await copyText(currentUser.accountNumber ?? '')
+    if (!ok) return showToast('Kopi pa reyisi.', 'error')
     setCopied(true)
+    showToast('Nimewo kont ou kopye!', 'success')
     setTimeout(() => setCopied(false), 1600)
   }
 

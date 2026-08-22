@@ -17,6 +17,7 @@ import { Avatar } from '../avatar'
 import { Keypad } from '../keypad'
 import { PrimaryButton } from '../primary-button'
 import { useNav } from '../navigation'
+import { copyText } from '@/lib/clipboard'
 import { useToast } from '../toast'
 import { contacts } from '@/lib/data/contacts'
 import { currentUser, updateUserMock } from '@/lib/data/user'
@@ -63,13 +64,9 @@ export function RequestPaymentScreen() {
   const expired = created && secondsLeft <= 0 && !paidBy
   const progress = (secondsLeft / TTL_SECONDS) * 100
 
-  const copyLink = () => {
-    try {
-      void navigator.clipboard?.writeText(link)
-    } catch {
-      /* noop */
-    }
-    setCopied(true)
+  const copyLink = async () => {
+    const ok = await copyText(link)
+    setCopied(ok)
     setTimeout(() => setCopied(false), 1600)
   }
 

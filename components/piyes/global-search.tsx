@@ -96,7 +96,7 @@ function buildIndex(nav: ReturnType<typeof useNav>): Item[] {
 
     { key: 's-mkt', label: 'Sèvis ak peman', category: 'Sèvis', Icon: Store, keywords: 'services market paiements', go: () => p('services-market') },
     { key: 's-cards', label: 'Kat vityèl', category: 'Sèvis', Icon: CreditCard, keywords: 'cards cartes virtuelles freeze geler', go: () => p('cards-hub') },
-    { key: 's-tools', label: 'Zouti finansye (kalkilatris)', category: 'Sèvis', Icon: Calculator, keywords: 'calculator tools calculatrice outils', go: () => p('financial-tools') },
+    { key: 's-tools', label: 'Kalkilatris (zouti finansye)', category: 'Sèvis', Icon: Calculator, keywords: 'calculator kalkilatris zouti calculatrice outils finansye', go: () => p('financial-tools') },
     { key: 's-report', label: 'Rapò & analiz', category: 'Sèvis', Icon: BarChart3, keywords: 'report stats analyse graphiques export csv relevo', go: () => p('report') },
     { key: 's-promo', label: 'Pwomosyon', category: 'Sèvis', Icon: TicketPercent, keywords: 'promotions codes promos kachbak', go: () => p('promotions') },
     { key: 's-plans', label: 'Club piYès - abònman', category: 'Sèvis', Icon: Crown, keywords: 'plans subscription abonnement club fidélité', go: () => p('plans') },

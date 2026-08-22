@@ -21,6 +21,9 @@ import {
   Mic,
   Smartphone,
   Search,
+  Calculator,
+  BadgeCheck,
+  CreditCard,
 } from 'lucide-react'
 import { StatusBar } from '../status-bar'
 import { TabBar } from '../tab-bar'
@@ -53,6 +56,9 @@ const services = [
   { key: 'market', label: 'Sèvis', icon: Store, screen: 'services-market' as const },
   { key: 'recharge', label: 'Rechaj', icon: Sparkles, screen: 'mobile-recharge' as const },
   { key: 'request', label: 'Mande', icon: ArrowDownToLine, screen: 'request-payment' as const },
+  { key: 'calc', label: 'Kalkilatris', icon: Calculator, screen: 'financial-tools' as const },
+  { key: 'verify', label: 'Verifye resi', icon: BadgeCheck, screen: 'verification' as const },
+  { key: 'cards', label: 'Kat vityèl', icon: CreditCard, screen: 'cards-hub' as const },
   { key: 'intl', label: 'Entènasyonal', icon: Globe, screen: 'international-providers' as const },
   { key: 'qr', label: 'Li QR', icon: ScanLine, screen: 'scan' as const },
   { key: 'link', label: 'Kole lyen', icon: Link2, action: 'link' as const },

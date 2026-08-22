@@ -13,7 +13,6 @@ import {
   KeyRound,
   Lock,
   CreditCard,
-  Calculator,
   Globe,
   SlidersHorizontal,
   Headset,
@@ -25,13 +24,13 @@ import {
   Check,
   Copy,
   X,
-  BadgeCheck,
 } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { StatusBar } from '../status-bar'
 import { ScreenHeader } from '../screen-header'
 import { useNav } from '../navigation'
 import { useToast } from '../toast'
+import { copyText } from '@/lib/clipboard'
 import { appConfig } from '@/lib/data/config'
 import { currentUser } from '@/lib/data/user'
 import {
@@ -73,11 +72,11 @@ export function SettingsScreen() {
       }
       throw new Error('no-share')
     } catch {
-      try {
-        await navigator.clipboard?.writeText(payUrl)
+      const ok = await copyText(payUrl)
+      if (ok) {
         setCopied(true)
         setTimeout(() => setCopied(false), 1600)
-      } catch {
+      } else {
         showToast('Pa p pataje kounye a.', 'error')
       }
     }
@@ -92,14 +91,6 @@ export function SettingsScreen() {
         { Icon: KeyRound, label: 'Kle peman', to: 'keys-management' },
         { Icon: Shield, label: 'Jere kle idantite', to: 'keys-settings' },
         { Icon: Globe, label: 'Kle API · Open Banking', to: 'open-banking' },
-      ],
-    },
-    {
-      title: 'Zouti',
-      rows: [
-        { Icon: Calculator, label: 'Zouti finansye', to: 'financial-tools' },
-        { Icon: BadgeCheck, label: 'Verifye yon resi', to: 'verification' },
-        { Icon: CreditCard, label: 'Kat vityèl', to: 'cards-hub' },
         { Icon: SlidersHorizontal, label: 'Paramèt avanse', to: 'advanced' },
       ],
     },
@@ -303,12 +294,11 @@ export function SettingsScreen() {
               <button
                 type="button"
                 onClick={async () => {
-                  try {
-                    await navigator.clipboard?.writeText(payUrl)
-                    showToast('Lyen peman an kopye!', 'success')
-                  } catch {
-                    showToast('Kopi pa reyisi.', 'error')
-                  }
+                  const ok = await copyText(payUrl)
+                  showToast(
+                    ok ? 'Lyen peman an kopye!' : 'Kopi pa reyisi.',
+                    ok ? 'success' : 'error',
+                  )
                 }}
                 className="mt-2 flex items-center gap-1.5 py-1 text-xs font-semibold text-muted-foreground hover:text-foreground"
               >

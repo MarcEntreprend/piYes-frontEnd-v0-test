@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { Clipboard, Link2, X, Check, Info } from 'lucide-react'
 import { useNav } from './navigation'
+import { copyText } from '@/lib/clipboard'
 import type { Contact } from '@/lib/types'
 import { contacts } from '@/lib/data/contacts'
 
@@ -148,8 +149,9 @@ export function PasteLinkSheet({ onClose }: { onClose: () => void }) {
         </div>
 
         <button
-          onClick={() => {
-            setCopied(true)
+          onClick={async () => {
+            const ok = await copyText(link.trim() || HINT_URL)
+            setCopied(ok)
             setTimeout(() => setCopied(false), 1600)
           }}
           className="mt-3 flex w-full items-center justify-center gap-2 rounded-2xl bg-secondary py-3 text-sm font-semibold transition active:scale-[0.98]"

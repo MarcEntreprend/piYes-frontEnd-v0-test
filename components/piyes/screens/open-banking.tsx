@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import { useState } from 'react'
 import {
@@ -18,6 +18,8 @@ import {
 import { StatusBar } from '../status-bar'
 import { ScreenHeader } from '../screen-header'
 import { useNav } from '../navigation'
+import { useToast } from '../toast'
+import { copyText } from '@/lib/clipboard'
 import { obpBanks, obpPublicAccounts, obpTransactions, apiKeys } from '@/lib/data/openbanking'
 import { mockApiKeyCreated } from '@/data'
 import { formatShortHTG } from '@/lib/format'
@@ -31,17 +33,20 @@ type Step =
 
 export function OpenBankingScreen() {
   const { push } = useNav()
+  const { showToast } = useToast()
   const [step, setStep] = useState<Step>({ level: 'banks' })
 
-  // API keys — POST/GET/DELETE /obp/v3.1.0/keys
+  // API keys -?" POST/GET/DELETE /obp/v3.1.0/keys
   const [keys, setKeys] = useState<ApiKey[]>(apiKeys)
   const [showNewKey, setShowNewKey] = useState(false)
   const [revealed, setRevealed] = useState<string | null>(null)
   const [copied, setCopied] = useState<string | null>(null)
   const [confirmRevoke, setConfirmRevoke] = useState<string | null>(null)
 
-  const copy = (id: string) => {
-    setCopied(id)
+  const copy = async (text: string, id: string) => {
+    const ok = await copyText(text)
+    setCopied(ok ? id : null)
+    showToast(ok ? 'Kopye!' : 'Kopi pa reyisi.', ok ? 'success' : 'error')
     setTimeout(() => setCopied(null), 1600)
   }
 
@@ -65,7 +70,7 @@ export function OpenBankingScreen() {
         <div className="flex items-start gap-2.5 rounded-2xl bg-primary/6 p-4 text-primary">
           <ShieldCheck className="mt-0.5 size-4 shrink-0" />
           <p className="text-xs leading-relaxed font-medium">
-            API piblik OBP v3.1.0 — aksè ak kle <span className="font-mono font-bold">X-API-Key</span>.
+            API piblik OBP v3.1.0 -?" aksè ak kle <span className="font-mono font-bold">X-API-Key</span>.
             Banke yo ak kont piblik yo anba a se sa yon aplikasyon twazyèm ka wè.
           </p>
         </div>
@@ -134,7 +139,7 @@ export function OpenBankingScreen() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => copy(k.id)}
+                  onClick={() => copy(mockApiKeyCreated.apiKey, k.id)}
                   className="flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary"
                 >
                   {copied === k.id ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
@@ -145,15 +150,15 @@ export function OpenBankingScreen() {
           ))}
         </div>
 
-        {/* New key created — shown once */}
+        {/* New key created -?" shown once */}
         {showNewKey ? (
           <div className="mt-3 rounded-2xl bg-success/8 p-4 ring-1 ring-success/25">
-            <p className="text-sm font-bold text-success">Kle kreye — kopye l kounye a, li pa p parèt ankò.</p>
+            <p className="text-sm font-bold text-success">Kle kreye -?" kopye l kounye a, li pa p parèt ankò.</p>
             <div className="mt-2 flex items-center justify-between gap-2 rounded-xl bg-secondary p-3">
               <span className="break-all font-mono text-xs font-semibold">{mockApiKeyCreated.apiKey}</span>
               <button
                 type="button"
-                onClick={() => copy('new')}
+                onClick={() => copy(mockApiKeyCreated.apiKey, 'new')}
                 className="flex shrink-0 items-center gap-1 rounded-full bg-primary/10 px-3 py-1.5 text-xs font-bold text-primary"
               >
                 {copied === 'new' ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}

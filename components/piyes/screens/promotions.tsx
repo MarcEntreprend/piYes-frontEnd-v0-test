@@ -5,16 +5,21 @@ import { TicketPercent, Copy, Check, Sparkles, Crown, ChevronRight } from 'lucid
 import { StatusBar } from '../status-bar'
 import { ScreenHeader } from '../screen-header'
 import { useNav } from '../navigation'
+import { useToast } from '../toast'
+import { copyText } from '@/lib/clipboard'
 import { promotions } from '@/lib/data/promotions'
 import { cn } from '@/lib/utils'
 
 export function PromotionsScreen() {
   const { back, push } = useNav()
+  const { showToast } = useToast()
   const [copied, setCopied] = useState<string | null>(null)
 
-  const copy = (id: string, code?: string) => {
+  const copy = async (id: string, code?: string) => {
     if (!code) return
-    setCopied(id)
+    const ok = await copyText(code)
+    setCopied(ok ? id : null)
+    showToast(ok ? 'Kod la kopye!' : 'Kopi pa reyisi.', ok ? 'success' : 'error')
     setTimeout(() => setCopied(null), 1600)
   }
 

@@ -17,6 +17,7 @@ import { Keypad } from '../keypad'
 import { PrimaryButton } from '../primary-button'
 import { useNav } from '../navigation'
 import { useToast } from '../toast'
+import { copyText } from '@/lib/clipboard'
 import { addScheduledPayment, scheduledPayments } from '@/lib/data/scheduler'
 import { formatShortHTG } from '@/lib/format'
 import type { ScheduledPaymentView } from '@/lib/types'
@@ -100,13 +101,9 @@ export function SchedulerCreateScreen() {
             {/* Copie lien */}
             <button
               type="button"
-              onClick={() => {
-                try {
-                  void navigator.clipboard?.writeText(shareUrl)
-                } catch {
-                  /* noop */
-                }
-                setCopied(true)
+              onClick={async () => {
+                const ok = await copyText(shareUrl)
+                setCopied(ok)
                 setTimeout(() => setCopied(false), 1600)
               }}
               className="mt-4 flex w-full items-center justify-between gap-2 rounded-2xl bg-secondary px-4 py-3 transition active:scale-[0.98]"

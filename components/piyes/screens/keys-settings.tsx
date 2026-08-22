@@ -18,9 +18,11 @@ import { StatusBar } from '../status-bar'
 import { ScreenHeader } from '../screen-header'
 import { PrimaryButton } from '../primary-button'
 import { useNav } from '../navigation'
+import { useToast } from '../toast'
 import { secondaryKeys, currentUser } from '@/lib/data/user'
 import type { SecondaryKey } from '@/lib/types'
 import { cn } from '@/lib/utils'
+import { copyText } from '@/lib/clipboard'
 
 type KeyKind = 'email' | 'phone' | 'tag' | 'random'
 
@@ -39,6 +41,7 @@ function randomKey() {
 }
 
 export function KeysSettingsScreen() {
+  const { showToast } = useToast()
   const [keys, setKeys] = useState<SecondaryKey[]>(secondaryKeys)
   const [copied, setCopied] = useState<string | null>(null)
   const [addOpen, setAddOpen] = useState(false)
@@ -52,8 +55,10 @@ export function KeysSettingsScreen() {
   const [tagValue, setTagValue] = useState('')
   const [randValue, setRandValue] = useState(randomKey)
 
-  const copy = (id: string) => {
-    setCopied(id)
+  const copy = async (value: string, id: string) => {
+    const ok = await copyText(value)
+    setCopied(ok ? id : null)
+    showToast(ok ? 'Kle a kopye!' : 'Kopi pa reyisi.', ok ? 'success' : 'error')
     setTimeout(() => setCopied(null), 1600)
   }
 
@@ -166,7 +171,7 @@ export function KeysSettingsScreen() {
                 ) : null}
                 <button
                   type="button"
-                  onClick={() => copy(k.id)}
+                  onClick={() => copy(k.value, k.id)}
                   aria-label="Kopye"
                   className="flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1.5 text-xs font-semibold transition active:scale-95"
                 >

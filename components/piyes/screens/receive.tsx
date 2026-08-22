@@ -6,13 +6,20 @@ import { StatusBar } from "../status-bar";
 import { ScreenHeader } from "../screen-header";
 import { Avatar } from "../avatar";
 import { currentUser } from "@/lib/data/user";
+import { copyText } from "@/lib/clipboard";
+import { useToast } from "../toast";
 import { cn } from "@/lib/utils";
 
 export function ReceiveScreen() {
+  const { showToast } = useToast();
   const [copied, setCopied] = useState(false);
 
-  const copy = () => {
-    setCopied(true);
+  const copy = async () => {
+    const ok = await copyText(
+      `https://piyes.ht/pay?to=${currentUser.tag}&type=tag`,
+    );
+    setCopied(ok);
+    showToast(ok ? "Tag ou kopye!" : "Kopi pa reyisi.", ok ? "success" : "error");
     setTimeout(() => setCopied(false), 1600);
   };
 

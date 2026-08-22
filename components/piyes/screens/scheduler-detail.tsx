@@ -17,6 +17,7 @@ import { StatusBar } from '../status-bar'
 import { ScreenHeader } from '../screen-header'
 import { PrimaryButton } from '../primary-button'
 import { useNav } from '../navigation'
+import { copyText } from '@/lib/clipboard'
 import { scheduledPayments } from '@/lib/data/scheduler'
 import { mockScheduledQrRegenerated } from '@/data'
 import { formatShortHTG } from '@/lib/format'
@@ -156,9 +157,9 @@ export function SchedulerDetailScreen() {
         <h2 className="mt-6 text-base font-bold">Lyen patajab</h2>
         <button
           type="button"
-          onClick={() => {
-            navigator.clipboard?.writeText(`piyes.ht/s/${initialToken(payment)}`)
-            setCopied(true)
+          onClick={async () => {
+            const ok = await copyText(`piyes.ht/s/${initialToken(payment)}`)
+            setCopied(ok)
             setTimeout(() => setCopied(false), 1600)
           }}
           className="mt-3 flex w-full items-center justify-between rounded-2xl bg-secondary px-4 py-3 transition active:scale-[0.98]"

@@ -20,6 +20,7 @@ import { PrimaryButton } from '../primary-button'
 import { SecurePinSheet } from '../secure-pin-sheet'
 import { FeeSummary } from '../fee-summary'
 import { useNav } from '../navigation'
+import { copyText } from '@/lib/clipboard'
 import { useToast } from '../toast'
 import { withdrawAgents } from '@/lib/data/banks'
 import { currentUser, updateUserMock } from '@/lib/data/user'
@@ -73,13 +74,9 @@ export function WithdrawScreen() {
     showToast('Kòd retri a kreye!', 'success')
   }
 
-  const copyCode = () => {
-    try {
-      void navigator.clipboard?.writeText(code ?? '')
-    } catch {
-      /* noop */
-    }
-    setCopied(true)
+  const copyCode = async () => {
+    const ok = await copyText(code ?? '')
+    setCopied(ok)
     setTimeout(() => setCopied(false), 1600)
   }
 
