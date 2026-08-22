@@ -75,6 +75,9 @@ export type User = {
   verified: boolean
   accountNumber?: string
   balanceHTG: number
+  // Champs profil éditables (POST /user/profile)
+  address?: string
+  nationality?: string
 }
 
 export type TransactionType = 'send' | 'receive' | 'deposit' | 'withdraw' | 'payment'

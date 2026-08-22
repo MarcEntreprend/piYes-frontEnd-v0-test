@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useToast } from "../toast";
 import {
   ShieldCheck,
   BadgeCheck,
@@ -51,8 +52,25 @@ const LANGUAGES = [
 
 export function ProfileScreen() {
   const { push, reset } = useNav();
+  const { showToast } = useToast();
   const [showLanguage, setShowLanguage] = useState(false);
-  const [language, setLanguage] = useState("ht");
+  const [language, setLanguage] = useState(
+    () => localStorage.getItem("piyes-lang") ?? "ht",
+  );
+  const [logoutTarget, setLogoutTarget] = useState<"one" | "all" | null>(null);
+
+  // POST /auth/logout · /auth/logout-all (mock) — retour à l'accueil public.
+  const doLogout = () => {
+    setLogoutTarget(null);
+    showToast(
+      logoutAllRef.current
+        ? "Tout sesyon yo fèmen."
+        : "Ou dekonekte.",
+      "success",
+    );
+    reset("welcome");
+  };
+  const logoutAllRef = useRef(false);
 
   const groups: { title: string; rows: Row[] }[] = [
     {
@@ -179,14 +197,20 @@ export function ProfileScreen() {
 
         {/* Logout */}
         <button
-          onClick={() => reset("welcome")}
+          onClick={() => {
+            logoutAllRef.current = false;
+            setLogoutTarget("one");
+          }}
           className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-destructive/8 py-3.5 font-bold text-destructive transition active:scale-[0.98]"
         >
           <LogOut className="size-4" />
           Dekonekte
         </button>
         <button
-          onClick={() => reset("welcome")}
+          onClick={() => {
+            logoutAllRef.current = true;
+            setLogoutTarget("all");
+          }}
           className="mt-2 flex w-full items-center justify-center gap-2 rounded-2xl bg-secondary py-3.5 text-sm font-semibold text-muted-foreground transition active:scale-[0.98]"
         >
           <LogOut className="size-4" />
@@ -199,6 +223,51 @@ export function ProfileScreen() {
       </div>
 
       <TabBar active="profile" />
+
+      {/* Logout confirmation */}
+      {logoutTarget ? (
+        <div className="absolute inset-0 z-50 flex items-center justify-center p-8">
+          <button
+            type="button"
+            aria-label="Fèmen"
+            onClick={() => setLogoutTarget(null)}
+            className="absolute inset-0 bg-foreground/40 backdrop-blur-sm animate-[piyes-rise_0.2s]"
+          />
+          <div className="animate-pop relative w-full rounded-[2rem] bg-card p-6 shadow-2xl">
+            <div className="flex flex-col items-center pt-2 text-center">
+              <span className="flex size-14 items-center justify-center rounded-3xl bg-destructive/10 text-destructive">
+                <LogOut className="size-7" />
+              </span>
+              <h2 className="mt-4 text-lg font-extrabold">
+                {logoutTarget === "all"
+                  ? "Fèmen tout sesyon yo?"
+                  : "Dekonekte?"}
+              </h2>
+              <p className="mt-1 max-w-64 text-sm text-muted-foreground">
+                {logoutTarget === "all"
+                  ? "Ou ap dekonekte sou tout aparèy konesi kont ou a."
+                  : "Ou pral bezwen konekte ankò pou sèvi ak kont ou."}
+              </p>
+              <div className="mt-6 flex w-full flex-col gap-2">
+                <button
+                  type="button"
+                  onClick={doLogout}
+                  className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-destructive text-base font-bold text-white shadow-lg shadow-destructive/25 transition-all active:scale-[0.97]"
+                >
+                  Wi, {logoutTarget === "all" ? "fèmen tout" : "dekonekte"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLogoutTarget(null)}
+                  className="flex h-14 w-full items-center justify-center rounded-2xl bg-secondary text-base font-bold transition-all active:scale-[0.97]"
+                >
+                  Anile
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {/* Language sheet */}
       {showLanguage ? (
@@ -230,6 +299,7 @@ export function ProfileScreen() {
                     type="button"
                     onClick={() => {
                       setLanguage(l.id);
+                      localStorage.setItem("piyes-lang", l.id);
                       setShowLanguage(false);
                     }}
                     className={cn(

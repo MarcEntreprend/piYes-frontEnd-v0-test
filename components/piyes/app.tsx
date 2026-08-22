@@ -12,6 +12,7 @@ import { PhoneFrame } from './phone-frame'
 import { Splash } from './splash'
 import { ToastProvider, useToast } from './toast'
 import { PinOverlay } from './pin-overlay'
+import { initAppearance } from '@/lib/appearance'
 
 import { WelcomeScreen } from './screens/welcome'
 import { LoginScreen } from './screens/login'
@@ -192,6 +193,11 @@ function PiyesShell() {
 
   // ------------------------------------------------------------- Splash
   const [showSplash, setShowSplash] = useState(true)
+
+  // Thème + taille de police persistés (avant premier rendu utile).
+  useEffect(() => {
+    initAppearance()
+  }, [])
 
   // ------------------------------------------------------ Network bars
   const [online, setOnline] = useState(true)
