@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { KeyRound, Plus, Copy, Check, Eye, EyeOff, ShieldCheck } from 'lucide-react'
+import { KeyRound, Plus, Copy, Check, Eye, EyeOff, ShieldCheck, Ban } from 'lucide-react'
 import { StatusBar } from '../status-bar'
 import { ScreenHeader } from '../screen-header'
 import { PrimaryButton } from '../primary-button'
@@ -12,13 +12,26 @@ import { cn } from '@/lib/utils'
 
 export function KeysManagementScreen() {
   const { back } = useNav()
+  const [keys, setKeys] = useState(apiKeys)
   const [revealed, setRevealed] = useState<string | null>(null)
   const [copied, setCopied] = useState<string | null>(null)
   const [showNewKey, setShowNewKey] = useState(false)
+  // DELETE /obp/v3.1.0/keys/{id} — two-tap confirmation.
+  const [confirmRevoke, setConfirmRevoke] = useState<string | null>(null)
 
   const copy = (id: string) => {
     setCopied(id)
     setTimeout(() => setCopied(null), 1600)
+  }
+
+  const revoke = (id: string) => {
+    if (confirmRevoke !== id) {
+      setConfirmRevoke(id)
+      setTimeout(() => setConfirmRevoke((c) => (c === id ? null : c)), 2500)
+      return
+    }
+    setKeys((ks) => ks.map((k) => (k.id === id ? { ...k, status: 'REVOKED' as const } : k)))
+    setConfirmRevoke(null)
   }
 
   if (showNewKey) {
@@ -75,7 +88,7 @@ export function KeysManagementScreen() {
         </p>
 
         <div className="mt-4 flex flex-col gap-3">
-          {apiKeys.map((k) => (
+          {keys.map((k) => (
             <div key={k.id} className="rounded-2xl bg-card p-4 ring-1 ring-border">
               <div className="flex items-center gap-3">
                 <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-secondary text-foreground">
@@ -100,6 +113,21 @@ export function KeysManagementScreen() {
                 </span>
               </div>
               <div className="mt-3 flex items-center justify-end gap-2">
+                {k.status === 'ACTIVE' ? (
+                  <button
+                    type="button"
+                    onClick={() => revoke(k.id)}
+                    className={cn(
+                      'flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition active:scale-95',
+                      confirmRevoke === k.id
+                        ? 'bg-destructive text-white'
+                        : 'bg-destructive/10 text-destructive',
+                    )}
+                  >
+                    <Ban className="size-3.5" />
+                    {confirmRevoke === k.id ? 'Konfime?' : 'Revoke'}
+                  </button>
+                ) : null}
                 <button
                   type="button"
                   onClick={() => setRevealed(revealed === k.id ? null : k.id)}

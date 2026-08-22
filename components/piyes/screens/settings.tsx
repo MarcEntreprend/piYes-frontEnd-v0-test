@@ -1,6 +1,6 @@
 'use client'
 
-import { ChevronRight, Bell, Shield, Eye, UserCheck, FileText, Info, HelpCircle, KeyRound, Lock, CreditCard } from 'lucide-react'
+import { ChevronRight, Bell, Shield, Eye, UserCheck, FileText, Info, HelpCircle, KeyRound, Lock, CreditCard, Calculator, Globe, SlidersHorizontal, Headset, MessageSquareHeart } from 'lucide-react'
 import { StatusBar } from '../status-bar'
 import { ScreenHeader } from '../screen-header'
 import { useNav } from '../navigation'
@@ -25,6 +25,16 @@ export function SettingsScreen() {
         { Icon: Lock, label: 'Sekirite ak PIN', to: 'security' },
         { Icon: CreditCard, label: 'Bank ak MonCash', to: 'wallet' },
         { Icon: KeyRound, label: 'Kle API', to: 'keys-management' },
+        { Icon: Shield, label: 'Kle idantite', to: 'keys-settings' },
+      ],
+    },
+    {
+      title: 'Zouti',
+      rows: [
+        { Icon: Calculator, label: 'Zouti finansye', to: 'financial-tools' },
+        { Icon: CreditCard, label: 'Kat vityèl', to: 'cards-hub' },
+        { Icon: Globe, label: 'Open Banking', to: 'open-banking' },
+        { Icon: SlidersHorizontal, label: 'Paramèt avanse', to: 'advanced' },
       ],
     },
     {
@@ -42,6 +52,8 @@ export function SettingsScreen() {
         { Icon: FileText, label: 'Kondisyon yo', to: 'legal' },
         { Icon: UserCheck, label: 'Vi prive (règleman)', to: 'legal' },
         { Icon: HelpCircle, label: 'Èd ak sipò', to: 'help-center' },
+        { Icon: Headset, label: 'Kontakte sipò', to: 'support' },
+        { Icon: MessageSquareHeart, label: 'Fè yon fidbak', to: 'feedback' },
       ],
     },
   ]

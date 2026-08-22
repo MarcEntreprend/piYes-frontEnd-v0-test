@@ -53,8 +53,20 @@ import { NotificationsSettingsScreen } from './screens/notifications-settings'
 import { LegalScreen } from './screens/legal'
 import { SettingsScreen } from './screens/settings'
 import { ProfileInfoScreen } from './screens/profile-info'
+import { OnboardingScreen } from './screens/onboarding'
+import { FinancialToolsScreen } from './screens/financial-tools'
+import { CardsHubScreen } from './screens/cards-hub'
+import { InternationalProvidersScreen } from './screens/international-providers'
+import { KeysSettingsScreen } from './screens/keys-settings'
+import { AdvancedScreen } from './screens/advanced'
+import { SupportScreen } from './screens/support'
+import { FeedbackScreen } from './screens/feedback'
+import { OpenBankingScreen } from './screens/open-banking'
+import { SchedulerDetailScreen } from './screens/scheduler-detail'
+import { DepositAmountScreen } from './screens/deposit-amount'
 
 const SCREENS: Record<ScreenName, React.ComponentType> = {
+  onboarding: OnboardingScreen,
   welcome: WelcomeScreen,
   login: LoginScreen,
   register: RegisterScreen,
@@ -73,20 +85,30 @@ const SCREENS: Record<ScreenName, React.ComponentType> = {
   transaction: TransactionScreen,
   notifications: NotificationsScreen,
   deposit: DepositScreen,
+  'deposit-amount': DepositAmountScreen,
   'add-bank': AddBankScreen,
   security: SecurityScreen,
   'privacy-settings': PrivacySettingsScreen,
   'identity-verification': IdentityVerificationScreen,
   'help-center': HelpCenterScreen,
+  support: SupportScreen,
+  feedback: FeedbackScreen,
   'services-market': ServicesMarketScreen,
   'mobile-recharge': MobileRechargeScreen,
   'request-payment': RequestPaymentScreen,
   'interbank-transfer': InterbankTransferScreen,
   'international-transfer': InternationalTransferScreen,
+  'international-providers': InternationalProvidersScreen,
   'scheduled-payments': ScheduledPaymentsScreen,
   'scheduler-create': SchedulerCreateScreen,
+  'scheduler-detail': SchedulerDetailScreen,
   promotions: PromotionsScreen,
   'keys-management': KeysManagementScreen,
+  'keys-settings': KeysSettingsScreen,
+  'financial-tools': FinancialToolsScreen,
+  'cards-hub': CardsHubScreen,
+  'open-banking': OpenBankingScreen,
+  advanced: AdvancedScreen,
   'bank-history': BankHistoryScreen,
   withdraw: WithdrawScreen,
   receipt: ReceiptScreen,
@@ -104,7 +126,7 @@ type StackEntry = { screen: ScreenName; payload: NavPayload; key: number }
 
 export function PiyesApp() {
   const [stack, setStack] = useState<StackEntry[]>([
-    { screen: 'welcome', payload: {}, key: 0 },
+    { screen: 'onboarding', payload: {}, key: 0 },
   ])
   const [anim, setAnim] = useState<'in' | 'back'>('in')
   const keyRef = useMemo(() => ({ n: 1 }), [])

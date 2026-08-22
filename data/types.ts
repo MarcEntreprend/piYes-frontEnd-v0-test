@@ -97,7 +97,7 @@ export type PinRequest = {
 
 export type SecondaryKey = {
   id: string
-  type: 'email' | 'phone'
+  type: 'email' | 'phone' | 'tag' | 'random'
   value: string
   verified: boolean
   createdAt: string
@@ -423,6 +423,31 @@ export type ObpTransaction = {
   counterparty?: { name: string }
 }
 
+// ------------------------------------------------------------------ CARDS
+
+export type VirtualCard = {
+  id: string
+  kind: 'multi' | 'temp' | 'physical'
+  nameOnCard: string
+  lastFour: string
+  expiry: string // MM/YY
+  cvv: string
+  frozen: boolean
+  colorToken: string // token UI (primary / chart-1..5)
+  brand: 'piyes' | 'mastercard'
+  createdAt: string
+}
+
+// ---------------------------------------------------------- INTERNATIONAL
+
+export type InternationalProvider = {
+  id: string
+  name: string
+  description: string
+  badge?: string
+  route?: string | null // null → « Bientôt disponible »
+}
+
 // ----------------------------------------------------------------- UI / APP
 // Types purement « écran » : config appli + notifications du fil d'actualité.
 // Ils complètent les types API pour que tous les écrans lisent depuis /data.
@@ -442,6 +467,26 @@ export type NotificationPrefs = {
   sms: boolean
   security: boolean
   promotions: boolean
+}
+
+export type OnboardingSlide = {
+  key: string
+  icon: 'bank' | 'stats' | 'speed' | 'security'
+  title: string
+  subtitle: string
+  description: string
+}
+
+export type SupportChannel = {
+  key: 'chat' | 'call' | 'email'
+  label: string
+  sub: string
+}
+
+export type ApiHealth = {
+  status: 'ok' | 'degraded'
+  version: string
+  uptime: string
 }
 
 export type AppConfig = {
@@ -466,4 +511,9 @@ export type AppConfig = {
     fingerprint: boolean
     confirmSend: boolean
   }
+  onboardingSlides: OnboardingSlide[]
+  supportChannels: SupportChannel[]
+  supportAvailability: string
+  apiHealth: ApiHealth
+  debugIdMap: Record<string, string> // décryptage d'ID (écran Advanced)
 }

@@ -1,5 +1,5 @@
 import type { User } from '@/lib/types'
-import { mockAuthUser } from '@/data'
+import { mockAuthUser, mockSecondaryKeys } from '@/data'
 
 // Current user — sourced exclusively from /data (auth domain).
 export const currentUser: User = {
@@ -15,3 +15,6 @@ export const currentUser: User = {
   accountNumber: mockAuthUser.accountNumber,
   balanceHTG: mockAuthUser.balance,
 }
+
+// Secondary keys (email / phone / tag) — /data (user domain).
+export const secondaryKeys = mockSecondaryKeys

@@ -25,4 +25,56 @@ export const mockAppConfig: AppConfig = {
     fingerprint: false,
     confirmSend: true,
   },
+  onboardingSlides: [
+    {
+      key: 'bank',
+      icon: 'bank',
+      title: 'Bank ou nan pòch ou',
+      subtitle: 'Kont piYès ou',
+      description:
+        'Louvri yon kont an kèk minit, san papye. Balans ou, istwa ou, tout nan yon sèl kote.',
+    },
+    {
+      key: 'stats',
+      icon: 'stats',
+      title: 'Kite lajan an klè',
+      subtitle: 'Analiz otomatik',
+      description:
+        'Ou wè kote lajan ou ale chak mwa — graf senp, rapò fasil pou li.',
+    },
+    {
+      key: 'speed',
+      icon: 'speed',
+      title: 'Vit kou zeklè',
+      subtitle: 'Voye / resevwa',
+      description:
+        'Yon tag @ oswa yon QR kod sufí. Lajan an vwayaje an segonn, 24/7.',
+    },
+    {
+      key: 'security',
+      icon: 'security',
+      title: 'Sekirite solid',
+      subtitle: 'PIN + OTP',
+      description:
+        'Chak tranzaksyon pwoteje ak PIN ak verifikasyon. Ou kontwole tout bagay.',
+    },
+  ],
+  supportChannels: [
+    { key: 'chat', label: 'Chat avèk nou', sub: 'Repons an mwens pase 5 minit' },
+    { key: 'call', label: 'Rele nou', sub: '+509 2810-0000 · lun–sam' },
+    { key: 'email', label: 'Imèl', sub: 'sipò@piyes.ht' },
+  ],
+  supportAvailability: 'Ekip la disponib chak jou 8h – 20h (HA)',
+  apiHealth: {
+    status: 'ok',
+    version: 'v1.4.2',
+    uptime: '99.98%',
+  },
+  debugIdMap: {
+    usr_001: 'Naïka Jean-Baptiste (@naika)',
+    acct_001: 'MonCash prefunded — kont 1002',
+    acct_002: 'Unibank — kont ekstèn 4021',
+    sch_001: 'Peman pwograme « Lwaye mwa septanm »',
+    tx_001: 'Transfè ledger #A17F — COMPLETED',
+  },
 }

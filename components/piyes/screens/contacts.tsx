@@ -1,19 +1,31 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { Search, ChevronRight, UserPlus } from 'lucide-react'
+import { Search, ChevronRight, UserPlus, RefreshCcw, UserCheck } from 'lucide-react'
 import { StatusBar } from '../status-bar'
 import { ScreenHeader } from '../screen-header'
 import { Avatar } from '../avatar'
 import { useNav } from '../navigation'
 import { contacts } from '@/lib/data/contacts'
 import { incomingFriendshipRequests } from '@/lib/data/friendship'
+import { mockResolveByPhones } from '@/data'
 import { formatShortHTG } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 export function ContactsScreen() {
   const { push } = useNav()
   const [query, setQuery] = useState('')
+  // POST /contacts/sync + POST /user/by-phones — matched phone contacts.
+  const [synced, setSynced] = useState(false)
+  const [syncing, setSyncing] = useState(false)
+
+  const syncContacts = () => {
+    setSyncing(true)
+    setTimeout(() => {
+      setSyncing(false)
+      setSynced(true)
+    }, 800)
+  }
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -59,6 +71,53 @@ export function ContactsScreen() {
           </div>
         </div>
       ) : null}
+
+      {/* Phone contacts sync — POST /contacts/sync + POST /user/by-phones */}
+      <div className="px-5 pt-4">
+        {synced ? (
+          <div className="rounded-2xl bg-success/8 p-3.5 ring-1 ring-success/20">
+            <p className="flex items-center gap-1.5 text-sm font-bold text-success">
+              <UserCheck className="size-4" />
+              {mockResolveByPhones.resolved.length} kontak jwenn sou piYès
+            </p>
+            <div className="mt-1 flex flex-col">
+              {mockResolveByPhones.resolved.map((r) => (
+                <button
+                  key={r.user.id}
+                  type="button"
+                  onClick={() =>
+                    push('send-amount', {
+                      contact: {
+                        id: r.user.id,
+                        name: r.user.name,
+                        tag: r.user.tag,
+                        phone: r.phone,
+                        initials: r.user.name.split(' ').map((w) => w[0]).slice(0, 2).join(''),
+                        avatarColor: 'chart-4',
+                        favorite: false,
+                      },
+                    })
+                  }
+                  className="flex items-center justify-between py-1.5 text-left"
+                >
+                  <span className="text-sm font-semibold">{r.user.name}</span>
+                  <span className="text-xs font-medium text-primary">{r.user.tag}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={syncContacts}
+            disabled={syncing}
+            className="flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-border py-3.5 text-sm font-semibold text-muted-foreground transition hover:border-primary/40 hover:text-primary active:scale-[0.98] disabled:opacity-60"
+          >
+            <RefreshCcw className={cn('size-4', syncing && 'animate-spin')} />
+            {syncing ? 'N ap senkronize…' : 'Senkronize kontak telefòn ou'}
+          </button>
+        )}
+      </div>
 
       {/* Search */}
       <div className="px-5 pt-4">

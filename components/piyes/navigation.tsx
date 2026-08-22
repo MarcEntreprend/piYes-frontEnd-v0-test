@@ -4,6 +4,7 @@ import { createContext, useContext } from 'react'
 import type { Contact } from '@/lib/types'
 
 export type ScreenName =
+  | 'onboarding'
   | 'welcome'
   | 'login'
   | 'register'
@@ -22,20 +23,30 @@ export type ScreenName =
   | 'transaction'
   | 'notifications'
   | 'deposit'
+  | 'deposit-amount'
   | 'add-bank'
   | 'security'
   | 'privacy-settings'
   | 'identity-verification'
   | 'help-center'
+  | 'support'
+  | 'feedback'
   | 'services-market'
   | 'mobile-recharge'
   | 'request-payment'
   | 'interbank-transfer'
   | 'international-transfer'
-  |   'scheduled-payments'
+  | 'international-providers'
+  | 'scheduled-payments'
   | 'scheduler-create'
+  | 'scheduler-detail'
   | 'promotions'
   | 'keys-management'
+  | 'keys-settings'
+  | 'financial-tools'
+  | 'cards-hub'
+  | 'open-banking'
+  | 'advanced'
   | 'bank-history'
   | 'withdraw'
   | 'receipt'
@@ -58,6 +69,7 @@ export type NavPayload = {
   title?: string
   accountId?: string
   legalType?: 'about' | 'terms' | 'privacy'
+  scheduledPaymentId?: string
 }
 
 export type Tab = 'home' | 'activity' | 'wallet' | 'profile'

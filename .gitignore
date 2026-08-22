@@ -13,3 +13,5 @@ __v0_jsx-dev-runtime.ts
 node_modules
 .next/
 .DS_Store
+# Reference clone (v0) - not part of this project
+reference-v0/

@@ -59,7 +59,7 @@ export function ScheduledPaymentsScreen() {
             return (
               <button
                 key={s.id}
-                onClick={() => push('scheduler-create', { title: s.title })}
+                onClick={() => push('scheduler-detail', { scheduledPaymentId: s.id })}
                 className="flex items-center gap-3 rounded-2xl bg-card p-4 text-left ring-1 ring-border transition active:scale-[0.98]"
               >
                 <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">

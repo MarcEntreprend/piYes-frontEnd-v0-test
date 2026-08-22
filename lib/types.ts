@@ -51,6 +51,11 @@ export type {
   ObpBank,
   ObpAccount,
   ObpTransaction,
+  VirtualCard,
+  InternationalProvider,
+  OnboardingSlide,
+  SupportChannel,
+  ApiHealth,
   AppConfig,
   NotificationPrefs,
 } from '@/data'

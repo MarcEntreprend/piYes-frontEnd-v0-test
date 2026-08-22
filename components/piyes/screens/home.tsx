@@ -40,7 +40,7 @@ const services = [
   { key: 'market', label: 'Sèvis', icon: Store, screen: 'services-market' as const },
   { key: 'recharge', label: 'Rechaj', icon: Sparkles, screen: 'mobile-recharge' as const },
   { key: 'request', label: 'Mande', icon: ArrowDownToLine, screen: 'request-payment' as const },
-  { key: 'intl', label: 'Entènasyonal', icon: Globe, screen: 'international-transfer' as const },
+  { key: 'intl', label: 'Entènasyonal', icon: Globe, screen: 'international-providers' as const },
   { key: 'bank', label: 'Bank', icon: ArrowLeftRight, screen: 'interbank-transfer' as const },
   { key: 'plan', label: 'Planifye', icon: CalendarClock, screen: 'scheduled-payments' as const },
   { key: 'promo', label: 'Pwomosyon', icon: TicketPercent, screen: 'promotions' as const },

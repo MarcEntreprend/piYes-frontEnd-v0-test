@@ -9,10 +9,14 @@ import {
   Smartphone,
   ChevronRight,
   ShieldCheck,
+  Trash2,
 } from "lucide-react";
 import { StatusBar } from "../status-bar";
 import { ScreenHeader } from "../screen-header";
+import { PrimaryButton } from "../primary-button";
 import { appConfig } from "@/lib/data/config";
+import { currentUser } from "@/lib/data/user";
+import { mockUserDeleted } from "@/data";
 import { cn } from "@/lib/utils";
 
 function Toggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
@@ -41,6 +45,9 @@ export function SecurityScreen() {
   const [faceId, setFaceId] = useState(defaults.faceId);
   const [fingerprint, setFingerprint] = useState(defaults.fingerprint);
   const [confirmSend, setConfirmSend] = useState(defaults.confirmSend);
+  // DELETE /user/delete — confirmation sheet.
+  const [showDelete, setShowDelete] = useState(false);
+  const [deleteArmed, setDeleteArmed] = useState(false);
 
   const toggles = [
     {
@@ -146,7 +153,67 @@ export function SecurityScreen() {
             );
           })}
         </div>
+
+        {/* Danger zone — DELETE /user/delete */}
+        <h2 className="mb-2 mt-6 px-1 text-xs font-bold uppercase tracking-wide text-destructive">
+          Zòn danje
+        </h2>
+        <button
+          type="button"
+          onClick={() => {
+            setShowDelete(true);
+            setDeleteArmed(false);
+          }}
+          className="flex w-full items-center gap-3 rounded-2xl bg-card p-4 text-left ring-1 ring-destructive/25 transition active:scale-[0.98]"
+        >
+          <span className="flex size-9 items-center justify-center rounded-xl bg-destructive/10 text-destructive">
+            <Trash2 className="size-4.5" strokeWidth={2.1} />
+          </span>
+          <span className="flex-1 font-semibold text-destructive">Efase kont mwen</span>
+          <ChevronRight className="size-4 text-muted-foreground" />
+        </button>
       </div>
+
+      {/* Delete account sheet */}
+      {showDelete ? (
+        <div className="absolute inset-0 z-50 flex flex-col justify-end">
+          <button
+            type="button"
+            aria-label="Fèmen"
+            onClick={() => setShowDelete(false)}
+            className="absolute inset-0 bg-foreground/40 backdrop-blur-sm animate-[piyes-rise_0.2s]"
+          />
+          <div className="animate-[piyes-rise_0.3s] relative rounded-t-[2rem] bg-card p-6 pb-8 shadow-2xl">
+            <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-input" />
+            <div className="flex flex-col items-center pt-2 text-center">
+              <span className="flex size-14 items-center justify-center rounded-full bg-destructive/12 text-destructive">
+                <Trash2 className="size-6" />
+              </span>
+              <h2 className="mt-4 text-lg font-extrabold">Efase kont ou?</h2>
+              <p className="mt-1 max-w-72 text-sm leading-relaxed text-muted-foreground">
+                Kont <span className="font-bold">{currentUser.tag}</span> ap efase definitivman,
+                ansanm ak balans ou, istwa ou ak kontak ou. Aksyon sa a pa ka defèt.
+              </p>
+              {deleteArmed ? (
+                <p className="mt-4 rounded-2xl bg-destructive/10 px-4 py-2 text-xs font-bold text-destructive">
+                  {mockUserDeleted.message}
+                </p>
+              ) : null}
+              <div className="mt-6 flex w-full flex-col gap-2">
+                <PrimaryButton
+                  className={cn("bg-destructive shadow-destructive/25")}
+                  onClick={() => (deleteArmed ? setShowDelete(false) : setDeleteArmed(true))}
+                >
+                  {deleteArmed ? "Fèmen" : "Wi, efase kont mwen"}
+                </PrimaryButton>
+                <PrimaryButton variant="secondary" onClick={() => setShowDelete(false)}>
+                  Anile
+                </PrimaryButton>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -29,7 +29,7 @@ export function DepositScreen() {
             return (
               <button
                 key={acc.id}
-                onClick={() => push('send-amount', { contact: { id: acc.id, name: acc.name, tag: acc.masked, phone: '', initials: acc.shortName, avatarColor: acc.logoColor, favorite: false } })}
+                onClick={() => push('deposit-amount', { accountId: acc.id })}
                 className="flex items-center gap-3 rounded-2xl bg-card p-4 text-left ring-1 ring-border transition active:scale-[0.98]"
               >
                 <span

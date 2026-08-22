@@ -1,6 +1,6 @@
 'use client'
 
-import { Plus, ArrowDownToLine, ArrowUpFromLine, ChevronRight, Landmark, Smartphone, ArrowLeftRight, CalendarClock } from 'lucide-react'
+import { Plus, ArrowDownToLine, ArrowUpFromLine, ChevronRight, Landmark, Smartphone, ArrowLeftRight, CalendarClock, CreditCard, Calculator } from 'lucide-react'
 import { StatusBar } from '../status-bar'
 import { TabBar } from '../tab-bar'
 import { useNav } from '../navigation'
@@ -72,6 +72,8 @@ export function WalletScreen() {
             { key: 'bank', label: 'Antre bank', icon: ArrowLeftRight, screen: 'interbank-transfer' as const },
             { key: 'plan', label: 'Planifye', icon: CalendarClock, screen: 'scheduled-payments' as const },
             { key: 'request', label: 'Mande', icon: ArrowDownToLine, screen: 'request-payment' as const },
+            { key: 'cards', label: 'Kat mwen', icon: CreditCard, screen: 'cards-hub' as const },
+            { key: 'tools', label: 'Zouti', icon: Calculator, screen: 'financial-tools' as const },
           ].map((a) => (
             <button
               key={a.key}
