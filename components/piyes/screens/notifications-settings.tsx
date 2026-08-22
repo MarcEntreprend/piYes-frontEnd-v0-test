@@ -20,11 +20,11 @@ type Setting = {
 }
 
 const settings: Setting[] = [
-  { key: 'push', label: 'Pouse (push)', hint: 'Notifikasyon sou aparÃ¨y ou', Icon: Bell, section: 'channels' },
-  { key: 'email', label: 'ImÃ¨l', hint: 'Rekapitilatif sou boit mail', Icon: Mail, section: 'channels' },
+  { key: 'push', label: 'Pouse (push)', hint: 'Notifikasyon sou aparèy ou', Icon: Bell, section: 'channels' },
+  { key: 'email', label: 'Imèl', hint: 'Rekapitilatif sou boit mail', Icon: Mail, section: 'channels' },
   { key: 'sms', label: 'SMS', hint: 'Mesaj esms pou tranzaksyon', Icon: Smartphone, section: 'channels' },
   { key: 'security', label: 'Sekirite', hint: 'Aktivite ak koneksyon', Icon: ShieldAlert, section: 'categories' },
-  { key: 'promotions', label: 'Pwomosyon', hint: 'Ofr ak bonis piYÃ¨s', Icon: Megaphone, section: 'categories' },
+  { key: 'promotions', label: 'Pwomosyon', hint: 'Ofr ak bonis piYès', Icon: Megaphone, section: 'categories' },
 ]
 
 function Toggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
@@ -61,7 +61,7 @@ export function NotificationsSettingsScreen() {
   return (
     <div className="flex h-full flex-col">
       <StatusBar />
-      <ScreenHeader title="ParamÃ¨t notifikasyon" />
+      <ScreenHeader title="Paramèt notifikasyon" />
 
       <div className="no-scrollbar flex-1 overflow-y-auto px-6 pb-8">
         {sections.map((section) => (
@@ -102,13 +102,13 @@ export function NotificationsSettingsScreen() {
         ))}
 
         <p className="mt-6 text-xs leading-relaxed text-muted-foreground">
-          KÃ¨lkeswa chwa ou, nou toujou voye mesaj enpÃ²tan sou sekirite kont ou.
+          Kèlkeswa chwa ou, nou toujou voye mesaj enpòtan sou sekirite kont ou.
         </p>
 
         {saved ? (
           <div className="mt-4 flex items-center gap-2 rounded-2xl bg-success/10 px-4 py-3 text-sm font-semibold text-success">
             <Check className="size-4" strokeWidth={2.6} />
-            ParamÃ¨t yo anrejistre.
+            Paramèt yo anrejistre.
           </div>
         ) : null}
       </div>

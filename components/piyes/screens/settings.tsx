@@ -16,7 +16,6 @@ import {
   Calculator,
   Globe,
   SlidersHorizontal,
-  BadgeCheck,
   Headset,
   MessageSquareHeart,
   Palette,
@@ -26,6 +25,7 @@ import {
   Check,
   Copy,
   X,
+  BadgeCheck,
 } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { StatusBar } from '../status-bar'
@@ -117,7 +117,7 @@ export function SettingsScreen() {
         { Icon: Info, label: 'Sou piYès', to: 'legal' },
         { Icon: FileText, label: 'Kondisyon yo', to: 'legal' },
         { Icon: UserCheck, label: 'Vi prive (règleman)', to: 'legal' },
-        { Icon: HelpCircle, label: '�^d ak sipò', to: 'help-center' },
+        { Icon: HelpCircle, label: 'Èd ak sipò', to: 'help-center' },
         { Icon: Headset, label: 'Kontakte sipò', to: 'support' },
         { Icon: MessageSquareHeart, label: 'Fè yon fidbak', to: 'feedback' },
       ],
@@ -147,7 +147,7 @@ export function SettingsScreen() {
           Aparans
         </h2>
 
-        {/* QR permanent du tag �?" v0 Settings QRCodeSVG */}
+        {/* QR permanent du tag — v0 Settings QRCodeSVG */}
         <button
           type="button"
           onClick={() => setShowQr(true)}
@@ -287,13 +287,7 @@ export function SettingsScreen() {
               Lòt moun ka scanne l pou voye w lajan dirèkteman.
             </p>
             <div className="mt-5 rounded-3xl bg-white p-4 shadow-inner">
-              <QRCodeSVG
-                value={payUrl}
-                size={176}
-                fgColor="#1e2430"
-                bgColor="#ffffff"
-                level="M"
-              />
+              <QRCodeSVG value={payUrl} size={176} fgColor="#1e2430" bgColor="#ffffff" level="M" />
             </div>
             <p className="mt-3 font-mono text-sm font-bold text-primary">{currentUser.tag}</p>
             <button

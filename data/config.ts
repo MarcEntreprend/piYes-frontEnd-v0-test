@@ -1,22 +1,22 @@
-// Configuration globale de l'appli piYÃ¨s.
-// Source de vÃ©ritÃ© : ce fichier â€” aucune valeur d'affichage n'est codÃ©e en dur
-// dans les Ã©crans. Les montants sont en gourdes HTG.
+// Configuration globale de l'appli piYès.
+// Source de vérité : ce fichier — aucune valeur d'affichage n'est codée en dur
+// dans les écrans. Les montants sont en gourdes HTG.
 import type { AppConfig } from './types'
 
 export const mockAppConfig: AppConfig = {
-  appName: 'piYÃ¨s',
+  appName: 'piYès',
   version: '1.0.0',
-  defaultLanguage: 'KreyÃ²l',
+  defaultLanguage: 'Kreyòl',
   statusBarTime: '9:41',
   todayISO: '2026-08-13T12:00:00',
   defaultLoginPassword: 'motdepasse',
   quickAmounts: [500, 1000, 2500, 5000],
-  fallbackContactName: 'Kont piYÃ¨s',
+  fallbackContactName: 'Kont piYès',
   fallbackContactInitials: 'PY',
   connectedDevices: 2,
   connectedDevicesList: [
-    { id: 'dev_001', name: 'Samsung A54 — Naika', location: 'Pòtoprens, HT', lastActive: 'Kounye a', current: true },
-    { id: 'dev_002', name: 'iPhone 12 — Travay', location: 'Petyonvil, HT', lastActive: '2 jou de sa', current: false },
+    { id: 'dev_001', name: 'Samsung A54 - Naika', location: 'Pòtoprens, HT', lastActive: 'Kounye a', current: true },
+    { id: 'dev_002', name: 'iPhone 12 - Travay', location: 'Petyonvil, HT', lastActive: '2 jou de sa', current: false },
   ],
   welcomePreview: {
     balance: 48250,
@@ -33,26 +33,26 @@ export const mockAppConfig: AppConfig = {
     {
       key: 'bank',
       icon: 'bank',
-      title: 'Bank ou nan pÃ²ch ou',
-      subtitle: 'Kont piYÃ¨s ou',
+      title: 'Bank ou nan pòch ou',
+      subtitle: 'Kont piYès ou',
       description:
-        'Louvri yon kont an kÃ¨k minit, san papye. Balans ou, istwa ou, tout nan yon sÃ¨l kote.',
+        'Louvri yon kont an kèk minit, san papye. Balans ou, istwa ou, tout nan yon sèl kote.',
     },
     {
       key: 'stats',
       icon: 'stats',
-      title: 'Kite lajan an klÃ¨',
+      title: 'Kite lajan an klè',
       subtitle: 'Analiz otomatik',
       description:
-        'Ou wÃ¨ kote lajan ou ale chak mwa â€” graf senp, rapÃ² fasil pou li.',
+        'Ou wè kote lajan ou ale chak mwa - graf senp, rapò fasil pou li.',
     },
     {
       key: 'speed',
       icon: 'speed',
-      title: 'Vit kou zeklÃ¨',
+      title: 'Vit kou zeklè',
       subtitle: 'Voye / resevwa',
       description:
-        'Yon tag @ oswa yon QR kod sufÃ­. Lajan an vwayaje an segonn, 24/7.',
+        'Yon tag @ oswa yon QR kod sufí. Lajan an vwayaje an segonn, 24/7.',
     },
     {
       key: 'security',
@@ -64,25 +64,25 @@ export const mockAppConfig: AppConfig = {
     },
   ],
   supportChannels: [
-    { key: 'chat', label: 'Chat avÃ¨k nou', sub: 'Repons an mwens pase 5 minit' },
-    { key: 'call', label: 'Rele nou', sub: '+509 2810-0000 Â· lunâ€“sam' },
-    { key: 'email', label: 'ImÃ¨l', sub: 'sipÃ²@piyes.ht' },
+    { key: 'chat', label: 'Chat avèk nou', sub: 'Repons an mwens pase 5 minit' },
+    { key: 'call', label: 'Rele nou', sub: '+509 2810-0000, lendi samdi' },
+    { key: 'email', label: 'Imèl', sub: 'sipò@piyes.ht' },
   ],
-  supportAvailability: 'Ekip la disponib chak jou 8h â€“ 20h (HA)',
+  supportAvailability: 'Ekip la disponib chak jou 8h - 20h (HA)',
   apiHealth: {
     status: 'ok',
     version: 'v1.4.2',
     uptime: '99.98%',
   },
   debugIdMap: {
-    usr_001: 'NaÃ¯ka Jean-Baptiste (@naika)',
-    acct_001: 'MonCash prefunded â€” kont 1002',
-    acct_002: 'Unibank â€” kont ekstÃ¨n 4021',
-    sch_001: 'Peman pwograme Â« Lwaye mwa septanm Â»',
-    tx_001: 'TransfÃ¨ ledger #A17F â€” COMPLETED',
+    usr_001: 'Naïka Jean-Baptiste (@naika)',
+    acct_001: 'MonCash prefunded - kont 1002',
+    acct_002: 'Unibank - kont ekstèn 4021',
+    sch_001: 'Peman pwograme « Lwaye mwa septanm »',
+    tx_001: 'Transfè ledger #A17F - COMPLETED',
   },
   feeRules: {
-    transferPercent: 0, // zÃ©ro frais P2P (marketing piYÃ¨s)
+    transferPercent: 0,
     transferFixed: 0,
     interbankOutPercent: 0.5,
     internationalPercent: 1,

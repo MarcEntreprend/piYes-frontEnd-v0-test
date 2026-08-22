@@ -76,7 +76,7 @@ export function RegisterScreen() {
 
   const submit = () => {
     const labels: string[] = []
-    if (!v.firstName) labels.push(mode === 'individual' ? 'Non konplè' : 'Non antrepriz la')
+    if (!v.firstName) labels.push(mode === 'individual' ? 'Non' : 'Non antrepriz la')
     if (!v.lastName) labels.push(mode === 'individual' ? 'Siyati' : 'Représentan')
     if (!v.contact) labels.push('Imèl valid + telefòn (8 chif)')
     if (!v.password) labels.push('Modpas (omwen 6 karaktè)')
@@ -166,7 +166,7 @@ export function RegisterScreen() {
               <LabeledInput
                 icon={Building2}
                 label="Sektè aktivite"
-                placeholder="Komès, edikasyon�?�"
+                placeholder="Komès, edikasyon…"
                 value={sector}
                 ok={sector.trim().length >= 2}
                 onChange={setSector}
@@ -205,10 +205,10 @@ export function RegisterScreen() {
               icon={Lock}
               label="Modpas"
               type="password"
+              hideToggle
               placeholder="Omwen 6 karaktè"
               value={password}
               ok={v.password}
-              hideToggle
               onChange={setPassword}
             />
             <div className="mt-3">
@@ -216,17 +216,17 @@ export function RegisterScreen() {
                 icon={Lock}
                 label="Konfime modpas"
                 type="password"
+                hideToggle
                 placeholder="Menm modpas la"
                 value={confirm}
                 ok={v.confirm}
                 error={confirm.length > 0 && !v.confirm ? 'Yo pa menm.' : undefined}
-                hideToggle
                 onChange={setConfirm}
               />
             </div>
           </div>
 
-          {/* CGU bloquante �?" décochée par défaut */}
+          {/* CGU bloquante — décochée par défaut */}
           <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-secondary p-4">
             <input
               type="checkbox"
@@ -307,7 +307,7 @@ export function RegisterScreen() {
               4. Done pèsonèl ou (imèl, telefòn, idantite) pwoteje selon estanda endistri a e pa p
               pataje avèk twazyèm san otorizasyon ou.
             </p>
-            <p>5. Ou ka fèmen kont ou nenpòt lè depi Paramèt �?' Sekirite �?' Zòn danje.</p>
+            <p>5. Ou ka fèmen kont ou nenpòt lè depi Paramèt → Sekirite → Zòn danje.</p>
           </div>
           <PrimaryButton className="mt-4" onClick={() => setLegalOpen(null)}>
             M konprann
@@ -324,7 +324,10 @@ export function RegisterScreen() {
           </div>
           <ul className="mt-3 space-y-2">
             {missingOpen.map((l) => (
-              <li key={l} className="flex items-center gap-2 rounded-xl bg-destructive/8 px-3 py-2 text-sm font-semibold text-destructive">
+              <li
+                key={l}
+                className="flex items-center gap-2 rounded-xl bg-destructive/8 px-3 py-2 text-sm font-semibold text-destructive"
+              >
                 {l}
               </li>
             ))}
@@ -427,7 +430,9 @@ function LabeledInput({
           </button>
         ) : null}
       </span>
-      {error ? <span className="mt-1 block px-1 text-xs font-semibold text-destructive">{error}</span> : null}
+      {error ? (
+        <span className="mt-1 block px-1 text-xs font-semibold text-destructive">{error}</span>
+      ) : null}
     </label>
   )
 }
@@ -448,4 +453,3 @@ function Overlay({ children, onClose }: { children: React.ReactNode; onClose: ()
     </div>
   )
 }
-

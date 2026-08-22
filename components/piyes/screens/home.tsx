@@ -26,6 +26,7 @@ import { StatusBar } from '../status-bar'
 import { TabBar } from '../tab-bar'
 import { Avatar } from '../avatar'
 import { TransactionRow } from '../transaction-row'
+import { GlobalSearchPanel } from '../global-search'
 import { PasteLinkSheet } from '../paste-link-sheet'
 import { VoiceActionModal } from '../voice-action-modal'
 import { useNav } from '../navigation'
@@ -68,7 +69,6 @@ export function HomeScreen() {
   const [pasteOpen, setPasteOpen] = useState(false)
   const [voiceOpen, setVoiceOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
-  const [searchQ, setSearchQ] = useState('')
   // Switcher multi-comptes (v0 Dashboard) : bous piYès + comptes liés + « Tout ».
   const accounts: AccountView[] = useMemo(
     () => [
@@ -96,25 +96,6 @@ export function HomeScreen() {
     const i = setInterval(() => setPromoIdx((n) => (n + 1) % activePromos.length), 5000)
     return () => clearInterval(i)
   }, [activePromos.length])
-
-  // Recherche globale : écrans + contacts + transactions.
-  const results = useMemo(() => {
-    const q = searchQ.trim().toLowerCase()
-    if (!q) return null
-    return {
-      screens: [
-        { label: 'Voye lajan', to: 'send' as const },
-        { label: 'Depo', to: 'deposit' as const },
-        { label: 'Kat vityèl', to: 'cards-hub' as const },
-        { label: 'Zouti finansye', to: 'financial-tools' as const },
-        { label: 'Open Banking', to: 'open-banking' as const },
-      ].filter((s) => s.label.toLowerCase().includes(q)),
-      contacts: contacts.filter(
-        (c) => c.name.toLowerCase().includes(q) || c.tag.toLowerCase().includes(q),
-      ),
-      txs: transactions.filter((t) => t.title.toLowerCase().includes(q)).slice(0, 3),
-    }
-  }, [searchQ])
 
   const favorites = contacts.filter((c) => c.favorite)
   const unread = notifications.filter((n) => n.unread).length
@@ -145,12 +126,9 @@ export function HomeScreen() {
           </div>
           <button
             type="button"
-            onClick={() => setSearchOpen((s) => !s)}
+            onClick={() => setSearchOpen(true)}
             aria-label="Rechèch"
-            className={cn(
-              'flex size-11 items-center justify-center rounded-full transition-colors active:scale-90',
-              searchOpen ? 'bg-primary text-primary-foreground' : 'bg-secondary hover:bg-muted',
-            )}
+            className="flex size-11 items-center justify-center rounded-full bg-secondary transition-colors hover:bg-muted active:scale-90"
           >
             <Search className="size-5" strokeWidth={2.2} />
           </button>
@@ -167,62 +145,8 @@ export function HomeScreen() {
           </button>
         </div>
 
-        {/* Panneau recherche globale (v0 SearchResultsPanel) */}
-        {searchOpen && results ? (
-          <div className="animate-rise mx-5 rounded-2xl bg-card p-3 shadow-lg ring-1 ring-border">
-            <input
-              autoFocus
-              value={searchQ}
-              onChange={(e) => setSearchQ(e.target.value)}
-              placeholder="Chèche kontak, tranzaksyon, paj…"
-              className="h-10 w-full bg-transparent text-sm font-medium outline-none placeholder:text-muted-foreground/60"
-            />
-            <div className="mt-1 max-h-72 space-y-0.5 overflow-y-auto">
-              {results.screens.map((s) => (
-                <button
-                  key={s.label}
-                  type="button"
-                  onClick={() => { setSearchOpen(false); setSearchQ(''); push(s.to) }}
-                  className="flex w-full items-center gap-2.5 rounded-xl px-2 py-2 text-left text-sm font-semibold transition hover:bg-secondary"
-                >
-                  <Search className="size-4 text-muted-foreground" /> {s.label}
-                </button>
-              ))}
-              {results.contacts.map((c) => (
-                <button
-                  key={c.id}
-                  type="button"
-                  onClick={() => { setSearchOpen(false); setSearchQ(''); push('contact-detail', { contact: c }) }}
-                  className="flex w-full items-center gap-2.5 rounded-xl px-2 py-2 text-left transition hover:bg-secondary"
-                >
-                  <Avatar initials={c.initials} color={c.avatarColor} src={c.avatarUrl} size="sm" />
-                  <span className="min-w-0 flex-1 truncate text-sm font-semibold">{c.name}</span>
-                  <span className="text-xs text-muted-foreground">{c.tag}</span>
-                </button>
-              ))}
-              {results.txs.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => { setSearchOpen(false); setSearchQ(''); push('transaction', { transactionId: t.id }) }}
-                  className="flex w-full items-center gap-2.5 rounded-xl px-2 py-2 text-left transition hover:bg-secondary"
-                >
-                  <ArrowUpRight className="size-4 shrink-0 text-muted-foreground" />
-                  <span className="min-w-0 flex-1 truncate text-sm">{t.title}</span>
-                  <span className="text-xs font-bold tabular-nums text-muted-foreground">
-                    {formatShortHTG(t.amountHTG)}
-                  </span>
-                </button>
-              ))}
-              {!results.screens.length && !results.contacts.length && !results.txs.length ? (
-                <p className="py-6 text-center text-sm text-muted-foreground">Pa gen rezilta.</p>
-              ) : null}
-            </div>
-          </div>
-        ) : null}
-
         {/* Account switcher pills (v0 multi-comptes) */}
-        <div className="no-scrollbar mt-4 flex gap-2 overflow-x-auto px-5">
+        <div className="no-scrollbar flex gap-2 overflow-x-auto px-5">
           {[{ id: 'all', name: 'Tout' }, ...accounts].map((a) => (
             <button
               key={a.id}
@@ -245,7 +169,9 @@ export function HomeScreen() {
           <div className="animate-rise overflow-hidden rounded-3xl bg-primary p-6 text-primary-foreground shadow-xl shadow-primary/25">
             <div className="flex items-center justify-between">
               <p className="text-sm font-medium text-primary-foreground/80">
-                {accountId === 'all' ? 'Balans tout kont yo' : `Balans ${accounts.find((a) => a.id === accountId)?.name ?? ''}`}
+                {accountId === 'all'
+                  ? 'Balans tout kont yo'
+                  : `Balans ${accounts.find((a) => a.id === accountId)?.name ?? ''}`}
               </p>
               <button
                 type="button"
@@ -293,8 +219,7 @@ export function HomeScreen() {
                           i % 5 === 4 && 'bg-[var(--chart-5)]',
                         )}
                       />
-                      {a.name} ·{' '}
-                      {Math.round(totalBalance ? (a.balance / totalBalance) * 100 : 0)}%
+                      {a.name} · {Math.round(totalBalance ? (a.balance / totalBalance) * 100 : 0)}%
                     </span>
                   ))}
                 </div>
@@ -451,6 +376,7 @@ export function HomeScreen() {
 
       {pasteOpen ? <PasteLinkSheet onClose={() => setPasteOpen(false)} /> : null}
       {voiceOpen ? <VoiceActionModal onClose={() => setVoiceOpen(false)} /> : null}
+      {searchOpen ? <GlobalSearchPanel onClose={() => setSearchOpen(false)} /> : null}
     </div>
   )
 }

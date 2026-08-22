@@ -1,7 +1,13 @@
 'use client'
 
 import { useState } from 'react'
-import { BadgeCheck, Search, AlertTriangle, ScanLine, Share2 } from 'lucide-react'
+import {
+  BadgeCheck,
+  Search,
+  AlertTriangle,
+  ScanLine,
+  Share2,
+} from 'lucide-react'
 import { StatusBar } from '../status-bar'
 import { ScreenHeader } from '../screen-header'
 import { PrimaryButton } from '../primary-button'
@@ -13,7 +19,7 @@ import { cn } from '@/lib/utils'
 
 /**
  * Vérifier l'authenticité d'un reçu par sa référence externe
- * (v0 Verification.tsx �?" GET /transactions/resolve/{key} côté mock).
+ * (v0 Verification.tsx — GET /transactions/resolve/{key} côté mock).
  */
 export function VerificationScreen() {
   const { back } = useNav()
@@ -35,7 +41,7 @@ export function VerificationScreen() {
       const found = transactions.find(
         (t) =>
           t.reference.toLowerCase() === q ||
-          t.reference.toLowerCase().includes(q) && q.length >= 6,
+          (t.reference.toLowerCase().includes(q) && q.length >= 6),
       )
       if (found) {
         setResultId(found.id)
@@ -73,7 +79,7 @@ export function VerificationScreen() {
               // Simulation scan caméra (v0 simulateScan).
               const sample = transactions[0].reference
               setRef(sample)
-              showToast('Kòd scanne �?" n ap verifye�?�', 'info')
+              showToast('Kòd scanne — n ap verifye…', 'info')
             }}
             aria-label="Scanne kòd la"
             className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary transition active:scale-90"
@@ -83,7 +89,7 @@ export function VerificationScreen() {
         </div>
 
         <PrimaryButton className="mt-4" disabled={!ref.trim() || checking} onClick={verify}>
-          {checking ? 'N ap verifye�?�' : 'Verifye resi a'}
+          {checking ? 'N ap verifye…' : 'Verifye resi a'}
         </PrimaryButton>
 
         {/* Erreur */}
@@ -109,7 +115,16 @@ export function VerificationScreen() {
               <Row label="Tip" value={tx.title} />
               <Row label="Dat" value={formatTxDate(tx.dateISO)} />
               <Row label="Metòd" value={tx.method} />
-              <Row label="Estati" value={tx.status === 'completed' ? 'Konplete' : tx.status === 'pending' ? 'An atant' : 'Echwe'} />
+              <Row
+                label="Estati"
+                value={
+                  tx.status === 'completed'
+                    ? 'Konplete'
+                    : tx.status === 'pending'
+                      ? 'An atant'
+                      : 'Echwe'
+                }
+              />
               <Row label="Referans" value={tx.reference} mono />
             </div>
             <button
@@ -125,7 +140,7 @@ export function VerificationScreen() {
         {!tx && !notFound && !checking ? (
           <p className="mt-6 rounded-2xl bg-secondary p-4 text-xs leading-relaxed text-muted-foreground">
             Chak tranzaksyon piYès gen yon referans inik. Antre l oswa scanne QR resi a pou wè si
-            li otentik �?" itil lè ou achte ak yon machann.
+            li otentik — itil lè ou achte ak yon machann.
           </p>
         ) : null}
       </div>
@@ -133,7 +148,17 @@ export function VerificationScreen() {
   )
 }
 
-function Row({ label, value, bold, mono }: { label: string; value: string; bold?: boolean; mono?: boolean }) {
+function Row({
+  label,
+  value,
+  bold,
+  mono,
+}: {
+  label: string
+  value: string
+  bold?: boolean
+  mono?: boolean
+}) {
   return (
     <div className="flex items-center justify-between gap-4 py-3">
       <span className="text-sm font-medium capitalize text-muted-foreground">{label}</span>
@@ -149,4 +174,3 @@ function Row({ label, value, bold, mono }: { label: string; value: string; bold?
     </div>
   )
 }
-

@@ -22,7 +22,7 @@ const OTP_LEN = 6
 
 type Step = 'identifier' | 'otp' | 'reset' | 'done'
 
-/** Flow v0 : identifiant �?' OTP 6 chif �?' nouvo modpas + konfime �?' siksè (auto-login). */
+/** Flow v0 : identifiant -> OTP 6 chif -> nouvo modpas + konfime -> siksè (auto-login). */
 export function ForgotPasswordScreen() {
   const { replace } = useNav()
   const { showToast } = useToast()
@@ -55,7 +55,7 @@ export function ForgotPasswordScreen() {
 
   const verifyOtp = () => {
     if (otp.length !== OTP_LEN) return
-    // POST /auth/otp/verify (mock) �?" tout kod 6 chif pase.
+    // POST /auth/otp/verify (mock) — tout kod 6 chif pase.
     setStep('reset')
   }
 
@@ -68,7 +68,7 @@ export function ForgotPasswordScreen() {
       setError('Modpas yo pa menm.')
       return
     }
-    // POST /auth/reset-password (mock) �?' auto-login.
+    // POST /auth/reset-password (mock) -> auto-login.
     setError(null)
     setStep('done')
     showToast('Modpas ou chanje!', 'success')
@@ -107,7 +107,7 @@ export function ForgotPasswordScreen() {
           <>
             <h1 className="mt-6 text-2xl font-extrabold">Bliye modpas?</h1>
             <p className="mt-1 text-muted-foreground">
-              Antre imèl ou �?" n ap voye yon kod pou reyajiste l.
+              Antre imèl ou — n ap voye yon kod pou reyajiste l.
             </p>
             <div
               className={cn(
@@ -143,7 +143,8 @@ export function ForgotPasswordScreen() {
           <>
             <h1 className="mt-6 text-2xl font-extrabold">Antre kòd la</h1>
             <p className="mt-1 text-muted-foreground">
-              Nou voye yon kod 6 chif sou <span className="font-semibold text-foreground">{email}</span>.
+              Nou voye yon kod 6 chif sou{' '}
+              <span className="font-semibold text-foreground">{email}</span>.
             </p>
 
             <input
@@ -206,7 +207,12 @@ export function ForgotPasswordScreen() {
                   }}
                   className="h-14 w-full bg-transparent font-medium outline-none"
                 />
-                <button type="button" tabIndex={-1} onClick={() => setShow((s) => !s)} className="shrink-0 text-muted-foreground">
+                <button
+                  type="button"
+                  tabIndex={-1}
+                  onClick={() => setShow((s) => !s)}
+                  className="shrink-0 text-muted-foreground"
+                >
                   {show ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
                 </button>
               </span>
@@ -222,7 +228,7 @@ export function ForgotPasswordScreen() {
                       pwd === confirm ? 'text-success' : 'text-destructive',
                     )}
                   >
-                    {pwd === confirm ? '�o" yo menm' : '�o- yo pa menm'}
+                    {pwd === confirm ? '✓ yo menm' : '✗ yo pa menm'}
                   </span>
                 ) : null}
               </span>
@@ -270,4 +276,3 @@ export function ForgotPasswordScreen() {
     </div>
   )
 }
-

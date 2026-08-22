@@ -47,29 +47,31 @@ export function LoginScreen() {
 
   const submit = () => {
     if (!navigator.onLine) {
-      showToast('Pa gen entènèt �?" tcheke koneksyon ou.', 'error')
+      showToast('Pa gen entènèt — tcheke koneksyon ou.', 'error')
       return
     }
     if (password.length < 6) {
       setError('Modpas la dwe gen omwen 6 karaktè.')
       return
     }
-    // POST /auth/login (mock) �?" MFA si nouvo aparèy.
+    // POST /auth/login (mock) — MFA si nouvo aparèy.
     setError(null)
     push('otp')
   }
 
-  const social = (name: string) => showToast(`${name} �?" bientò disponib.`, 'info')
+  const social = (name: string) => showToast(`${name} — bientôt disponible.`, 'info')
 
   return (
     <div className="flex h-full flex-col">
       <StatusBar />
       <ScreenHeader
-        onBack={step === 'password' ? () => { setStep('identifier'); setError(null) } : undefined}
-        right={
-          step === 'password' ? (
-            <span className="w-10" />
-          ) : undefined
+        onBack={
+          step === 'password'
+            ? () => {
+                setStep('identifier')
+                setError(null)
+              }
+            : undefined
         }
       />
 
@@ -101,7 +103,7 @@ export function LoginScreen() {
                     setError(null)
                   }}
                   inputMode={identifier.includes('@') ? 'email' : 'tel'}
-                  placeholder="you@egzanp.com · +509 3441 2288"
+                  placeholder="ou@egzanp.com · +509 3441 2288"
                   className="h-14 w-full bg-transparent text-base font-medium outline-none placeholder:text-muted-foreground/60"
                 />
               </div>
@@ -164,10 +166,7 @@ export function LoginScreen() {
                 Ou bliye modpas?
               </button>
 
-              <PrimaryButton
-                disabled={password.length === 0}
-                onClick={submit}
-              >
+              <PrimaryButton disabled={password.length === 0} onClick={submit}>
                 <Lock className="size-4.5" />
                 Konekte
               </PrimaryButton>

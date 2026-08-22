@@ -1,6 +1,6 @@
-'use client'
+"use client";
 
-import { useState } from 'react'
+import { useState } from "react";
 import {
   ArrowUpRight,
   ArrowDownLeft,
@@ -12,20 +12,20 @@ import {
   Pencil,
   Trash2,
   CalendarClock,
-} from 'lucide-react'
-import { StatusBar } from '../status-bar'
-import { ScreenHeader } from '../screen-header'
-import { Avatar } from '../avatar'
-import { PrimaryButton } from '../primary-button'
-import { useNav } from '../navigation'
-import { useToast } from '../toast'
-import { transactions } from '@/lib/data/transactions'
+} from "lucide-react";
+import { StatusBar } from "../status-bar";
+import { ScreenHeader } from "../screen-header";
+import { Avatar } from "../avatar";
+import { PrimaryButton } from "../primary-button";
+import { useNav } from "../navigation";
+import { useToast } from "../toast";
+import { transactions } from "@/lib/data/transactions";
 import {
   contacts as contactStore,
   toggleFavorite,
   updateContact,
   removeContact,
-} from '@/lib/data/contacts'
+} from "@/lib/data/contacts";
 import {
   getFriendship,
   requestFriendship,
@@ -34,64 +34,71 @@ import {
   removeFriendship,
   incomingFriendshipRequests,
   type FriendState,
-} from '@/lib/data/friendship'
-import { formatShortHTG, isCredit } from '@/lib/format'
-import { cn } from '@/lib/utils'
-import type { Contact } from '@/lib/types'
+} from "@/lib/data/friendship";
+import { formatShortHTG, isCredit } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import type { Contact } from "@/lib/types";
 
 export function ContactDetailScreen() {
-  const { payload, push, back } = useNav()
-  const { showToast } = useToast()
-  const stored = contactStore.find((c) => c.id === payload.contact?.id)
-  const contact: Contact | undefined = stored ?? payload.contact
+  const { payload, push, back } = useNav();
+  const { showToast } = useToast();
+  const stored = contactStore.find((c) => c.id === payload.contact?.id);
+  const contact: Contact | undefined = stored ?? payload.contact;
 
-  const [favorite, setFavorite] = useState(contact?.favorite ?? false)
+  const [favorite, setFavorite] = useState(contact?.favorite ?? false);
   const [friendState, setFriendState] = useState<FriendState>(
-    contact ? getFriendship(contact.id) : 'none',
-  )
-  const [editing, setEditing] = useState(false)
-  const [editName, setEditName] = useState(contact?.name ?? '')
-  const [editPhone, setEditPhone] = useState(contact?.phone ?? '')
-  const [showDelete, setShowDelete] = useState(false)
+    contact ? getFriendship(contact.id) : "none",
+  );
+  const [editing, setEditing] = useState(false);
+  const [editName, setEditName] = useState(contact?.name ?? "");
+  const [editPhone, setEditPhone] = useState(contact?.phone ?? "");
+  const [showDelete, setShowDelete] = useState(false);
 
   if (!contact) {
     return (
       <div className="flex h-full flex-col">
         <StatusBar />
         <ScreenHeader title="Kontak" />
-        <p className="mt-16 text-center text-muted-foreground">Kontak pa jwenn.</p>
+        <p className="mt-16 text-center text-muted-foreground">
+          Kontak pa jwenn.
+        </p>
       </div>
-    )
+    );
   }
 
   // Contact créé manuellement (non-utilisateur) → éditable.
-  const isManual = contact.id.startsWith('man_')
+  const isManual = contact.id.startsWith("man_");
   // Demande entrante en attente pour ce contact.
-  const incomingReq = incomingFriendshipRequests.find((r) => r.from.id === contact.id)
+  const incomingReq = incomingFriendshipRequests.find(
+    (r) => r.from.id === contact.id,
+  );
 
   const withContact = transactions.filter(
     (tx) => tx.counterpartyTag === contact.tag || tx.title === contact.name,
-  )
+  );
 
   const doFavorite = () => {
-    const fav = toggleFavorite(contact.id)
-    setFavorite(fav)
-    showToast(fav ? 'Ajoute nan favori!' : 'Retire nan favori.', 'info')
-  }
+    const fav = toggleFavorite(contact.id);
+    setFavorite(fav);
+    showToast(fav ? "Ajoute nan favori!" : "Retire nan favori.", "info");
+  };
 
   const saveEdit = () => {
-    updateContact(contact.id, { name: editName.trim() || contact.name, phone: editPhone })
-    contact.name = editName.trim() || contact.name
-    contact.phone = editPhone
-    setEditing(false)
-    showToast('Kontak la mete ajou!', 'success')
-  }
+    updateContact(contact.id, {
+      name: editName.trim() || contact.name,
+      phone: editPhone,
+    });
+    contact.name = editName.trim() || contact.name;
+    contact.phone = editPhone;
+    setEditing(false);
+    showToast("Kontak la mete ajou!", "success");
+  };
 
   return (
     <div className="flex h-full flex-col">
       <StatusBar />
       <ScreenHeader
-        title={editing ? 'Modifye kontak' : 'Kontak'}
+        title={editing ? "Modifye kontak" : "Kontak"}
         right={
           isManual && !editing ? (
             <button
@@ -109,7 +116,12 @@ export function ContactDetailScreen() {
       <div className="no-scrollbar flex-1 overflow-y-auto px-6 pb-8">
         {/* Identity */}
         <div className="flex flex-col items-center pt-4 text-center">
-          <Avatar initials={contact.initials} color={contact.avatarColor} src={contact.avatarUrl} size="xl" />
+          <Avatar
+            initials={contact.initials}
+            color={contact.avatarColor}
+            src={contact.avatarUrl}
+            size="xl"
+          />
           {editing ? (
             <input
               value={editName}
@@ -129,7 +141,9 @@ export function ContactDetailScreen() {
               className="mt-2 h-11 w-52 rounded-xl border border-input bg-card px-3 text-center text-sm font-medium outline-none focus:border-primary focus:ring-4 focus:ring-primary/12"
             />
           ) : contact.phone ? (
-            <p className="mt-1 text-sm text-muted-foreground">{contact.phone}</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {contact.phone}
+            </p>
           ) : null}
           {isManual && !editing ? (
             <span className="mt-2 rounded-full bg-secondary px-2.5 py-1 text-[11px] font-bold text-muted-foreground">
@@ -142,26 +156,44 @@ export function ContactDetailScreen() {
         {!editing ? (
           <>
             <div className="mt-6 grid grid-cols-4 gap-2">
-              <Action icon={ArrowUpRight} label="Voye" onClick={() => push('send-amount', { contact })} />
+              <Action
+                icon={ArrowUpRight}
+                label="Voye"
+                onClick={() => push("send-amount", { contact })}
+              />
               <Action
                 icon={ArrowDownLeft}
                 label="Mande"
                 onClick={() => {
-                  if (friendState !== 'friends') {
-                    showToast('Ou dwe vin zanmi anvan pou mande lajan.', 'error')
-                    return
+                  if (friendState !== "friends") {
+                    showToast(
+                      "Ou dwe vin zanmi anvan pou mande lajan.",
+                      "error",
+                    );
+                    return;
                   }
-                  push('request-payment', {})
+                  push("request-payment", {});
                 }}
               />
-              <Action icon={CalendarClock} label="Rapèl" onClick={() => {
-                if (friendState !== 'friends') {
-                  showToast('Ou dwe vin zanmi anvan pou planifye.', 'error')
-                  return
-                }
-                push('scheduler-create', { title: `Rapel ${contact.name.split(' ')[0]}` })
-              }} />
-              <Action icon={Star} label="Favori" onClick={doFavorite} active={favorite} />
+              <Action
+                icon={CalendarClock}
+                label="Rapèl"
+                onClick={() => {
+                  if (friendState !== "friends") {
+                    showToast("Ou dwe vin zanmi anvan pou planifye.", "error");
+                    return;
+                  }
+                  push("scheduler-create", {
+                    title: `Rapel ${contact.name.split(" ")[0]}`,
+                  });
+                }}
+              />
+              <Action
+                icon={Star}
+                label="Favori"
+                onClick={doFavorite}
+                active={favorite}
+              />
             </div>
 
             {/* Friendship section */}
@@ -169,7 +201,7 @@ export function ContactDetailScreen() {
               Zanmitay
             </h2>
             <div className="rounded-2xl bg-card p-4 ring-1 ring-border">
-              {friendState === 'friends' ? (
+              {friendState === "friends" ? (
                 <div className="flex items-center justify-between">
                   <p className="flex items-center gap-2 text-sm font-bold text-success">
                     <Check className="size-4" strokeWidth={3} /> Ou zanmi
@@ -177,43 +209,46 @@ export function ContactDetailScreen() {
                   <button
                     type="button"
                     onClick={() => {
-                      removeFriendship(contact.id)
-                      setFriendState('none')
-                      showToast('Ou retire zanmitay la.', 'info')
+                      removeFriendship(contact.id);
+                      setFriendState("none");
+                      showToast("Ou retire zanmitay la.", "info");
                     }}
                     className="text-xs font-semibold text-destructive hover:underline"
                   >
                     Retire
                   </button>
                 </div>
-              ) : friendState === 'outgoing' ? (
+              ) : friendState === "outgoing" ? (
                 <div className="flex items-center justify-between">
-                  <p className="text-sm font-semibold text-accent">Demann voye — n ap tann…</p>
+                  <p className="text-sm font-semibold text-accent">
+                    Demann voye — n ap tann…
+                  </p>
                   <button
                     type="button"
                     onClick={() => {
-                      cancelFriendship(contact.id)
-                      setFriendState('none')
-                      showToast('Demann lan anile.', 'info')
+                      cancelFriendship(contact.id);
+                      setFriendState("none");
+                      showToast("Demann lan anile.", "info");
                     }}
                     className="text-xs font-semibold text-destructive hover:underline"
                   >
                     Anile
                   </button>
                 </div>
-              ) : friendState === 'incoming' || incomingReq ? (
+              ) : friendState === "incoming" || incomingReq ? (
                 <div>
                   <p className="text-sm font-semibold text-accent">
-                    {incomingReq?.from.name ?? contact.name} vle vin zanmi avèk ou.
+                    {incomingReq?.from.name ?? contact.name} vle vin zanmi avèk
+                    ou.
                   </p>
                   <div className="mt-3 flex gap-2">
                     <PrimaryButton
-                      className="h-11 flex-[2] text-sm"
+                      className="h-11 flex-2 text-sm"
                       onClick={() => {
-                        if (incomingReq) acceptFriendship(incomingReq.id)
-                        else acceptFriendship(`fr_${contact.id}`)
-                        setFriendState('friends')
-                        showToast('Zanmitay aksepte!', 'success')
+                        if (incomingReq) acceptFriendship(incomingReq.id);
+                        else acceptFriendship(`fr_${contact.id}`);
+                        setFriendState("friends");
+                        showToast("Zanmitay aksepte!", "success");
                       }}
                     >
                       <Check className="size-4" strokeWidth={3} /> Aksepte
@@ -222,9 +257,9 @@ export function ContactDetailScreen() {
                       variant="secondary"
                       className="h-11 flex-1 text-sm"
                       onClick={() => {
-                        cancelFriendship(contact.id)
-                        setFriendState('none')
-                        showToast('Demann lan refize.', 'info')
+                        cancelFriendship(contact.id);
+                        setFriendState("none");
+                        showToast("Demann lan refize.", "info");
                       }}
                     >
                       Refize
@@ -235,9 +270,12 @@ export function ContactDetailScreen() {
                 <button
                   type="button"
                   onClick={() => {
-                    requestFriendship(contact.id)
-                    setFriendState('outgoing')
-                    showToast(`Demann zanmitay voye ba ${contact.name}.`, 'success')
+                    requestFriendship(contact.id);
+                    setFriendState("outgoing");
+                    showToast(
+                      `Demann zanmitay voye ba ${contact.name}.`,
+                      "success",
+                    );
                   }}
                   className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary/10 py-3 text-sm font-bold text-primary transition active:scale-[0.98]"
                 >
@@ -255,7 +293,10 @@ export function ContactDetailScreen() {
             <PrimaryButton disabled={!editName.trim()} onClick={saveEdit}>
               Enrejistre chanjman yo
             </PrimaryButton>
-            <PrimaryButton variant="secondary" onClick={() => setEditing(false)}>
+            <PrimaryButton
+              variant="secondary"
+              onClick={() => setEditing(false)}
+            >
               Anile
             </PrimaryButton>
           </div>
@@ -263,14 +304,16 @@ export function ContactDetailScreen() {
           <>
             {/* Interactions link */}
             <button
-              onClick={() => push('transfer-interactions', { contact })}
+              onClick={() => push("transfer-interactions", { contact })}
               className="mt-5 flex w-full items-center gap-3 rounded-2xl bg-card p-4 text-left ring-1 ring-border transition active:scale-[0.98]"
             >
               <span className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
                 <MessageSquare className="size-5" strokeWidth={2.2} />
               </span>
               <span className="flex-1">
-                <span className="block font-bold leading-tight">Entèraksyon yo</span>
+                <span className="block font-bold leading-tight">
+                  Entèraksyon yo
+                </span>
                 <span className="block text-sm text-muted-foreground">
                   {withContact.length} tranzaksyon ansanm
                 </span>
@@ -286,27 +329,42 @@ export function ContactDetailScreen() {
                 </h2>
                 <div className="flex flex-col gap-2.5">
                   {withContact.slice(0, 3).map((tx) => {
-                    const credit = isCredit(tx.type)
+                    const credit = isCredit(tx.type);
                     return (
                       <button
                         key={tx.id}
-                        onClick={() => push('transaction', { transactionId: tx.id })}
+                        onClick={() =>
+                          push("transaction", { transactionId: tx.id })
+                        }
                         className="flex items-center gap-3 rounded-2xl bg-card p-3.5 text-left ring-1 ring-border transition active:scale-[0.98]"
                       >
                         <span
                           className={cn(
-                            'flex size-9 items-center justify-center rounded-full',
-                            credit ? 'bg-success/12 text-success' : 'bg-secondary text-foreground',
+                            "flex size-9 items-center justify-center rounded-full",
+                            credit
+                              ? "bg-success/12 text-success"
+                              : "bg-secondary text-foreground",
                           )}
                         >
-                          {credit ? <ArrowDownLeft className="size-4" /> : <ArrowUpRight className="size-4" />}
+                          {credit ? (
+                            <ArrowDownLeft className="size-4" />
+                          ) : (
+                            <ArrowUpRight className="size-4" />
+                          )}
                         </span>
-                        <span className="flex-1 text-sm font-semibold">{tx.title}</span>
-                        <span className={cn('text-sm font-bold tabular-nums', credit && 'text-success')}>
+                        <span className="flex-1 text-sm font-semibold">
+                          {tx.title}
+                        </span>
+                        <span
+                          className={cn(
+                            "text-sm font-bold tabular-nums",
+                            credit && "text-success",
+                          )}
+                        >
                           {formatShortHTG(tx.amountHTG)}
                         </span>
                       </button>
-                    )
+                    );
                   })}
                 </div>
               </>
@@ -326,7 +384,10 @@ export function ContactDetailScreen() {
           </>
         )}
 
-        <button onClick={back} className="mt-8 w-full py-2 text-center text-sm font-semibold text-primary hover:underline">
+        <button
+          onClick={back}
+          className="mt-8 w-full py-2 text-center text-sm font-semibold text-primary hover:underline"
+        >
           Retounen
         </button>
       </div>
@@ -353,13 +414,16 @@ export function ContactDetailScreen() {
                 <PrimaryButton
                   className="bg-destructive shadow-destructive/25"
                   onClick={() => {
-                    removeContact(contact.id)
-                    back()
+                    removeContact(contact.id);
+                    back();
                   }}
                 >
                   Wi, efase
                 </PrimaryButton>
-                <PrimaryButton variant="secondary" onClick={() => setShowDelete(false)}>
+                <PrimaryButton
+                  variant="secondary"
+                  onClick={() => setShowDelete(false)}
+                >
                   Anile
                 </PrimaryButton>
               </div>
@@ -368,7 +432,7 @@ export function ContactDetailScreen() {
         </div>
       ) : null}
     </div>
-  )
+  );
 }
 
 function Action({
@@ -377,10 +441,10 @@ function Action({
   onClick,
   active,
 }: {
-  icon: typeof ArrowUpRight
-  label: string
-  onClick: () => void
-  active?: boolean
+  icon: typeof ArrowUpRight;
+  label: string;
+  onClick: () => void;
+  active?: boolean;
 }) {
   return (
     <button
@@ -390,13 +454,15 @@ function Action({
     >
       <span
         className={cn(
-          'flex size-12 items-center justify-center rounded-2xl transition-colors',
-          active ? 'bg-accent/15 text-accent' : 'bg-secondary text-primary hover:bg-primary/10',
+          "flex size-12 items-center justify-center rounded-2xl transition-colors",
+          active
+            ? "bg-accent/15 text-accent"
+            : "bg-secondary text-primary hover:bg-primary/10",
         )}
       >
         <Icon className="size-5" strokeWidth={2.2} />
       </span>
       <span className="text-xs font-semibold">{label}</span>
     </button>
-  )
+  );
 }

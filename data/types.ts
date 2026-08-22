@@ -1,4 +1,4 @@
-// Shared types mirroring the piYÃ¨s OpenAPI (v1.0.0) schemas.
+// Shared types mirroring the piYès OpenAPI (v1.0.0) schemas.
 // Every mock payload below matches the shape the API returns / expects.
 // Base path: `/api/v1`
 
@@ -40,10 +40,10 @@ export type AuthUser = {
   phone: string
   accountNumber: string
   avatarUrl: string
-  balance: number // Solde en gourdes HTG (dÃ©cimales)
+  balance: number // Solde en gourdes HTG (décimales)
   isDeviceVerified: boolean
   hasPin: boolean
-  // Champs UI (hors API) utilisÃ©s par les Ã©crans pour l'affichage.
+  // Champs UI (hors API) utilisés par les écrans pour l'affichage.
   initials?: string
   avatarColor?: string
   verified?: boolean
@@ -51,7 +51,7 @@ export type AuthUser = {
 
 export type AuthResponse = {
   user: AuthUser
-  token: string // JWT d'accÃ¨s (24 h)
+  token: string // JWT d'accès (24 h)
 }
 
 export type MfaRequired = {
@@ -100,7 +100,7 @@ export type SecondaryKey = {
   type: 'email' | 'phone' | 'tag' | 'random'
   value: string
   verified: boolean
-  isPrimary?: boolean // clÃ© principale non supprimable
+  isPrimary?: boolean // clé principale non supprimable
   createdAt: string
 }
 
@@ -148,7 +148,7 @@ export type TransactionStatus = 'PENDING' | 'COMPLETED' | 'FAILED'
 export type Transaction = {
   id: string
   type: TransactionType
-  amount: number // Centimes HTG (signÃ© selon role)
+  amount: number // Centimes HTG (signé selon role)
   description?: string
   date: string // date-time ISO
   role: TransactionRole
@@ -162,7 +162,7 @@ export type Transaction = {
   payment_order_id?: string
   status: TransactionStatus
   reference?: string
-  // Champs UI (hors API) utilisÃ©s par les Ã©crans pour l'affichage.
+  // Champs UI (hors API) utilisés par les écrans pour l'affichage.
   title?: string
   subtitle?: string
   method?: 'piyes' | 'moncash' | 'bank' | 'qr'
@@ -228,7 +228,7 @@ export type GenerateQrRequest = {
 }
 
 export type GenerateQrResponse = {
-  qrData: string // QR encodÃ© JSON (id, name, tag, amount?, expiry?)
+  qrData: string // QR encodé JSON (id, name, tag, amount?, expiry?)
 }
 
 export type ScanRequest = {
@@ -269,7 +269,7 @@ export type Contact = {
   email?: string
   avatarUrl?: string
   favorite?: boolean
-  // Champs UI (hors API) utilisÃ©s par les Ã©crans pour l'affichage.
+  // Champs UI (hors API) utilisés par les écrans pour l'affichage.
   initials?: string
   avatarColor?: string
   lastSentHTG?: number
@@ -395,7 +395,7 @@ export type ApiKey = {
 }
 
 export type ApiKeyCreated = ApiKey & {
-  apiKey: string // La clÃ© brute n'est affichÃ©e qu'une fois
+  apiKey: string // La clé brute n'est affichée qu'une fois
 }
 
 export type ObpBank = {
@@ -446,12 +446,21 @@ export type InternationalProvider = {
   name: string
   description: string
   badge?: string
-  route?: string | null // null â†’ Â« BientÃ´t disponible Â»
+  route?: string | null // null → « Bientôt disponible »
+}
+
+// ------------------------------------------------------------------- AI
+
+export type ParsedTransaction = {
+  type: 'transfer' | 'receive' | 'error'
+  amount?: number
+  contact?: string
+  rephrased: string
 }
 
 // ----------------------------------------------------------------- UI / APP
-// Types purement Â« Ã©cran Â» : config appli + notifications du fil d'actualitÃ©.
-// Ils complÃ¨tent les types API pour que tous les Ã©crans lisent depuis /data.
+// Types purement « écran » : config appli + notifications du fil d'actualité.
+// Ils complètent les types API pour que tous les écrans lisent depuis /data.
 
 export type AppNotification = {
   id: string
@@ -478,15 +487,6 @@ export type OnboardingSlide = {
   description: string
 }
 
-// ----------------------------------------------------------------- AI (v0 aiService)
-
-export type ParsedTransaction = {
-  type: 'transfer' | 'receive' | 'error'
-  amount?: number
-  contact?: string
-  rephrased: string
-}
-
 export type SupportChannel = {
   key: 'chat' | 'call' | 'email'
   label: string
@@ -510,7 +510,13 @@ export type AppConfig = {
   fallbackContactName: string
   fallbackContactInitials: string
   connectedDevices: number
-  connectedDevicesList: { id: string; name: string; location: string; lastActive: string; current: boolean }[]
+  connectedDevicesList: {
+    id: string
+    name: string
+    location: string
+    lastActive: string
+    current: boolean
+  }[]
   welcomePreview: {
     balance: number // HTG gourdes
     receive: number
@@ -526,9 +532,9 @@ export type AppConfig = {
   supportChannels: SupportChannel[]
   supportAvailability: string
   apiHealth: ApiHealth
-  debugIdMap: Record<string, string> // dÃ©cryptage d'ID (Ã©cran Advanced)
+  debugIdMap: Record<string, string> // décryptage d'ID (écran Advanced)
   feeRules: {
-    transferPercent: number // transfert P2P (0 = zÃ©ro frais)
+    transferPercent: number // transfert P2P (0 = zéro frais)
     transferFixed: number // HTG
     interbankOutPercent: number // virement sortant interbancaire
     internationalPercent: number // virement international

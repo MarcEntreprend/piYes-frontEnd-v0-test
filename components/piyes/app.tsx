@@ -50,8 +50,8 @@ import { ScheduledPaymentsScreen } from './screens/scheduled-payments'
 import { SchedulerCreateScreen } from './screens/scheduler-create'
 import { SchedulerDetailScreen } from './screens/scheduler-detail'
 import { PromotionsScreen } from './screens/promotions'
-import { VerificationScreen } from './screens/verification'
 import { PlansScreen } from './screens/plans'
+import { VerificationScreen } from './screens/verification'
 import { KeysManagementScreen } from './screens/keys-management'
 import { KeysSettingsScreen } from './screens/keys-settings'
 import { FinancialToolsScreen } from './screens/financial-tools'
@@ -109,8 +109,8 @@ const SCREENS: Record<ScreenName, React.ComponentType> = {
   'scheduler-create': SchedulerCreateScreen,
   'scheduler-detail': SchedulerDetailScreen,
   promotions: PromotionsScreen,
-  verification: VerificationScreen,
   plans: PlansScreen,
+  verification: VerificationScreen,
   'keys-management': KeysManagementScreen,
   'keys-settings': KeysSettingsScreen,
   'financial-tools': FinancialToolsScreen,
@@ -198,8 +198,19 @@ function PiyesShell() {
   // ------------------------------------------------------------- Splash
   const [showSplash, setShowSplash] = useState(true)
 
-  // Deep-link externe �?" piyes.ht/pay?to=&amount= · /schedule?token=
+  // Thème + taille de police persistés (avant premier rendu utile).
+  useEffect(() => {
+    initAppearance()
+  }, [])
+
+  // Deep-link externe — piyes.ht/pay?to=&amount= · /schedule?token=
   // (v0 PayRedirect) : lu au démarrage, routé après le splash.
+  const pendingDeepLink = useRef<
+    | { kind: 'pay'; to: string; amount?: string }
+    | { kind: 'schedule'; token: string }
+    | null
+  >(null)
+
   useEffect(() => {
     if (typeof window === 'undefined') return
     const q = new URLSearchParams(window.location.search)
@@ -217,8 +228,6 @@ function PiyesShell() {
       }
     }
   }, [])
-
-  const pendingDeepLink = useRef<{ kind: 'pay'; to: string; amount?: string } | { kind: 'schedule'; token: string } | null>(null)
 
   const finishSplash = useCallback(() => {
     setShowSplash(false)
@@ -244,11 +253,6 @@ function PiyesShell() {
     }
   }, [push])
 
-  // Thème + taille de police persistés (avant premier rendu utile).
-  useEffect(() => {
-    initAppearance()
-  }, [])
-
   // ------------------------------------------------------ Network bars
   const [online, setOnline] = useState(true)
   const [backOnlineBar, setBackOnlineBar] = useState(false)
@@ -267,7 +271,7 @@ function PiyesShell() {
     const handleOffline = () => {
       wasOfflineRef.current = true
       setOnline(false)
-      showToast('Pa gen entènèt �?" tcheke koneksyon ou', 'error')
+      showToast('Pa gen entènèt — tcheke koneksyon ou', 'error')
     }
     window.addEventListener('online', handleOnline)
     window.addEventListener('offline', handleOffline)
@@ -344,8 +348,11 @@ function PiyesShell() {
 
           {/* --- Inactivity lock --- */}
           {locked ? (
-            <PinOverlay mode="unlock" onSuccess={unlock} onForgot={() =>
-              showToast('Yon kod reyajisteman te voye nan imèl ou (demo).', 'info')} />
+            <PinOverlay
+              mode="unlock"
+              onSuccess={unlock}
+              onForgot={() => showToast('Yon kod reyajisteman te voye nan imèl ou (demo).', 'info')}
+            />
           ) : null}
         </div>
       </PhoneFrame>
