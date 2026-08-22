@@ -66,14 +66,15 @@ export function Avatar({
           onClick={() => setOpen(false)}
         >
           <div className="absolute inset-0 bg-foreground/60 backdrop-blur-sm animate-[piyes-rise_0.2s]" />
-          <button
-            type="button"
+          <div
+            role="button"
+            tabIndex={0}
             aria-label="Fèmen"
             onClick={() => setOpen(false)}
             className="absolute right-4 top-14 z-10 flex size-10 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur transition active:scale-90"
           >
             <X className="size-6" strokeWidth={2.2} />
-          </button>
+          </div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={src}
