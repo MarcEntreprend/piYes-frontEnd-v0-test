@@ -7,6 +7,7 @@ export const contacts: Contact[] = mockContacts.map((c) => ({
   name: c.name,
   tag: c.tag,
   phone: c.phone ?? '',
+  avatarUrl: c.avatarUrl,
   initials: c.initials ?? c.name.slice(0, 2).toUpperCase(),
   avatarColor: c.avatarColor ?? 'primary',
   favorite: c.favorite ?? false,

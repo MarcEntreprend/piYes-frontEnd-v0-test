@@ -26,6 +26,7 @@ export function ReceiveScreen() {
           <Avatar
             initials={currentUser.initials}
             color={currentUser.avatarColor}
+            src={currentUser.avatarUrl}
             size="lg"
           />
           <p className="mt-3 text-lg font-extrabold">{currentUser.fullName}</p>

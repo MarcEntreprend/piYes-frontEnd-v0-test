@@ -1,72 +1,93 @@
 'use client'
 
-import { useMemo } from 'react'
-import { Smartphone, Zap, Droplets, Wifi, ShieldCheck, Store, ChevronRight } from 'lucide-react'
+import {
+  ArrowUpRight,
+  ArrowDownLeft,
+  Plus,
+  ArrowUpFromLine,
+  Smartphone,
+  ArrowLeftRight,
+  Globe,
+  ArrowDownToLine,
+  CalendarClock,
+  TicketPercent,
+  QrCode,
+  Users,
+  BarChart3,
+  Link2,
+} from 'lucide-react'
+import { useState } from 'react'
 import { StatusBar } from '../status-bar'
 import { ScreenHeader } from '../screen-header'
-import { useNav } from '../navigation'
-import { serviceProviders } from '@/lib/data/services'
-import { avatarBg } from '../tokens'
-import { cn } from '@/lib/utils'
+import { useNav, type ScreenName } from '../navigation'
+import { PasteLinkSheet } from '../paste-link-sheet'
 
-const categoryMeta: Record<string, { label: string; Icon: typeof Zap }> = {
-  'mobile-recharge': { label: 'Rechaj telefòn', Icon: Smartphone },
-  electricity: { label: 'Elektrisite', Icon: Zap },
-  water: { label: 'Dlo', Icon: Droplets },
-  internet: { label: 'Entènèt', Icon: Wifi },
-  insurance: { label: 'Asirans', Icon: ShieldCheck },
-  other: { label: 'Lòt sèvis', Icon: Store },
+type Action = {
+  id: string
+  label: string
+  hint: string
+  icon: typeof ArrowUpRight
+  screen: ScreenName
 }
+
+type HubItem = Action | (Action & { onPaste: () => void })
+
+// Hub actions — every piYès flow reachable from one place, like KeysManagement.
+const actions: Action[] = [
+  { id: 'send', label: 'Voye lajan', hint: 'Kontak oswa tag', icon: ArrowUpRight, screen: 'send' },
+  { id: 'receive', label: 'Resevwa', hint: 'QR kòd ou', icon: ArrowDownLeft, screen: 'receive' },
+  { id: 'scan', label: 'Peye QR', hint: 'Eskane yon kòd', icon: QrCode, screen: 'scan' },
+  { id: 'recharge', label: 'Rechaj', hint: 'Minit telefòn', icon: Smartphone, screen: 'mobile-recharge' },
+  { id: 'deposit', label: 'Depoze', hint: 'Mete lajan', icon: Plus, screen: 'deposit' },
+  { id: 'withdraw', label: 'Retire', hint: 'Bank oswa MonCash', icon: ArrowUpFromLine, screen: 'withdraw' },
+  { id: 'bank', label: 'Antre bank', hint: 'Vireman bankè', icon: ArrowLeftRight, screen: 'interbank-transfer' },
+  { id: 'intl', label: 'Entènasyonal', hint: 'Aletranje', icon: Globe, screen: 'international-transfer' },
+  { id: 'request', label: 'Mande lajan', hint: 'Yon kontak peye w', icon: ArrowDownToLine, screen: 'request-payment' },
+  { id: 'plan', label: 'Planifye', hint: 'Peman pwograme', icon: CalendarClock, screen: 'scheduled-payments' },
+  { id: 'promo', label: 'Pwomosyon', hint: 'Ofr ak bonis', icon: TicketPercent, screen: 'promotions' },
+  { id: 'contacts', label: 'Kontak', hint: 'Jere kontak ou', icon: Users, screen: 'contacts' },
+  { id: 'report', label: 'Rapò', hint: 'Statistik mwa a', icon: BarChart3, screen: 'report' },
+]
 
 export function ServicesMarketScreen() {
   const { push } = useNav()
+  const [showPaste, setShowPaste] = useState(false)
 
-  const grouped = useMemo(() => {
-    const map = new Map<string, typeof serviceProviders>()
-    for (const p of serviceProviders) {
-      const key = p.category
-      if (!map.has(key)) map.set(key, [])
-      map.get(key)!.push(p)
-    }
-    return Array.from(map.entries())
-  }, [])
+  const actionsWithPaste: HubItem[] = [
+    ...actions,
+    { id: 'paste', label: 'Lyen peman', hint: 'Kole yon lyen', icon: Link2, screen: 'send' as ScreenName, onPaste: () => setShowPaste(true) },
+  ]
 
   return (
     <div className="flex h-full flex-col">
       <StatusBar />
-      <ScreenHeader title="Sèvis ak peman" subtitle="Peye bòl ou yo nan kèk tchòk" />
+      <ScreenHeader title="Sèvis ak peman" subtitle="Tout sa piYès ka fè pou ou" />
 
-      <div className="no-scrollbar flex-1 overflow-y-auto px-6 pb-8">
-        {grouped.map(([category, providers]) => {
-          const meta = categoryMeta[category] ?? categoryMeta.other
-          const Icon = meta.Icon
-          return (
-            <div key={category} className="mt-5">
-              <h2 className="mb-2 px-1 text-sm font-bold text-muted-foreground">{meta.label}</h2>
-              <div className="flex flex-col gap-2.5">
-                {providers.map((p) => (
-                  <button
-                    key={p.id}
-                    onClick={() => push('mobile-recharge', { providerId: p.id, title: p.name })}
-                    className="flex items-center gap-3 rounded-2xl bg-card p-3.5 text-left ring-1 ring-border transition active:scale-[0.98]"
-                  >
-                    <span
-                      className={cn(
-                        'flex size-10 items-center justify-center rounded-xl',
-                        avatarBg[p.logoColor ?? 'primary'] ?? avatarBg.primary,
-                      )}
-                    >
-                      <Icon className="size-5" strokeWidth={2.2} />
-                    </span>
-                    <span className="flex-1 font-semibold">{p.name}</span>
-                    <ChevronRight className="size-5 text-muted-foreground" />
-                  </button>
-                ))}
-              </div>
-            </div>
-          )
-        })}
+      <div className="no-scrollbar flex-1 overflow-y-auto px-5 pb-8">
+        <div className="mt-2 grid grid-cols-3 gap-y-4 gap-x-2">
+          {actionsWithPaste.map((a) => {
+            const Icon = a.icon
+            return (
+              <button
+                key={a.id}
+                type="button"
+                onClick={() => ('onPaste' in a ? a.onPaste() : push(a.screen))}
+                className="flex flex-col items-center gap-2 py-2 transition-all active:scale-95"
+              >
+                <span className="flex size-16 items-center justify-center rounded-2xl bg-secondary text-primary transition-colors hover:bg-primary/10">
+                  <Icon className="size-6" strokeWidth={2.2} />
+                </span>
+                <span className="text-center text-xs font-bold leading-tight">{a.label}</span>
+                <span className="text-center text-[10px] leading-tight text-muted-foreground">
+                  {a.hint}
+                </span>
+              </button>
+            )
+          })}
+        </div>
       </div>
+
+      {showPaste ? <PasteLinkSheet onClose={() => setShowPaste(false)} /> : null}
     </div>
   )
 }

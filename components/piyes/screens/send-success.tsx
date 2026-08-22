@@ -33,6 +33,7 @@ export function SendSuccessScreen() {
             <Avatar
               initials={contact.initials}
               color={contact.avatarColor}
+              src={contact.avatarUrl}
               size="sm"
             />
             <div className="text-left">

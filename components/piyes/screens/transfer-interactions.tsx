@@ -56,7 +56,7 @@ export function TransferInteractionsScreen() {
 
       <div className="no-scrollbar flex-1 overflow-y-auto px-5 pb-8">
         <div className="flex items-center gap-3 rounded-2xl bg-secondary p-3">
-          <Avatar initials={contact.initials} color={contact.avatarColor} size="md" />
+          <Avatar initials={contact.initials} color={contact.avatarColor} src={contact.avatarUrl} size="md" />
           <div className="flex-1">
             <p className="text-[15px] font-bold leading-tight">{contact.name}</p>
             <p className="text-sm text-muted-foreground">{contact.tag}</p>

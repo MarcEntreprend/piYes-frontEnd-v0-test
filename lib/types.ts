@@ -63,9 +63,11 @@ export type User = {
   tag: string // unique @tag used to receive money (like a PIX key)
   phone: string
   email: string
+  avatarUrl?: string
   avatarColor: string // token key used for the avatar gradient
   initials: string
   verified: boolean
+  accountNumber?: string
   balanceHTG: number
 }
 
@@ -91,6 +93,7 @@ export type Contact = {
   name: string
   tag: string
   phone: string
+  avatarUrl?: string
   initials: string
   avatarColor: string
   favorite: boolean

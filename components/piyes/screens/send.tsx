@@ -1,18 +1,20 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { AtSign, Search, QrCode, ChevronRight } from 'lucide-react'
+import { AtSign, Search, QrCode, ChevronRight, Link2 } from 'lucide-react'
 import { StatusBar } from '../status-bar'
 import { ScreenHeader } from '../screen-header'
 import { Avatar } from '../avatar'
 import { useNav } from '../navigation'
 import { contacts } from '@/lib/data/contacts'
+import { PasteLinkSheet } from '../paste-link-sheet'
 import type { Contact } from '@/lib/types'
 import { formatShortHTG } from '@/lib/format'
 
 export function SendScreen() {
   const { push } = useNav()
   const [query, setQuery] = useState('')
+  const [showPaste, setShowPaste] = useState(false)
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -58,6 +60,21 @@ export function SendScreen() {
           <span className="flex-1">
             <span className="block text-[15px] font-bold">Eskane yon QR kòd</span>
             <span className="block text-sm text-muted-foreground">Pi rapid pou peye an bòl</span>
+          </span>
+          <ChevronRight className="size-5 text-muted-foreground" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setShowPaste(true)}
+          className="mt-2 flex w-full items-center gap-3 rounded-2xl bg-primary/8 p-4 text-left transition-colors hover:bg-primary/12 active:scale-[0.99]"
+        >
+          <span className="flex size-11 items-center justify-center rounded-full bg-primary text-primary-foreground">
+            <Link2 className="size-5" strokeWidth={2.2} />
+          </span>
+          <span className="flex-1">
+            <span className="block text-[15px] font-bold">Kole yon lyen peman</span>
+            <span className="block text-sm text-muted-foreground">Peye avèk yon lyen piYès</span>
           </span>
           <ChevronRight className="size-5 text-muted-foreground" />
         </button>
@@ -115,6 +132,8 @@ export function SendScreen() {
           <p className="mt-12 text-center text-muted-foreground">Pa gen kontak ki koresponn.</p>
         ) : null}
       </div>
+
+      {showPaste ? <PasteLinkSheet onClose={() => setShowPaste(false)} /> : null}
     </div>
   )
 }
@@ -137,7 +156,7 @@ function ContactRow({ contact, onClick }: { contact: Contact; onClick: () => voi
       onClick={onClick}
       className="flex w-full items-center gap-3 rounded-2xl px-2 py-2.5 text-left transition-colors hover:bg-secondary active:bg-muted"
     >
-      <Avatar initials={contact.initials} color={contact.avatarColor} size="md" />
+      <Avatar initials={contact.initials} color={contact.avatarColor} src={contact.avatarUrl} size="md" />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[15px] font-bold leading-tight">{contact.name}</span>
         <span className="block truncate text-sm text-muted-foreground">{contact.tag}</span>

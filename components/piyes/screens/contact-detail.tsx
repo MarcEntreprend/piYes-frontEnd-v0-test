@@ -37,7 +37,7 @@ export function ContactDetailScreen() {
       <div className="no-scrollbar flex-1 overflow-y-auto px-6 pb-8">
         {/* Identity */}
         <div className="flex flex-col items-center pt-4 text-center">
-          <Avatar initials={contact.initials} color={contact.avatarColor} size="xl" />
+          <Avatar initials={contact.initials} color={contact.avatarColor} src={contact.avatarUrl} size="xl" />
           <h1 className="mt-3 text-xl font-extrabold">{contact.name}</h1>
           <p className="text-sm font-semibold text-primary">{contact.tag}</p>
           <p className="mt-1 text-sm text-muted-foreground">{contact.phone}</p>

@@ -60,7 +60,7 @@ export function HomeScreen() {
         {/* Top bar */}
         <div className="flex items-center justify-between px-5 py-3">
           <div className="flex items-center gap-3">
-            <Avatar initials={currentUser.initials} color={currentUser.avatarColor} size="md" />
+            <Avatar initials={currentUser.initials} color={currentUser.avatarColor} src={currentUser.avatarUrl} size="md" />
             <div>
               <p className="text-sm text-muted-foreground">Bonjou,</p>
               <p className="text-[15px] font-bold leading-tight">
@@ -187,7 +187,7 @@ export function HomeScreen() {
                 onClick={() => push('send-amount', { contact: c })}
                 className="flex w-16 shrink-0 flex-col items-center gap-2 transition-transform active:scale-95"
               >
-                <Avatar initials={c.initials} color={c.avatarColor} size="lg" />
+                <Avatar initials={c.initials} color={c.avatarColor} src={c.avatarUrl} size="lg" />
                 <span className="w-full truncate text-center text-xs font-medium">
                   {c.name.split(' ')[0]}
                 </span>

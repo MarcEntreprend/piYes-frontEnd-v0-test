@@ -29,7 +29,7 @@ const fallbackContact: Contact = {
 export function SendAmountScreen() {
   const { payload, push } = useNav()
   const contact = payload.contact ?? fallbackContact
-  const [amount, setAmount] = useState('')
+  const [amount, setAmount] = useState(payload.amount && payload.amount > 0 ? String(payload.amount) : '')
   const [note, setNote] = useState('')
   const [showPin, setShowPin] = useState(false)
   const [pin, setPin] = useState('')
@@ -58,7 +58,7 @@ export function SendAmountScreen() {
       <div className="flex flex-1 flex-col px-6">
         {/* Recipient */}
         <div className="flex items-center gap-3 rounded-2xl bg-secondary p-3">
-          <Avatar initials={contact.initials} color={contact.avatarColor} size="md" />
+          <Avatar initials={contact.initials} color={contact.avatarColor} src={contact.avatarUrl} size="md" />
           <div className="min-w-0 flex-1">
             <p className="truncate text-[15px] font-bold leading-tight">{contact.name}</p>
             <p className="truncate text-sm text-muted-foreground">{contact.tag}</p>

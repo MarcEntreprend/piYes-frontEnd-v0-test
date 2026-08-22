@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import {
   ShieldCheck,
   BadgeCheck,
@@ -17,6 +18,11 @@ import {
   TicketPercent,
   Users,
   Settings,
+  Info,
+  FileText,
+  Shield,
+  Check,
+  X,
 } from "lucide-react";
 import { StatusBar } from "../status-bar";
 import { TabBar } from "../tab-bar";
@@ -24,6 +30,7 @@ import { Avatar } from "../avatar";
 import { useNav } from "../navigation";
 import { currentUser } from "@/lib/data/user";
 import { appConfig } from "@/lib/data/config";
+import { cn } from "@/lib/utils";
 import type { ScreenName } from "../navigation";
 
 type Row = {
@@ -31,11 +38,21 @@ type Row = {
   label: string;
   hint?: string;
   to?: ScreenName;
+  legalType?: "about" | "terms" | "privacy";
+  onClick?: () => void;
   danger?: boolean;
 };
 
+const LANGUAGES = [
+  { id: "ht", label: "Kreyòl Ayisyen" },
+  { id: "fr", label: "Français" },
+  { id: "en", label: "English" },
+];
+
 export function ProfileScreen() {
   const { push, reset } = useNav();
+  const [showLanguage, setShowLanguage] = useState(false);
+  const [language, setLanguage] = useState("ht");
 
   const groups: { title: string; rows: Row[] }[] = [
     {
@@ -61,8 +78,21 @@ export function ProfileScreen() {
         { icon: Eye, label: "Vi prive", to: "privacy-settings" },
         { icon: TicketPercent, label: "Pwomosyon", to: "promotions" },
         { icon: Bell, label: "Notifikasyon", to: "notifications" },
-        { icon: Globe, label: "Lang", hint: appConfig.defaultLanguage },
+        {
+          icon: Globe,
+          label: "Lang",
+          hint: LANGUAGES.find((l) => l.id === language)?.label ?? appConfig.defaultLanguage,
+          onClick: () => setShowLanguage(true),
+        },
         { icon: CircleHelp, label: "Èd ak sipò", to: "help-center" },
+      ],
+    },
+    {
+      title: "Sou piYès",
+      rows: [
+        { icon: Info, label: "Sou piYès", legalType: "about", to: "legal" },
+        { icon: FileText, label: "Kondisyon yo", legalType: "terms", to: "legal" },
+        { icon: Shield, label: "Règleman sou vi prive a", legalType: "privacy", to: "legal" },
       ],
     },
   ];
@@ -75,10 +105,14 @@ export function ProfileScreen() {
         <h1 className="text-2xl font-extrabold tracking-tight">Pwofil</h1>
 
         {/* Identity card */}
-        <div className="mt-5 flex items-center gap-4 rounded-3xl bg-card p-5 ring-1 ring-border">
+        <button
+          onClick={() => push("profile-info")}
+          className="mt-5 flex w-full items-center gap-4 rounded-3xl bg-card p-5 text-left ring-1 ring-border transition active:scale-[0.98]"
+        >
           <Avatar
             initials={currentUser.initials}
             color={currentUser.avatarColor}
+            src={currentUser.avatarUrl}
             size="lg"
           />
           <div className="min-w-0 flex-1">
@@ -95,7 +129,8 @@ export function ProfileScreen() {
             </p>
             <p className="text-xs text-muted-foreground">{currentUser.phone}</p>
           </div>
-        </div>
+          <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
+        </button>
 
         {/* Verified banner */}
         <div className="mt-3 flex items-center gap-2.5 rounded-2xl bg-success/10 px-4 py-3 text-success">
@@ -114,7 +149,11 @@ export function ProfileScreen() {
                 return (
                   <button
                     key={row.label}
-                    onClick={() => row.to && push(row.to)}
+                    onClick={() =>
+                      row.onClick
+                        ? row.onClick()
+                        : row.to && push(row.to, row.legalType ? { legalType: row.legalType } : {})
+                    }
                     className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition active:bg-secondary"
                     style={{
                       borderTop:
@@ -138,12 +177,20 @@ export function ProfileScreen() {
           </div>
         ))}
 
+        {/* Logout */}
         <button
           onClick={() => reset("welcome")}
           className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-destructive/8 py-3.5 font-bold text-destructive transition active:scale-[0.98]"
         >
           <LogOut className="size-4" />
           Dekonekte
+        </button>
+        <button
+          onClick={() => reset("welcome")}
+          className="mt-2 flex w-full items-center justify-center gap-2 rounded-2xl bg-secondary py-3.5 text-sm font-semibold text-muted-foreground transition active:scale-[0.98]"
+        >
+          <LogOut className="size-4" />
+          Dekonekte tout sesyon
         </button>
 
         <p className="mt-6 text-center text-xs text-muted-foreground">
@@ -152,6 +199,60 @@ export function ProfileScreen() {
       </div>
 
       <TabBar active="profile" />
+
+      {/* Language sheet */}
+      {showLanguage ? (
+        <div className="absolute inset-0 z-50 flex flex-col justify-end">
+          <button
+            type="button"
+            aria-label="Fèmen"
+            onClick={() => setShowLanguage(false)}
+            className="absolute inset-0 bg-foreground/40 backdrop-blur-sm animate-[piyes-rise_0.2s]"
+          />
+          <div className="animate-[piyes-rise_0.3s] relative rounded-t-[2rem] bg-card p-6 pb-8 shadow-2xl">
+            <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-input" />
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-extrabold">Chwazi yon lang</h2>
+              <button
+                type="button"
+                onClick={() => setShowLanguage(false)}
+                className="flex size-9 items-center justify-center rounded-full bg-secondary"
+              >
+                <X className="size-4.5" />
+              </button>
+            </div>
+            <div className="mt-4 flex flex-col gap-2">
+              {LANGUAGES.map((l) => {
+                const on = language === l.id;
+                return (
+                  <button
+                    key={l.id}
+                    type="button"
+                    onClick={() => {
+                      setLanguage(l.id);
+                      setShowLanguage(false);
+                    }}
+                    className={cn(
+                      "flex items-center gap-3 rounded-2xl p-4 text-left ring-1 transition",
+                      on ? "bg-primary/6 ring-primary" : "bg-secondary ring-transparent",
+                    )}
+                  >
+                    <span className="flex size-9 items-center justify-center rounded-full bg-primary/10 text-primary">
+                      <Globe className="size-4.5" strokeWidth={2.2} />
+                    </span>
+                    <span className="flex-1 font-semibold">{l.label}</span>
+                    {on ? (
+                      <span className="flex size-5 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                        <Check className="size-3.5" strokeWidth={3} />
+                      </span>
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

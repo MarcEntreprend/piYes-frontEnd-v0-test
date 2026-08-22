@@ -40,7 +40,7 @@ export function RequestPaymentScreen() {
                   on ? 'border-primary bg-primary/6' : 'border-transparent bg-card',
                 )}
               >
-                <Avatar initials={c.initials} color={c.avatarColor} size="md" />
+                <Avatar initials={c.initials} color={c.avatarColor} src={c.avatarUrl} size="md" />
                 <span className="w-16 truncate text-center text-xs font-semibold">
                   {c.name.split(' ')[0]}
                 </span>
@@ -51,7 +51,7 @@ export function RequestPaymentScreen() {
 
         {selected ? (
           <div className="mt-3 flex items-center gap-3 rounded-2xl bg-secondary p-3">
-            <Avatar initials={selected.initials} color={selected.avatarColor} size="md" />
+            <Avatar initials={selected.initials} color={selected.avatarColor} src={selected.avatarUrl} size="md" />
             <div className="min-w-0 flex-1">
               <p className="truncate text-[15px] font-bold leading-tight">{selected.name}</p>
               <p className="truncate text-sm text-muted-foreground">{selected.tag}</p>

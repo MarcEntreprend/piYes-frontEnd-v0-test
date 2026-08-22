@@ -8,8 +8,10 @@ export const currentUser: User = {
   tag: mockAuthUser.tag,
   phone: mockAuthUser.phone,
   email: mockAuthUser.email,
+  avatarUrl: mockAuthUser.avatarUrl,
   avatarColor: mockAuthUser.avatarColor ?? 'primary',
   initials: mockAuthUser.initials ?? 'PY',
   verified: mockAuthUser.verified ?? true,
+  accountNumber: mockAuthUser.accountNumber,
   balanceHTG: mockAuthUser.balance,
 }
