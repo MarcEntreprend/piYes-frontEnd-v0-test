@@ -94,6 +94,7 @@ export const mockSecondaryKeys: SecondaryKey[] = [
     type: 'email',
     value: 'naika.jb@gmail.com',
     verified: true,
+    isPrimary: true,
     createdAt: '2026-08-01T10:00:00.000Z',
   },
   {
@@ -101,6 +102,7 @@ export const mockSecondaryKeys: SecondaryKey[] = [
     type: 'phone',
     value: '+509 3 44 12 88',
     verified: true,
+    isPrimary: false,
     createdAt: '2026-08-01T10:05:00.000Z',
   },
 ]

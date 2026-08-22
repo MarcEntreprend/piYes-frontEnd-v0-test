@@ -24,8 +24,9 @@ export function SettingsScreen() {
       rows: [
         { Icon: Lock, label: 'Sekirite ak PIN', to: 'security' },
         { Icon: CreditCard, label: 'Bank ak MonCash', to: 'wallet' },
-        { Icon: KeyRound, label: 'Kle API', to: 'keys-management' },
-        { Icon: Shield, label: 'Kle idantite', to: 'keys-settings' },
+        { Icon: KeyRound, label: 'Kle peman', to: 'keys-management' },
+        { Icon: Shield, label: 'Jere kle idantite', to: 'keys-settings' },
+        { Icon: Globe, label: 'Kle API · Open Banking', to: 'open-banking' },
       ],
     },
     {
@@ -33,7 +34,6 @@ export function SettingsScreen() {
       rows: [
         { Icon: Calculator, label: 'Zouti finansye', to: 'financial-tools' },
         { Icon: CreditCard, label: 'Kat vityèl', to: 'cards-hub' },
-        { Icon: Globe, label: 'Open Banking', to: 'open-banking' },
         { Icon: SlidersHorizontal, label: 'Paramèt avanse', to: 'advanced' },
       ],
     },

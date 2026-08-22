@@ -5,6 +5,7 @@ import { ShieldCheck } from 'lucide-react'
 import { StatusBar } from '../status-bar'
 import { ScreenHeader } from '../screen-header'
 import { Keypad } from '../keypad'
+import { WEAK_PINS } from '../pin-overlay'
 import { cn } from '@/lib/utils'
 import { useNav } from '../navigation'
 
@@ -15,11 +16,20 @@ export function PinSetupScreen() {
   const [step, setStep] = useState<'create' | 'confirm'>('create')
   const [first, setFirst] = useState('')
   const [pin, setPin] = useState('')
-  const [error, setError] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     if (pin.length !== LENGTH) return
     if (step === 'create') {
+      // Codes trop faibles — refusés dès la création.
+      if (WEAK_PINS.has(pin)) {
+        setError('Kòd twò fèb. Pa sèvi ak yon sekans evidan (egz. 1234).')
+        const t = setTimeout(() => {
+          setPin('')
+          setError(null)
+        }, 1200)
+        return () => clearTimeout(t)
+      }
       setFirst(pin)
       setStep('confirm')
       setPin('')
@@ -28,11 +38,13 @@ export function PinSetupScreen() {
         const t = setTimeout(() => replace('home'), 350)
         return () => clearTimeout(t)
       }
-      setError(true)
+      setError('Kòd yo pa menm. Kòmanse ankò.')
       const t = setTimeout(() => {
         setPin('')
-        setError(false)
-      }, 500)
+        setStep('create')
+        setFirst('')
+        setError(null)
+      }, 900)
       return () => clearTimeout(t)
     }
   }, [pin, step, first, replace])
@@ -71,7 +83,7 @@ export function PinSetupScreen() {
           ))}
         </div>
         {error ? (
-          <p className="mt-4 text-sm font-semibold text-destructive">Kòd yo pa menm. Eseye ankò.</p>
+          <p className="mt-4 max-w-64 text-sm font-semibold text-destructive">{error}</p>
         ) : null}
 
         <div className="mt-auto w-full pb-4">

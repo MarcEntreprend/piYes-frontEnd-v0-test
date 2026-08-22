@@ -100,6 +100,7 @@ export type SecondaryKey = {
   type: 'email' | 'phone' | 'tag' | 'random'
   value: string
   verified: boolean
+  isPrimary?: boolean // clé principale non supprimable
   createdAt: string
 }
 
@@ -475,6 +476,15 @@ export type OnboardingSlide = {
   title: string
   subtitle: string
   description: string
+}
+
+// ----------------------------------------------------------------- AI (v0 aiService)
+
+export type ParsedTransaction = {
+  type: 'transfer' | 'receive' | 'error'
+  amount?: number
+  contact?: string
+  rephrased: string
 }
 
 export type SupportChannel = {

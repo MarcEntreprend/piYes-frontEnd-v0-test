@@ -56,6 +56,7 @@ export type {
   OnboardingSlide,
   SupportChannel,
   ApiHealth,
+  ParsedTransaction,
   AppConfig,
   NotificationPrefs,
 } from '@/data'

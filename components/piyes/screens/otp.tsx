@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils'
 import { useNav } from '../navigation'
 import { currentUser } from '@/lib/data/user'
 
-const LENGTH = 5
+const LENGTH = 6
 
 export function OtpScreen() {
   const { push } = useNav()
@@ -36,10 +36,10 @@ export function OtpScreen() {
         </span>
         <h1 className="mt-5 text-2xl font-extrabold">Antre kòd la</h1>
         <p className="mt-1 text-pretty text-muted-foreground">
-          Nou voye yon kòd 5 chif pa SMS sou <span className="font-semibold text-foreground">{currentUser.phone}</span>.
+          Nou voye yon kòd 6 chif pa SMS sou <span className="font-semibold text-foreground">{currentUser.phone}</span>.
         </p>
 
-        <div className="mt-8 flex justify-center gap-3">
+        <div className="mt-8 flex justify-center gap-2.5">
           {Array.from({ length: LENGTH }).map((_, i) => {
             const filled = i < code.length
             const active = i === code.length
@@ -47,7 +47,7 @@ export function OtpScreen() {
               <div
                 key={i}
                 className={cn(
-                  'flex h-16 w-12 items-center justify-center rounded-2xl border-2 text-2xl font-extrabold tabular-nums transition-all duration-200',
+                  'flex h-16 w-11 items-center justify-center rounded-2xl border-2 text-2xl font-extrabold tabular-nums transition-all duration-200',
                   filled
                     ? 'border-primary bg-primary/8 text-foreground'
                     : active

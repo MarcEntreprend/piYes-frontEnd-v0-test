@@ -16,11 +16,17 @@ import {
   Globe,
   ArrowLeftRight,
   ArrowDownToLine,
+  ScanLine,
+  Link2,
+  Mic,
+  Smartphone,
 } from 'lucide-react'
 import { StatusBar } from '../status-bar'
 import { TabBar } from '../tab-bar'
 import { Avatar } from '../avatar'
 import { TransactionRow } from '../transaction-row'
+import { PasteLinkSheet } from '../paste-link-sheet'
+import { VoiceActionModal } from '../voice-action-modal'
 import { useNav } from '../navigation'
 import { currentUser } from '@/lib/data/user'
 import { contacts } from '@/lib/data/contacts'
@@ -37,20 +43,42 @@ const quickActions = [
 ]
 
 const services = [
+  { key: 'send2', label: 'Voye', icon: ArrowUpRight, screen: 'send' as const },
   { key: 'market', label: 'Sèvis', icon: Store, screen: 'services-market' as const },
   { key: 'recharge', label: 'Rechaj', icon: Sparkles, screen: 'mobile-recharge' as const },
   { key: 'request', label: 'Mande', icon: ArrowDownToLine, screen: 'request-payment' as const },
   { key: 'intl', label: 'Entènasyonal', icon: Globe, screen: 'international-providers' as const },
+  { key: 'qr', label: 'Li QR', icon: ScanLine, screen: 'scan' as const },
+  { key: 'link', label: 'Kole lyen', icon: Link2, action: 'link' as const },
+  { key: 'voice', label: 'Vwa', icon: Mic, action: 'voice' as const },
   { key: 'bank', label: 'Bank', icon: ArrowLeftRight, screen: 'interbank-transfer' as const },
   { key: 'plan', label: 'Planifye', icon: CalendarClock, screen: 'scheduled-payments' as const },
   { key: 'promo', label: 'Pwomosyon', icon: TicketPercent, screen: 'promotions' as const },
-]
+  {
+    key: 'proximity',
+    label: 'Pwoksimite',
+    icon: Smartphone,
+    action: 'proximity' as const,
+  },
+] as const
 
 export function HomeScreen() {
   const { push, goTab } = useNav()
   const [hidden, setHidden] = useState(false)
+  const [pasteOpen, setPasteOpen] = useState(false)
+  const [voiceOpen, setVoiceOpen] = useState(false)
   const favorites = contacts.filter((c) => c.favorite)
   const unread = notifications.filter((n) => n.unread).length
+
+  const runService = (
+    s: (typeof services)[number],
+  ) => {
+    if ('screen' in s && s.screen) return push(s.screen)
+    if (s.action === 'link') return setPasteOpen(true)
+    if (s.action === 'voice') return setVoiceOpen(true)
+    if (s.action === 'proximity')
+      return window.alert('N ap chèche itilizatè piYès pre ou… (pa disponib nan vèsyon demo a)')
+  }
 
   return (
     <div className="flex h-full flex-col">
@@ -143,7 +171,7 @@ export function HomeScreen() {
               <button
                 key={s.key}
                 type="button"
-                onClick={() => push(s.screen)}
+                onClick={() => runService(s)}
                 className="flex w-16 shrink-0 flex-col items-center gap-2 transition-transform active:scale-95"
               >
                 <span className="flex size-14 items-center justify-center rounded-2xl bg-secondary text-primary transition-colors hover:bg-primary/10">
@@ -220,6 +248,9 @@ export function HomeScreen() {
       </div>
 
       <TabBar active="home" />
+
+      {pasteOpen ? <PasteLinkSheet onClose={() => setPasteOpen(false)} /> : null}
+      {voiceOpen ? <VoiceActionModal onClose={() => setVoiceOpen(false)} /> : null}
     </div>
   )
 }

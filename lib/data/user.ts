@@ -1,5 +1,5 @@
 import type { User } from '@/lib/types'
-import { mockAuthUser, mockSecondaryKeys } from '@/data'
+import { mockAuthUser, mockSecondaryKeys, mockPinRequest } from '@/data'
 
 // Current user — sourced exclusively from /data (auth domain).
 export const currentUser: User = {
@@ -18,3 +18,13 @@ export const currentUser: User = {
 
 // Secondary keys (email / phone / tag) — /data (user domain).
 export const secondaryKeys = mockSecondaryKeys
+
+// ------------------------------------------------------- PIN verification
+// POST /user/pin/verify — mocked until the backend is wired.
+
+export const demoPin = mockPinRequest.pin
+
+export async function verifyPinMock(pin: string): Promise<boolean> {
+  await new Promise((r) => setTimeout(r, 400))
+  return pin === demoPin
+}

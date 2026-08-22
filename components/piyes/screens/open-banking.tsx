@@ -8,13 +8,21 @@ import {
   Wallet,
   KeyRound,
   ShieldCheck,
+  Plus,
+  Eye,
+  EyeOff,
+  Copy,
+  Check,
+  Ban,
 } from 'lucide-react'
 import { StatusBar } from '../status-bar'
 import { ScreenHeader } from '../screen-header'
 import { useNav } from '../navigation'
-import { obpBanks, obpPublicAccounts, obpTransactions } from '@/lib/data/openbanking'
+import { obpBanks, obpPublicAccounts, obpTransactions, apiKeys } from '@/lib/data/openbanking'
+import { mockApiKeyCreated } from '@/data'
 import { formatShortHTG } from '@/lib/format'
-import type { ObpBank } from '@/lib/types'
+import type { ApiKey, ObpBank } from '@/lib/types'
+import { cn } from '@/lib/utils'
 
 type Step =
   | { level: 'banks' }
@@ -25,22 +33,32 @@ export function OpenBankingScreen() {
   const { push } = useNav()
   const [step, setStep] = useState<Step>({ level: 'banks' })
 
+  // API keys — POST/GET/DELETE /obp/v3.1.0/keys
+  const [keys, setKeys] = useState<ApiKey[]>(apiKeys)
+  const [showNewKey, setShowNewKey] = useState(false)
+  const [revealed, setRevealed] = useState<string | null>(null)
+  const [copied, setCopied] = useState<string | null>(null)
+  const [confirmRevoke, setConfirmRevoke] = useState<string | null>(null)
+
+  const copy = (id: string) => {
+    setCopied(id)
+    setTimeout(() => setCopied(null), 1600)
+  }
+
+  const revoke = (id: string) => {
+    if (confirmRevoke !== id) {
+      setConfirmRevoke(id)
+      setTimeout(() => setConfirmRevoke((c) => (c === id ? null : c)), 2500)
+      return
+    }
+    setKeys((ks) => ks.map((k) => (k.id === id ? { ...k, status: 'REVOKED' as const } : k)))
+    setConfirmRevoke(null)
+  }
+
   return (
     <div className="flex h-full flex-col">
       <StatusBar />
-      <ScreenHeader
-        title="Open Banking"
-        right={
-          <button
-            type="button"
-            onClick={() => push('keys-management')}
-            aria-label="Kle API"
-            className="flex size-10 items-center justify-center rounded-full bg-secondary transition-all active:scale-90"
-          >
-            <KeyRound className="size-5" strokeWidth={2.2} />
-          </button>
-        }
-      />
+      <ScreenHeader title="Open Banking" />
 
       <div className="no-scrollbar flex-1 overflow-y-auto px-6 pb-8">
         {/* Intro */}
@@ -52,6 +70,107 @@ export function OpenBankingScreen() {
           </p>
         </div>
 
+        {/* ------------------------------------------------ API keys */}
+        <div className="mt-5 flex items-center justify-between">
+          <h2 className="text-base font-bold">Kle API ({keys.length})</h2>
+          <button
+            type="button"
+            onClick={() => setShowNewKey(true)}
+            aria-label="Nouvo kle API"
+            className="flex items-center gap-1 rounded-full bg-primary/10 px-3 py-1.5 text-xs font-bold text-primary transition active:scale-95"
+          >
+            <Plus className="size-3.5" />
+            Nouvo
+          </button>
+        </div>
+        <div className="mt-3 flex flex-col gap-3">
+          {keys.map((k) => (
+            <div key={k.id} className="rounded-2xl bg-card p-4 ring-1 ring-border">
+              <div className="flex items-center gap-3">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-secondary text-foreground">
+                  <KeyRound className="size-5" strokeWidth={2.2} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-bold leading-tight">{k.name}</p>
+                  <p className="text-xs text-muted-foreground">
+                    Kreye {new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' }).format(new Date(k.createdAt))}
+                    {k.lastUsedAt
+                      ? ` · itilize ${new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' }).format(new Date(k.lastUsedAt))}`
+                      : ''}
+                  </p>
+                </div>
+                <span
+                  className={cn(
+                    'rounded-full px-2 py-0.5 text-[11px] font-bold',
+                    k.status === 'ACTIVE' ? 'bg-success/12 text-success' : 'bg-destructive/12 text-destructive',
+                  )}
+                >
+                  {k.status === 'ACTIVE' ? 'Aktif' : 'Revoke'}
+                </span>
+              </div>
+              <div className="mt-3 flex items-center justify-end gap-2">
+                {k.status === 'ACTIVE' ? (
+                  <button
+                    type="button"
+                    onClick={() => revoke(k.id)}
+                    className={cn(
+                      'flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition active:scale-95',
+                      confirmRevoke === k.id
+                        ? 'bg-destructive text-white'
+                        : 'bg-destructive/10 text-destructive',
+                    )}
+                  >
+                    <Ban className="size-3.5" />
+                    {confirmRevoke === k.id ? 'Konfime?' : 'Revoke'}
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  onClick={() => setRevealed(revealed === k.id ? null : k.id)}
+                  className="flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1.5 text-xs font-semibold"
+                >
+                  {revealed === k.id ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
+                  {revealed === k.id ? 'Kache' : 'Wè'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => copy(k.id)}
+                  className="flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary"
+                >
+                  {copied === k.id ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+                  {copied === k.id ? 'Kopye' : 'Kopye'}
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* New key created — shown once */}
+        {showNewKey ? (
+          <div className="mt-3 rounded-2xl bg-success/8 p-4 ring-1 ring-success/25">
+            <p className="text-sm font-bold text-success">Kle kreye — kopye l kounye a, li pa p parèt ankò.</p>
+            <div className="mt-2 flex items-center justify-between gap-2 rounded-xl bg-secondary p-3">
+              <span className="break-all font-mono text-xs font-semibold">{mockApiKeyCreated.apiKey}</span>
+              <button
+                type="button"
+                onClick={() => copy('new')}
+                className="flex shrink-0 items-center gap-1 rounded-full bg-primary/10 px-3 py-1.5 text-xs font-bold text-primary"
+              >
+                {copied === 'new' ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+                {copied === 'new' ? 'Kopye!' : 'Kopye'}
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowNewKey(false)}
+              className="mt-2 w-full py-1 text-xs font-semibold text-muted-foreground hover:text-foreground"
+            >
+              Fèmen
+            </button>
+          </div>
+        ) : null}
+
+        {/* --------------------------------------------- OBP explorer */}
         {/* Breadcrumb / back */}
         {step.level !== 'banks' ? (
           <button
@@ -63,17 +182,18 @@ export function OpenBankingScreen() {
                   : { level: 'banks' },
               )
             }
-            className="mt-4 flex items-center gap-1 text-sm font-semibold text-primary hover:underline"
+            className="mt-6 flex items-center gap-1 text-sm font-semibold text-primary hover:underline"
           >
             <ArrowLeft className="size-4" />
             Retounen
           </button>
-        ) : null}
+        ) : (
+          <h2 className="mt-6 text-base font-bold">Banke ({obpBanks.length})</h2>
+        )}
 
         {/* Banks */}
         {step.level === 'banks' ? (
           <>
-            <h2 className="mt-4 text-base font-bold">Banke ({obpBanks.length})</h2>
             <div className="mt-3 overflow-hidden rounded-2xl bg-card ring-1 ring-border">
               {obpBanks.map((b, i) => (
                 <button

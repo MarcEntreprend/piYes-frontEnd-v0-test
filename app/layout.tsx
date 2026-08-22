@@ -14,6 +14,10 @@ export const metadata: Metadata = {
   description:
     "piYès : voye, resevwa e jere lajan ou fasil an goud (HTG). Wallet mobil pou tout moun an Ayiti.",
   generator: 'v0.app',
+  icons: {
+    icon: '/icon.svg',
+    apple: '/apple-icon.png',
+  },
 }
 
 export const viewport: Viewport = {
@@ -31,7 +35,7 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="fr" className={`${manrope.variable} bg-background`}>
+    <html lang="fr" className={`${manrope.variable} bg-background`} suppressHydrationWarning>
       <body className="font-sans antialiased">
         {children}
         {process.env.NODE_ENV === 'production' && <Analytics />}
