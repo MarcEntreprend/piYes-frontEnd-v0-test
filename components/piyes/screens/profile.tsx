@@ -42,6 +42,8 @@ type Row = {
   legalType?: "about" | "terms" | "privacy";
   onClick?: () => void;
   danger?: boolean;
+  /** id pour surlignage depuis la recherche globale */
+  id?: string;
 };
 
 const LANGUAGES = [
@@ -101,6 +103,7 @@ export function ProfileScreen() {
           label: "Lang",
           hint: LANGUAGES.find((l) => l.id === language)?.label ?? appConfig.defaultLanguage,
           onClick: () => setShowLanguage(true),
+          id: "profile-language",
         },
         { icon: CircleHelp, label: "Èd ak sipò", to: "help-center" },
       ],
@@ -167,6 +170,7 @@ export function ProfileScreen() {
                 return (
                   <button
                     key={row.label}
+                    id={row.id}
                     onClick={() =>
                       row.onClick
                         ? row.onClick()
@@ -196,13 +200,14 @@ export function ProfileScreen() {
         ))}
 
         {/* Logout */}
-        <button
-          onClick={() => {
-            logoutAllRef.current = false;
-            setLogoutTarget("one");
-          }}
-          className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-destructive/8 py-3.5 font-bold text-destructive transition active:scale-[0.98]"
-        >
+          <button
+            id="profile-logout"
+            onClick={() => {
+              logoutAllRef.current = false;
+              setLogoutTarget("one");
+            }}
+            className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-destructive/8 py-3.5 font-bold text-destructive transition active:scale-[0.98]"
+          >
           <LogOut className="size-4" />
           Dekonekte
         </button>

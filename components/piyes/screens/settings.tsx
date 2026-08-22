@@ -150,6 +150,7 @@ export function SettingsScreen() {
         {/* QR permanent du tag — v0 Settings QRCodeSVG */}
         <button
           type="button"
+          id="settings-qr"
           onClick={() => setShowQr(true)}
           className="flex w-full items-center gap-3 rounded-2xl bg-card p-4 text-left ring-1 ring-border transition active:scale-[0.98]"
         >
@@ -161,7 +162,7 @@ export function SettingsScreen() {
         </button>
 
         {/* Thème */}
-        <div className="mt-3 rounded-2xl bg-card p-4 ring-1 ring-border">
+        <div id="settings-appearance" className="mt-3 rounded-2xl bg-card p-4 ring-1 ring-border">
           <p className="mb-3 flex items-center gap-2 text-sm font-semibold">
             <Palette className="size-4 text-muted-foreground" /> Tèm
           </p>
@@ -193,7 +194,7 @@ export function SettingsScreen() {
             })}
           </div>
 
-          <p className="mb-3 mt-5 flex items-center gap-2 text-sm font-semibold">
+          <p id="settings-fontsize" className="mb-3 mt-5 flex items-center gap-2 text-sm font-semibold">
             <ALargeSmall className="size-4 text-muted-foreground" /> Gwosè tekswa
           </p>
           <div className="grid grid-cols-4 gap-1.5 rounded-2xl bg-secondary p-1.5">

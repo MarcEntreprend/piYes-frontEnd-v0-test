@@ -88,12 +88,14 @@ export function SecurityScreen() {
       icon: KeyRound,
       label: "Chanje kòd sekrè (PIN)",
       onClick: () => setShowPinChange(true),
+      id: "security-changepin",
     },
     {
       icon: Smartphone,
       label: "Aparèy ki konekte",
       hint: `${devices.length} aparèy`,
       onClick: () => setSessionsOpen(true),
+      id: "security-sessions",
     },
   ];
 
@@ -148,6 +150,7 @@ export function SecurityScreen() {
             return (
               <button
                 key={a.label}
+                id={(a as { id?: string }).id}
                 onClick={a.onClick}
                 className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition active:bg-secondary"
                 style={{
@@ -176,6 +179,7 @@ export function SecurityScreen() {
         </h2>
         <button
           type="button"
+          id="security-danger"
           onClick={() => {
             setShowDelete(true);
             setDeleteArmed(false);

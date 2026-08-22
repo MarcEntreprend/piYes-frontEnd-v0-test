@@ -33,6 +33,7 @@ import {
   FileText,
   SlidersHorizontal,
   Wallet,
+  Sparkles,
 } from 'lucide-react'
 import { StatusBar } from './status-bar'
 import { Avatar } from './avatar'
@@ -40,6 +41,7 @@ import { useNav } from './navigation'
 import { contacts } from '@/lib/data/contacts'
 import { transactions } from '@/lib/data/transactions'
 import { formatShortHTG } from '@/lib/format'
+import { normalizeText, similarity, highlightElement } from '@/lib/search-utils'
 import { cn } from '@/lib/utils'
 
 type Category = 'Aksyon' | 'Paj' | 'Sèvis' | 'Paramèt' | 'Kontak' | 'Tranzaksyon'
@@ -51,78 +53,74 @@ type Item = {
   category: Category
   Icon: React.ComponentType<{ className?: string; strokeWidth?: number }>
   keywords?: string
+  /** Bloc/ligne à surligner après navigation (optionnel — les pages entières n'en ont pas besoin). */
+  targetId?: string
   go: (nav: ReturnType<typeof useNav>) => void
 }
 
 const RECENT_KEY = 'piyes-recent-searches'
-const POPULAR = ['Voye', 'Depo', 'Rapò', 'Kat vityèl', 'Planifye', 'Verifye resi']
+const POPULAR = ['Voye', 'Depo', 'Rapò', 'Lang', 'Kat vityèl', 'Planifye', 'Verifye resi']
 
 function HomeIcon({ className, strokeWidth }: { className?: string; strokeWidth?: number }) {
   return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={strokeWidth ?? 2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-    >
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth ?? 2} strokeLinecap="round" strokeLinejoin="round" className={className}>
       <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
       <path d="M9 22V12h6v10" />
     </svg>
   )
 }
 
-/** Index global de l'app — chaque destination cherchable avec alias FR/EN. */
+/** Index global de l'app. targetId : bloc à surligner après navigation. */
 function buildIndex(nav: ReturnType<typeof useNav>): Item[] {
   const g = nav.goTab
   const p = nav.push
   return [
-    // ---- Aksyon rapides
     { key: 'a-send', label: 'Voye lajan', category: 'Aksyon', Icon: ArrowUpRight, keywords: 'send transfer envoyer money', go: () => p('send') },
     { key: 'a-recv', label: 'Resevwa / Mande lajan', category: 'Aksyon', Icon: ArrowDownLeft, keywords: 'receive request demander money', go: () => p('request-payment') },
     { key: 'a-dep', label: 'Depo', category: 'Aksyon', Icon: Plus, keywords: 'deposit ajouter recharger topup moncash', go: () => p('deposit') },
     { key: 'a-wd', label: 'Retire kach', category: 'Aksyon', Icon: Landmark, keywords: 'withdraw retirer cash agent atm code', go: () => p('withdraw') },
     { key: 'a-scan', label: 'Eskane yon QR', category: 'Aksyon', Icon: QrCode, keywords: 'scan qr scanner payer', go: () => p('scan') },
     { key: 'a-rech', label: 'Rechaj telefòn', category: 'Aksyon', Icon: Smartphone, keywords: 'recharge credit digicel natcom', go: () => p('mobile-recharge') },
-    { key: 'a-intl', label: 'Vireman entènasyonal', category: 'Aksyon', Icon: Globe, keywords: 'international transfert wise usa', go: () => p('international-providers') },
+    { key: 'a-intl', label: 'Vireman entènasyonal', category: 'Aksyon', Icon: Globe, keywords: 'international transfert wise usa etranger', go: () => p('international-providers') },
     { key: 'a-bank', label: 'Vireman antre bank', category: 'Aksyon', Icon: ArrowLeftRight, keywords: 'interbank unibank sogebank virement', go: () => p('interbank-transfer') },
     { key: 'a-sched', label: 'Planifye yon peman', category: 'Aksyon', Icon: CalendarClock, keywords: 'schedule rappel reminder planifier', go: () => p('scheduler-create') },
-    { key: 'a-req', label: 'Mande yon peman (QR/lyen)', category: 'Aksyon', Icon: ArrowDownLeft, keywords: 'request link lyen mande', go: () => p('request-payment') },
 
-    // ---- Paj / onglets
     { key: 'p-home', label: 'Akèy', category: 'Paj', Icon: HomeIcon, keywords: 'home accueil balans dashboard', go: () => g('home') },
-    { key: 'p-act', label: 'Aktivite - istwa tranzaksyon', category: 'Paj', Icon: BarChart3, keywords: 'history historique activity istwa', go: () => g('activity') },
+    { key: 'p-act', label: 'Aktivite - istwa tranzaksyon', category: 'Paj', Icon: BarChart3, keywords: 'history historique activity istwa transactions', go: () => g('activity') },
     { key: 'p-wal', label: 'Bous / kont ki konekte', category: 'Paj', Icon: Wallet, keywords: 'wallet bous banques comptes linked', go: () => g('wallet') },
     { key: 'p-prof', label: 'Profil mwen', category: 'Paj', Icon: Crown, keywords: 'profile profil compte', go: () => g('profile') },
-    { key: 'p-cont', label: 'Kontak yo', category: 'Paj', Icon: Users, keywords: 'contacts amis friends', go: () => p('contacts') },
+    { key: 'p-cont', label: 'Kontak yo', category: 'Paj', Icon: Users, keywords: 'contacts amis friends zanmi', go: () => p('contacts') },
     { key: 'p-inter', label: 'Entèraksyon pa kontak', category: 'Paj', Icon: Users, keywords: 'interactions historique par personne', go: () => p('transfer-interactions') },
-    { key: 'p-idv', label: 'Verifye idantite mwen', category: 'Paj', Icon: BadgeCheck, keywords: 'identity kyc persona verifier', go: () => p('identity-verification') },
-    { key: 'p-ver', label: 'Verifye yon resi (referans)', category: 'Paj', Icon: BadgeCheck, keywords: 'verify receipt resi authentique', go: () => p('verification') },
+    { key: 'p-idv', label: 'Verifye idantite mwen', category: 'Paj', Icon: BadgeCheck, keywords: 'identity kyc persona verifier identite', go: () => p('identity-verification') },
+    { key: 'p-ver', label: 'Verifye yon resi (referans)', category: 'Paj', Icon: BadgeCheck, keywords: 'verify receipt resi authentique authentic', go: () => p('verification') },
 
-    // ---- Sèvis / zouti
     { key: 's-mkt', label: 'Sèvis ak peman', category: 'Sèvis', Icon: Store, keywords: 'services market paiements', go: () => p('services-market') },
-    { key: 's-cards', label: 'Kat vityèl', category: 'Sèvis', Icon: CreditCard, keywords: 'cards cartes virtuelles freeze', go: () => p('cards-hub') },
+    { key: 's-cards', label: 'Kat vityèl', category: 'Sèvis', Icon: CreditCard, keywords: 'cards cartes virtuelles freeze geler', go: () => p('cards-hub') },
     { key: 's-tools', label: 'Zouti finansye (kalkilatris)', category: 'Sèvis', Icon: Calculator, keywords: 'calculator tools calculatrice outils', go: () => p('financial-tools') },
-    { key: 's-report', label: 'Rapò & analiz', category: 'Sèvis', Icon: BarChart3, keywords: 'report stats analyse graphiques export csv', go: () => p('report') },
-    { key: 's-promo', label: 'Pwomosyon', category: 'Sèvis', Icon: TicketPercent, keywords: 'promotions codes promos', go: () => p('promotions') },
-    { key: 's-plans', label: 'Club piYès - abònman', category: 'Sèvis', Icon: Crown, keywords: 'plans subscription abonnement club', go: () => p('plans') },
+    { key: 's-report', label: 'Rapò & analiz', category: 'Sèvis', Icon: BarChart3, keywords: 'report stats analyse graphiques export csv relevo', go: () => p('report') },
+    { key: 's-promo', label: 'Pwomosyon', category: 'Sèvis', Icon: TicketPercent, keywords: 'promotions codes promos kachbak', go: () => p('promotions') },
+    { key: 's-plans', label: 'Club piYès - abònman', category: 'Sèvis', Icon: Crown, keywords: 'plans subscription abonnement club fidélité', go: () => p('plans') },
 
-    // ---- Paramèt
     { key: 't-set', label: 'Paramèt', category: 'Paramèt', Icon: SlidersHorizontal, keywords: 'settings paramètres réglages', go: () => p('settings') },
-    { key: 't-sec', label: 'Sekirite & PIN', category: 'Paramèt', Icon: ShieldCheck, keywords: 'security pin password sessions appareils', go: () => p('security') },
-    { key: 't-keys', label: 'Kle peman (@tag, imèl…)', category: 'Paramèt', Icon: KeyRound, keywords: 'keys pix clés identité tag', go: () => p('keys-management') },
-    { key: 't-kset', label: 'Jere kle idantite', category: 'Paramèt', Icon: KeyRound, keywords: 'keys settings gérer clés', go: () => p('keys-settings') },
-    { key: 't-ob', label: 'Open Banking & kle API', category: 'Paramèt', Icon: KeyRound, keywords: 'open banking api developer obp', go: () => p('open-banking') },
-    { key: 't-notif', label: 'Notifikasyon', category: 'Paramèt', Icon: Bell, keywords: 'notifications alerts', go: () => p('notifications') },
-    { key: 't-nset', label: 'Paramèt notifikasyon', category: 'Paramèt', Icon: Bell, keywords: 'notification preferences préférences push sms', go: () => p('notifications-settings') },
-    { key: 't-priv', label: 'Vi prive & blokaj', category: 'Paramèt', Icon: Shield, keywords: 'privacy bloquer blocked visibilité', go: () => p('privacy-settings') },
-    { key: 't-help', label: 'Èd & FAQ', category: 'Paramèt', Icon: HelpCircle, keywords: 'help aide faq support', go: () => p('help-center') },
-    { key: 't-sup', label: 'Sipò kliyan', category: 'Paramèt', Icon: Headset, keywords: 'support chat téléphone email', go: () => p('support') },
-    { key: 't-fb', label: 'Fè yon fidbak', category: 'Paramèt', Icon: MessageSquareHeart, keywords: 'feedback avis note étoiles', go: () => p('feedback') },
-    { key: 't-adv', label: 'Paramèt avanse (debug)', category: 'Paramèt', Icon: SlidersHorizontal, keywords: 'advanced debug santé api', go: () => p('advanced') },
-    { key: 't-legal', label: 'Legal - kondisyon & vi prive', category: 'Paramèt', Icon: FileText, keywords: 'legal terms cgu confidentialité about', go: () => p('legal', { legalType: 'about' }) },
+    { key: 't-lang', label: 'Lang (chanje lang app la)', category: 'Paramèt', Icon: Globe, targetId: 'profile-language', keywords: 'lang language langue kreyol francais english traduction', go: () => g('profile') },
+    { key: 't-sec', label: 'Sekirite & PIN', category: 'Paramèt', Icon: ShieldCheck, keywords: 'security pin password sessions appareils mfa', go: () => p('security') },
+    { key: 't-pin', label: 'Chanje kòd sekrè (PIN)', category: 'Paramèt', Icon: ShieldCheck, targetId: 'security-changepin', keywords: 'change pin changer code mot de passe', go: () => p('security') },
+    { key: 't-dev', label: 'Aparèy ki konekte (sesyon)', category: 'Paramèt', Icon: Smartphone, targetId: 'security-sessions', keywords: 'sessions devices logout deconnecter appareils', go: () => p('security') },
+    { key: 't-keys', label: 'Kle peman (@tag, imèl…)', category: 'Paramèt', Icon: KeyRound, keywords: 'keys pix clés identité tag email', go: () => p('keys-management') },
+    { key: 't-kset', label: 'Jere kle idantite', category: 'Paramèt', Icon: KeyRound, keywords: 'keys settings gérer clés verify otp', go: () => p('keys-settings') },
+    { key: 't-ob', label: 'Open Banking & kle API', category: 'Paramèt', Icon: KeyRound, keywords: 'open banking api developer obp x-api-key', go: () => p('open-banking') },
+    { key: 't-notif', label: 'Notifikasyon', category: 'Paramèt', Icon: Bell, keywords: 'notifications alerts push', go: () => p('notifications') },
+    { key: 't-nset', label: 'Paramèt notifikasyon', category: 'Paramèt', Icon: Bell, keywords: 'notification preferences préférences push sms email', go: () => p('notifications-settings') },
+    { key: 't-priv', label: 'Vi prive & blokaj', category: 'Paramèt', Icon: Shield, keywords: 'privacy bloquer blocked visibilité confidentialite', go: () => p('privacy-settings') },
+    { key: 't-help', label: 'Èd ak sipò (FAQ)', category: 'Paramèt', Icon: HelpCircle, keywords: 'help aide faq support question ed sipo', go: () => p('help-center') },
+    { key: 't-sup', label: 'Sipò kliyan', category: 'Paramèt', Icon: Headset, keywords: 'support chat téléphone email contacter', go: () => p('support') },
+    { key: 't-fb', label: 'Fè yon fidbak', category: 'Paramèt', Icon: MessageSquareHeart, keywords: 'feedback avis note étoiles suggestion', go: () => p('feedback') },
+    { key: 't-adv', label: 'Paramèt avanse (debug)', category: 'Paramèt', Icon: SlidersHorizontal, keywords: 'advanced debug santé api decrypt', go: () => p('advanced') },
+    { key: 't-legal', label: 'Legal - kondisyon & vi prive', category: 'Paramèt', Icon: FileText, keywords: 'legal terms cgu confidentialité about conditions', go: () => p('legal', { legalType: 'about' }) },
+    { key: 't-qr', label: 'Kòd QR peman pèmanan', category: 'Paramèt', Icon: QrCode, targetId: 'settings-qr', keywords: 'qr code permanent partager tag receive', go: () => p('settings') },
+    { key: 't-theme', label: 'Tèm & aparans (blè, nuit…)', category: 'Paramèt', Icon: Sparkles, targetId: 'settings-appearance', keywords: 'theme dark light appearance couleur police font size', go: () => p('settings') },
+    { key: 't-font', label: 'Gwosè tekswa', category: 'Paramèt', Icon: SlidersHorizontal, targetId: 'settings-fontsize', keywords: 'font size texte police agrandir', go: () => p('settings') },
+    { key: 't-out', label: 'Dekonekte / sesyon yo', category: 'Paramèt', Icon: X, targetId: 'profile-logout', keywords: 'logout deconnexion quitter sortir sessions', go: () => g('profile') },
   ]
 }
 
@@ -142,30 +140,51 @@ export function GlobalSearchPanel({ onClose }: { onClose: () => void }) {
   const index = useMemo(() => buildIndex(nav), [nav])
 
   const contactHits = useMemo(() => {
-    const q = query.trim().toLowerCase()
+    const q = normalizeText(query.trim())
     if (!q) return []
     return contacts
-      .filter((c) => c.name.toLowerCase().includes(q) || c.tag.toLowerCase().includes(q))
+      .filter((c) => normalizeText(c.name).includes(q) || normalizeText(c.tag).includes(q))
       .slice(0, 4)
   }, [query])
 
   const txHits = useMemo(() => {
-    const q = query.trim().toLowerCase()
+    const q = normalizeText(query.trim())
     if (!q) return []
-    return transactions.filter((t) => t.title.toLowerCase().includes(q)).slice(0, 4)
+    return transactions
+      .filter((t) => normalizeText(t.title).includes(q) || normalizeText(t.reference).includes(q))
+      .slice(0, 4)
   }, [query])
 
   const itemHits = useMemo(() => {
-    const q = query.trim().toLowerCase()
+    const q = normalizeText(query.trim())
     if (!q) return []
     return index
-      .filter(
-        (it) =>
-          it.label.toLowerCase().includes(q) ||
-          (it.keywords ?? '').toLowerCase().includes(q),
-      )
+      .filter((it) => {
+        const hay = `${normalizeText(it.label)} ${normalizeText(it.keywords ?? '')}`
+        return hay.includes(q)
+      })
       .slice(0, 12)
   }, [query, index])
+
+  /** « Eske ou te vle di » — meilleure proximité quand aucun résultat exact. */
+  const realSuggestion = useMemo(() => {
+    const raw = query.trim()
+    if (raw.length < 2) return null
+    if (itemHits.length > 0 || contactHits.length > 0 || txHits.length > 0) return null
+    const nq = normalizeText(raw)
+    let best: { item: Item; score: number } | null = null
+    for (const it of index) {
+      const candidates = [it.label, ...(it.keywords ? it.keywords.split(' ') : [])]
+      for (const cand of candidates) {
+        const nc = normalizeText(cand)
+        if (!nc) continue
+        const score = similarity(nq, nc)
+        if (!best || score > best.score) best = { item: it, score }
+      }
+    }
+    if (best && best.score >= 0.55) return best.item
+    return null
+  }, [query, itemHits, contactHits, txHits, index])
 
   const remember = (label: string) => {
     setRecents((r) => {
@@ -179,7 +198,14 @@ export function GlobalSearchPanel({ onClose }: { onClose: () => void }) {
     })
   }
 
-  // Résultats groupés par catégorie.
+  /** Navigation + surlignage du bloc ciblé si l'entrée en a un. */
+  const navigateItem = (it: Item, searchLabel?: string) => {
+    if (searchLabel) remember(searchLabel)
+    it.go(nav)
+    onClose()
+    if (it.targetId) highlightElement(it.targetId)
+  }
+
   const grouped = useMemo(() => {
     const map = new Map<Category, Item[]>()
     for (const it of itemHits) {
@@ -277,14 +303,11 @@ export function GlobalSearchPanel({ onClose }: { onClose: () => void }) {
               Aksè rapid
             </h2>
             <div className="grid grid-cols-2 gap-2">
-              {index.slice(0, 4).map((it) => (
+              {index.slice(0, 6).map((it) => (
                 <button
                   key={it.key}
                   type="button"
-                  onClick={() => {
-                    it.go(nav)
-                    onClose()
-                  }}
+                  onClick={() => navigateItem(it)}
                   className="flex items-center gap-2.5 rounded-2xl bg-card p-3.5 text-left ring-1 ring-border transition active:scale-[0.98]"
                 >
                   <span className="flex size-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -297,6 +320,21 @@ export function GlobalSearchPanel({ onClose }: { onClose: () => void }) {
           </>
         ) : (
           <>
+            {/* Suggestion floue — « Eske ou te vle di » */}
+            {realSuggestion ? (
+              <button
+                type="button"
+                onClick={() => navigateItem(realSuggestion, query.trim())}
+                className="animate-rise mt-3 flex w-full items-center gap-2.5 rounded-2xl bg-primary/8 px-4 py-3.5 text-left ring-1 ring-primary/25 transition active:scale-[0.99]"
+              >
+                <Sparkles className="size-4.5 shrink-0 text-primary" />
+                <p className="text-sm text-muted-foreground">
+                  Èske ou te vle di{' '}
+                  <span className="font-extrabold text-primary">« {realSuggestion.label} »</span> ?
+                </p>
+              </button>
+            ) : null}
+
             {/* Sections app */}
             {grouped.map(({ category, items }) => (
               <div key={category}>
@@ -308,11 +346,7 @@ export function GlobalSearchPanel({ onClose }: { onClose: () => void }) {
                     <button
                       key={it.key}
                       type="button"
-                      onClick={() => {
-                        remember(query.trim())
-                        it.go(nav)
-                        onClose()
-                      }}
+                      onClick={() => navigateItem(it, query.trim())}
                       className="flex w-full items-center gap-3 px-3.5 py-3 text-left transition hover:bg-secondary active:bg-muted"
                     >
                       <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -320,8 +354,10 @@ export function GlobalSearchPanel({ onClose }: { onClose: () => void }) {
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-bold leading-tight">{it.label}</span>
-                        {it.sub ? (
-                          <span className="block truncate text-xs text-muted-foreground">{it.sub}</span>
+                        {it.targetId ? (
+                          <span className="block truncate text-[11px] text-muted-foreground">
+                            Blok nan paj la - pou w sere w
+                          </span>
                         ) : null}
                       </span>
                     </button>
@@ -392,7 +428,7 @@ export function GlobalSearchPanel({ onClose }: { onClose: () => void }) {
               </div>
             ) : null}
 
-            {grouped.length === 0 && contactHits.length === 0 && txHits.length === 0 ? (
+            {grouped.length === 0 && contactHits.length === 0 && txHits.length === 0 && !realSuggestion ? (
               <p className="mt-16 text-center text-sm text-muted-foreground">
                 Pa gen rezilta pou « {query} ».
               </p>
