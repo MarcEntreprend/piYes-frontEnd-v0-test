@@ -153,7 +153,7 @@ export function MobileRechargeScreen() {
                   <span
                     className={cn(
                       'size-2.5 rounded-full',
-                      detected.colorToken === 'accent' ? 'bg-accent' : 'bg-[var(--chart-1)]',
+                      detected.colorToken === 'accent' ? 'bg-accent' : 'bg-chart-1',
                     )}
                   />
                   {detected.name}
@@ -244,7 +244,8 @@ export function MobileRechargeScreen() {
 
         <div className="pb-4">
           <Keypad
-            className="mb-3"
+            size="sm"
+            className="mb-2"
             onKey={(d) => setAmount((a) => (a.length < 7 ? (a === '0' ? d : a + d) : a))}
             onDelete={() => setAmount((a) => a.slice(0, -1))}
           />

@@ -112,7 +112,7 @@ export function InterbankTransferScreen() {
       />
 
       {step === 'form' ? (
-        <div className="no-scrollbar flex flex-1 flex-col overflow-y-auto px-6 pb-4">
+        <div className="no-scrollbar min-h-0 flex flex-1 flex-col overflow-y-auto px-6 pb-4">
           {/* Source */}
           <p className="text-sm font-semibold text-muted-foreground">Soti nan</p>
           <div className="no-scrollbar mt-2 flex gap-2 overflow-x-auto pb-1">
@@ -150,9 +150,9 @@ export function InterbankTransferScreen() {
             </button>
           </div>
 
-          {/* Destination */}
-          <p className="text-sm font-semibold text-muted-foreground">Vini nan</p>
-          <div className="no-scrollbar mt-2 flex flex-col gap-2 overflow-y-auto">
+          {/* Destination — chips horizontales (gain de place, cohérent avec Soti nan) */}
+          <p className="mt-4 text-sm font-semibold text-muted-foreground">Vini nan</p>
+          <div className="no-scrollbar mt-2 flex gap-2 overflow-x-auto pb-1">
             {bankOptions.map((b) => {
               const on = destId === b.id
               return (
@@ -161,22 +161,22 @@ export function InterbankTransferScreen() {
                   type="button"
                   onClick={() => setDestId(b.id)}
                   className={cn(
-                    'flex items-center gap-3 rounded-2xl p-3.5 text-left ring-1 transition',
-                    on ? 'bg-primary/6 ring-primary' : 'bg-card ring-border',
+                    'flex shrink-0 items-center gap-2 rounded-full border-2 py-2 pl-2 pr-4 transition-all active:scale-95',
+                    on ? 'border-primary bg-primary/6' : 'border-transparent bg-secondary',
                   )}
                 >
                   <span
                     className={cn(
-                      'flex size-10 items-center justify-center rounded-xl text-xs font-extrabold',
+                      'flex size-7 items-center justify-center rounded-full text-[10px] font-extrabold',
                       avatarBg[b.logoColor] ?? avatarBg.primary,
                     )}
                   >
                     {b.shortName}
                   </span>
-                  <span className="flex-1 font-semibold">{b.name}</span>
+                  <span className="text-[13px] font-bold">{b.name}</span>
                   {on ? (
-                    <span className="flex size-5 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                      <Check className="size-3.5" strokeWidth={3} />
+                    <span className="flex size-4 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                      <Check className="size-3" strokeWidth={3} />
                     </span>
                   ) : null}
                 </button>
@@ -239,7 +239,8 @@ export function InterbankTransferScreen() {
 
           <div className="pb-4">
             <Keypad
-              className="mb-3"
+            size="sm"
+            className="mb-2"
               onKey={(d) => setAmount((a) => (a.length < 8 ? (a === '0' ? d : a + d) : a))}
               onDelete={() => setAmount((a) => a.slice(0, -1))}
             />

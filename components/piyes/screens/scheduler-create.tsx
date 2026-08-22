@@ -148,7 +148,7 @@ export function SchedulerCreateScreen() {
         subtitle={`${scheduledPayments.length} deja aktif`}
       />
 
-      <div className="no-scrollbar flex flex-1 flex-col overflow-y-auto px-6 pb-4">
+      <div className="no-scrollbar min-h-0 flex flex-1 flex-col overflow-y-auto px-6 pb-4">
         <Field
           label="Tit"
           icon={CalendarClock}
@@ -274,7 +274,8 @@ export function SchedulerCreateScreen() {
 
         <div className="pb-4">
           <Keypad
-            className="mb-3"
+            size="sm"
+            className="mb-2"
             onKey={(d) => setAmount((a) => (a.length < 7 ? (a === '0' ? d : a + d) : a))}
             onDelete={() => setAmount((a) => a.slice(0, -1))}
           />

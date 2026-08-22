@@ -133,7 +133,7 @@ export function InternationalTransferScreen() {
         </div>
       ) : (
         /* --------------------------------------------------------- Form */
-        <div className="no-scrollbar flex flex-1 flex-col overflow-y-auto px-6 pb-4">
+        <div className="no-scrollbar min-h-0 flex flex-1 flex-col overflow-y-auto px-6 pb-4">
           {/* Country */}
           <p className="text-sm font-semibold text-muted-foreground">Peyi destinasyon</p>
           <button
@@ -148,7 +148,8 @@ export function InternationalTransferScreen() {
 
           {/* Method */}
           <p className="mt-4 text-sm font-semibold text-muted-foreground">Metòd</p>
-          <div className="mt-2 flex flex-col gap-2">
+          {/* Méthodes — chips horizontales + info contextuelle (gain de place) */}
+          <div className="mt-2 grid grid-cols-3 gap-1.5 rounded-2xl bg-secondary p-1.5">
             {methods.map((m) => {
               const on = method === m.id
               return (
@@ -157,26 +158,20 @@ export function InternationalTransferScreen() {
                   type="button"
                   onClick={() => setMethod(m.id)}
                   className={cn(
-                    'flex items-center gap-3 rounded-2xl p-3.5 text-left ring-1 transition',
-                    on ? 'bg-primary/6 ring-primary' : 'bg-card ring-border',
+                    'flex flex-col items-center gap-1 rounded-xl py-2.5 text-[11px] font-bold transition-all',
+                    on ? 'bg-card text-primary shadow-sm' : 'text-muted-foreground',
                   )}
                 >
-                  <span className="flex size-10 items-center justify-center rounded-xl bg-secondary text-primary">
-                    <m.icon className="size-5" strokeWidth={2.2} />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-semibold leading-tight">{m.label}</span>
-                    <span className="block truncate text-xs text-muted-foreground">{m.info}</span>
-                  </span>
-                  {on ? (
-                    <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                      <Check className="size-3.5" strokeWidth={3} />
-                    </span>
-                  ) : null}
+                  <m.icon className="size-4.5" strokeWidth={2.2} />
+                  {m.label}
                 </button>
               )
             })}
           </div>
+          <p className="mt-2 px-1 text-xs text-muted-foreground">
+            <span className="font-semibold text-foreground">{methodInfo.label}</span> ·{' '}
+            {methodInfo.info}
+          </p>
 
           <Field
             className="mt-4"
@@ -235,7 +230,8 @@ export function InternationalTransferScreen() {
             </span>
           </div>
           <Keypad
-            className="mb-3"
+            size="sm"
+            className="mb-2"
             onKey={(d) => setAmount((a) => (a.length < 8 ? (a === '0' ? d : a + d) : a))}
             onDelete={() => setAmount((a) => a.slice(0, -1))}
           />
