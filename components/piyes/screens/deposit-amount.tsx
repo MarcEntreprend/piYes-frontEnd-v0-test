@@ -16,6 +16,7 @@ import { SecurePinSheet } from '../secure-pin-sheet'
 import { useNav } from '../navigation'
 import { useToast } from '../toast'
 import { linkedAccounts } from '@/lib/data/banks'
+import { recordTransaction } from '@/lib/data/transactions'
 import { currentUser, updateUserMock } from '@/lib/data/user'
 import { appConfig } from '@/lib/data/config'
 import { formatShortHTG } from '@/lib/format'
@@ -51,6 +52,18 @@ export function DepositAmountScreen() {
 
   // ------------------------------------------------------------- Success
   if (stage === 'done') {
+    // Transaction enregistrée -> reçu consultable (POST /transactions/deposit mock).
+    const tx = recordTransaction({
+      id: `live_${Date.now()}`,
+      type: 'deposit',
+      status: 'completed',
+      amountHTG: value,
+      title: account.name,
+      subtitle: isMoncash ? 'Depo MonCash' : 'Depo banke',
+      method: isMoncash ? 'moncash' : 'bank',
+      dateISO: appConfig.todayISO,
+      reference: isMoncash ? moncashReference : `PY-DP-${Math.floor(Math.random() * 9000 + 1000)}`,
+    })
     return (
       <div className="flex h-full flex-col">
         <StatusBar dark />
@@ -81,7 +94,12 @@ export function DepositAmountScreen() {
         </div>
 
         <div className="space-y-3 px-6 pb-8">
-          <PrimaryButton onClick={() => push('home')}>Fini</PrimaryButton>
+          <PrimaryButton onClick={() => push('receipt', { transactionId: tx.id })}>
+            Wè resi a
+          </PrimaryButton>
+          <PrimaryButton variant="secondary" onClick={() => push('home')}>
+            Fini
+          </PrimaryButton>
         </div>
       </div>
     )

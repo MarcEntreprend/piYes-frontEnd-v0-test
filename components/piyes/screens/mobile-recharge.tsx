@@ -11,6 +11,8 @@ import { useNav } from '../navigation'
 import { useToast } from '../toast'
 import { serviceProviders } from '@/lib/data/services'
 import { linkedAccounts } from '@/lib/data/banks'
+import { recordTransaction } from '@/lib/data/transactions'
+import { appConfig } from '@/lib/data/config'
 import { mobileOperators } from '@/lib/data/international'
 import { currentUser, updateUserMock } from '@/lib/data/user'
 import { formatShortHTG } from '@/lib/format'
@@ -29,6 +31,7 @@ export function MobileRechargeScreen() {
   const [processing, setProcessing] = useState(false)
   const [failed, setFailed] = useState<string | null>(null)
   const [receipt, setReceipt] = useState<string | null>(null)
+  const [receiptTxId, setReceiptTxId] = useState<string | null>(null)
 
   const digits = phone.replace(/\D/g, '').slice(-8)
   const prefix = digits.slice(0, 2)
@@ -57,7 +60,20 @@ export function MobileRechargeScreen() {
         return
       }
       updateUserMock({ balanceHTG: currentUser.balanceHTG - value })
-      setReceipt(`PY-RC-${Math.random().toString(36).slice(2, 7).toUpperCase()}`)
+      const ref = `PY-RC-${Math.random().toString(36).slice(2, 7).toUpperCase()}`
+      const tx = recordTransaction({
+        id: `live_${Date.now()}`,
+        type: 'payment',
+        status: 'completed',
+        amountHTG: value,
+        title: provider.name,
+        subtitle: `Rechaj +509 ${digits}`,
+        method: 'piyes',
+        dateISO: appConfig.todayISO,
+        reference: ref,
+      })
+      setReceiptTxId(tx.id)
+      setReceipt(ref)
     }, 1000)
   }
 
@@ -80,7 +96,14 @@ export function MobileRechargeScreen() {
           </div>
         </div>
         <div className="space-y-3 px-6 pb-8">
-          <PrimaryButton variant="onPrimary" className="bg-white text-success" onClick={() => push('home')}>
+          <PrimaryButton
+            variant="onPrimary"
+            className="bg-white text-success"
+            onClick={() => push('receipt', { transactionId: receiptTxId ?? '' })}
+          >
+            Wè resi a
+          </PrimaryButton>
+          <PrimaryButton variant="onPrimary" className="bg-white/15 !text-white ring-1 ring-white/25" onClick={() => push('home')}>
             Fini
           </PrimaryButton>
           <button

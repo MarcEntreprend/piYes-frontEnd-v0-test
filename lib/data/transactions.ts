@@ -53,3 +53,12 @@ export const transactions: Transaction[] = [...mockTransactions, ...mockGenerate
     intl: tx.type === 'INTERNATIONAL',
   }))
   .sort((a, b) => +new Date(b.dateISO) - +new Date(a.dateISO))
+
+// ---------------------------------- opérations live (post-transaction)
+// Chaque succès d'un flux (send/deposit/recharge/interbank/intl/request)
+// enregistre une transaction ici : elle apparaît dans Aktivite et le
+// reçu /transactions/receipts/{id} devient consultable.
+export function recordTransaction(tx: Transaction): Transaction {
+  transactions.unshift(tx)
+  return tx
+}

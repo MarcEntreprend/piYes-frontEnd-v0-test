@@ -5,7 +5,7 @@ import { useNav } from '../navigation'
 import { PrimaryButton } from '../primary-button'
 import { Avatar } from '../avatar'
 import { formatShortHTG } from '@/lib/format'
-import { Check, Repeat, AlertCircle } from 'lucide-react'
+import { Check, Repeat, AlertCircle, FileText } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 /**
@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils'
 export function SendSuccessScreen() {
   const { payload, push, reset, back } = useNav()
   const failed = payload.outcome === 'failed'
+  const success = !failed
   const contact = payload.contact
   const amount = payload.amount ?? 0
   const note = payload.note
@@ -121,6 +122,18 @@ export function SendSuccessScreen() {
           Otomatikman lakay nan <span className="tabular-nums">{seconds}s</span>
         </p>
         <div className="mb-4 flex gap-3">
+          {success && payload.transactionId ? (
+            <button
+              onClick={() => push('receipt', { transactionId: payload.transactionId })}
+              className={cn(
+                'flex flex-1 items-center justify-center gap-2 rounded-2xl bg-primary-foreground/10 py-3 text-sm font-semibold transition active:scale-[0.97]',
+                failed ? 'bg-white/10' : '',
+              )}
+            >
+              <FileText className="size-4" />
+              Wè resi
+            </button>
+          ) : null}
           <button
             onClick={failed ? back : () => push('send')}
             className={cn(

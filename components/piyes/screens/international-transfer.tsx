@@ -12,6 +12,8 @@ import { useNav } from '../navigation'
 import { useToast } from '../toast'
 import { intlCountries } from '@/lib/data/international'
 import { currentUser, updateUserMock } from '@/lib/data/user'
+import { recordTransaction } from '@/lib/data/transactions'
+import { appConfig } from '@/lib/data/config'
 import { calculateFees } from '@/lib/data/finance'
 import { formatShortHTG } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -73,11 +75,24 @@ export function InternationalTransferScreen() {
         })
         return
       }
-      updateUserMock({ balanceHTG: currentUser.balanceHTG - value })
+updateUserMock({ balanceHTG: currentUser.balanceHTG - value })
+      const tx = recordTransaction({
+        id: `live_${Date.now()}`,
+        type: 'send',
+        status: 'completed',
+        amountHTG: value,
+        title: name.trim(),
+        subtitle: `Vireman ${country.name} - ${methodInfo.label}`,
+        method: 'bank',
+        dateISO: appConfig.todayISO,
+        reference: `PY-INTL-${Math.floor(Math.random() * 9000 + 1000)}`,
+        intl: true,
+      })
       push('send-success', {
         outcome: 'success',
         amount: value,
-        note: `Vireman ${country.name} — ${methodInfo.label}`,
+        transactionId: tx.id,
+        note: `Vireman ${country.name} - ${methodInfo.label}`,
         authCode: Math.random().toString(36).slice(2, 8).toUpperCase(),
       })
     }, 1100)

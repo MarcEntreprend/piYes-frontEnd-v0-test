@@ -11,6 +11,8 @@ import { useNav } from '../navigation'
 import { useToast } from '../toast'
 import { bankOptions, linkedAccounts } from '@/lib/data/banks'
 import { currentUser, updateUserMock } from '@/lib/data/user'
+import { recordTransaction } from '@/lib/data/transactions'
+import { appConfig } from '@/lib/data/config'
 import { calculateFees } from '@/lib/data/finance'
 import { formatShortHTG } from '@/lib/format'
 import { avatarBg } from '../tokens'
@@ -93,10 +95,21 @@ export function InterbankTransferScreen() {
       if (source.kind === 'wallet') {
         updateUserMock({ balanceHTG: currentUser.balanceHTG - total })
       }
+      const tx = recordTransaction({
+        id: `live_${Date.now()}`,
+        type: 'send',
+        status: 'completed',
+        amountHTG: value,
+        title: dest?.name ?? 'Bank',
+        subtitle: note || 'Vireman bankè',
+        method: 'bank',
+        dateISO: appConfig.todayISO,
+        reference: `PY-IB-${Math.floor(Math.random() * 9000 + 1000)}`,
+      })
       push('send-success', {
         outcome: 'success',
         amount: value,
-        note: note || 'Vireman bankè',
+        transactionId: tx.id,
         authCode: Math.random().toString(36).slice(2, 8).toUpperCase(),
       })
     }, 1000)
