@@ -146,7 +146,16 @@ function PiyesShell() {
   const { showToast } = useToast()
 
   const [stack, setStack] = useState<StackEntry[]>([
-    { screen: 'onboarding', payload: {}, key: 0 },
+    // Onboarding joué yon sèl fwa — apre sa, dirèkteman welcome.
+    (() => {
+      try {
+        return localStorage.getItem('piyes-onboarding-seen') === '1'
+          ? { screen: 'welcome' as ScreenName, payload: {}, key: 0 }
+          : { screen: 'onboarding' as ScreenName, payload: {}, key: 0 }
+      } catch {
+        return { screen: 'onboarding' as ScreenName, payload: {}, key: 0 }
+      }
+    })(),
   ])
   const [anim, setAnim] = useState<'in' | 'back'>('in')
   const keyRef = useMemo(() => ({ n: 1 }), [])

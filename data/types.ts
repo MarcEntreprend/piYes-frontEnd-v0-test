@@ -506,6 +506,7 @@ export type AppConfig = {
   statusBarTime: string
   todayISO: string
   defaultLoginPassword: string
+  mockOtpCode: string // kod OTP demen — tout flux (login/register/forgot)
   quickAmounts: number[] // HTG gourdes
   fallbackContactName: string
   fallbackContactInitials: string

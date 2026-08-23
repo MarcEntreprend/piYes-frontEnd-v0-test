@@ -20,6 +20,8 @@ import { ScreenHeader } from '../screen-header'
 import { PrimaryButton } from '../primary-button'
 import { useNav } from '../navigation'
 import { useToast } from '../toast'
+import { currentUser } from '@/lib/data/user'
+import { mockUserSearch } from '@/data'
 import { cn } from '@/lib/utils'
 
 type Mode = 'individual' | 'business'
@@ -52,12 +54,42 @@ export function RegisterScreen() {
   const [missingOpen, setMissingOpen] = useState<string[] | null>(null)
 
   // Validations live par champ (v0 indVal/bizVal).
+    // Unicité email / téléphone — vérifiée contre les comptes existants (mock
+  // de la validation serveur POST /auth/signup -> code TAKEN).
+  const emailTaken = useMemo(
+    () =>
+      EMAIL_RE.test(email) &&
+      [currentUser.email, ...mockUserSearch.map((u) => u.email)]
+        .filter(Boolean)
+        .some((e) => e!.toLowerCase() === email.trim().toLowerCase()),
+    [email],
+  )
+  const phoneTaken = useMemo(() => {
+    const digits = phone.replace(/\D/g, '')
+    if (digits.length < 8) return false
+    return [currentUser.phone, ...mockUserSearch.map((u) => u.phone ?? '')]
+      .filter(Boolean)
+      .some((p) => p.replace(/\D/g, '').endsWith(digits))
+  }, [phone])
+
+  // Force du mot de passe : longueur + variété (casse, chiffre, symbole).
+  const pwdStrength = useMemo(() => {
+    let s = 0
+    if (password.length >= 6) s++
+    if (password.length >= 10) s++
+    if (/[a-z]/.test(password) && /[A-Z]/.test(password)) s++
+    if (/\d/.test(password) && /[^a-zA-Z0-9]/.test(password)) s++
+    return Math.min(s, 3) // 0..3
+  }, [password])
+
   const v = useMemo(() => {
     if (mode === 'individual') {
       return {
         firstName: firstName.trim().length >= 2,
         lastName: lastName.trim().length >= 2,
-        contact: EMAIL_RE.test(email) || phone.replace(/\D/g, '').length >= 8,
+        contact:
+          (EMAIL_RE.test(email) && !emailTaken) ||
+          (phone.replace(/\D/g, '').length >= 8 && !phoneTaken),
         password: password.length >= 6,
         confirm: confirm.length > 0 && confirm === password,
       }
@@ -65,12 +97,16 @@ export function RegisterScreen() {
     return {
       firstName: companyName.trim().length >= 2,
       lastName: repName.trim().length >= 2,
-      contact: EMAIL_RE.test(email) && phone.replace(/\D/g, '').length >= 8,
+      contact:
+        EMAIL_RE.test(email) &&
+        phone.replace(/\D/g, '').length >= 8 &&
+        !emailTaken &&
+        !phoneTaken,
       password: password.length >= 6,
       confirm: confirm.length > 0 && confirm === password,
       extra: sector.trim().length >= 2 && nif.trim().length >= 5 && address.trim().length >= 3,
     }
-  }, [mode, firstName, lastName, email, phone, password, confirm, companyName, repName, sector, nif, address])
+  }, [mode, firstName, lastName, email, phone, password, confirm, companyName, repName, sector, nif, address, emailTaken, phoneTaken])
 
   const allOk = Object.values(v).every(Boolean)
 
@@ -90,7 +126,10 @@ export function RegisterScreen() {
     }
     // POST /auth/signup (mock).
     showToast('Kont ou kreye!', 'success')
-    push('otp')
+    push('otp', {
+      channel: EMAIL_RE.test(email) ? 'email' : 'sms',
+      destination: EMAIL_RE.test(email) ? email : `+509 ${phone}`,
+    })
   }
 
   return (
@@ -198,6 +237,53 @@ export function RegisterScreen() {
               onChange={(val) => setTag('@' + val.toLowerCase().replace(/[^a-z0-9_@]/g, ''))}
             />
           )}
+
+          {/* Force du mot de passe */}
+          {password.length > 0 ? (
+            <div className="flex items-center gap-2 px-1">
+              <div className="flex flex-1 gap-1">
+                {[0, 1, 2].map((i) => (
+                  <span
+                    key={i}
+                    className={cn(
+                      'h-1.5 flex-1 rounded-full transition-colors duration-200',
+                      pwdStrength > i
+                        ? pwdStrength === 1
+                          ? 'bg-destructive'
+                          : pwdStrength === 2
+                            ? 'bg-accent'
+                            : 'bg-success'
+                        : 'bg-input',
+                    )}
+                  />
+                ))}
+              </div>
+              <span
+                className={cn(
+                  'text-[11px] font-bold',
+                  pwdStrength === 1
+                    ? 'text-destructive'
+                    : pwdStrength === 2
+                      ? 'text-accent'
+                      : 'text-success',
+                )}
+              >
+                {pwdStrength === 1 ? 'Fèb' : pwdStrength === 2 ? 'Mwayèn' : 'Fò'}
+              </span>
+            </div>
+          ) : null}
+
+          {/* Unicité email / téléphone */}
+          {emailTaken ? (
+            <p className="px-1 text-xs font-semibold text-destructive">
+              Imèl sa a deja gen yon kont piYès.
+            </p>
+          ) : null}
+          {phoneTaken ? (
+            <p className="px-1 text-xs font-semibold text-destructive">
+              Nimewo sa a deja gen yon kont piYès.
+            </p>
+          ) : null}
 
           {/* Passwords */}
           <div>

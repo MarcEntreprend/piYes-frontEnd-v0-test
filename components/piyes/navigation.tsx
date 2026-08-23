@@ -78,6 +78,9 @@ export type NavPayload = {
   txId?: string
   authCode?: string
   payerName?: string
+  // OTP (canal + destination affichés à l'écran de vérification)
+  channel?: 'sms' | 'email'
+  destination?: string
 }
 
 export type Tab = 'home' | 'activity' | 'wallet' | 'profile'

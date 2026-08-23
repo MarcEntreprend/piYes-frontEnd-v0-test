@@ -27,8 +27,18 @@ export function OnboardingScreen() {
   const Icon = slideIcons[slide.icon]
   const isLast = step === slides.length - 1
 
+  /** Marque l'onboarding comme vu (persisté) puis passe à l'accueil public. */
+  const complete = () => {
+    try {
+      localStorage.setItem('piyes-onboarding-seen', '1')
+    } catch {
+      /* noop */
+    }
+    push('welcome')
+  }
+
   const next = () => {
-    if (isLast) push('welcome')
+    if (isLast) complete()
     else setStep((s) => s + 1)
   }
 
@@ -50,7 +60,7 @@ export function OnboardingScreen() {
         <Logo className="[&_span]:text-primary-foreground" />
         <button
           type="button"
-          onClick={() => push('welcome')}
+          onClick={complete}
           className="rounded-full px-4 py-2 text-sm font-bold text-primary-foreground/80 transition hover:bg-white/10 active:scale-95"
         >
           Pase

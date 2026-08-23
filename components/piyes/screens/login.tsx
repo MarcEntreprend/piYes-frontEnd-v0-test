@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   Phone,
   Lock,
@@ -56,7 +56,10 @@ export function LoginScreen() {
     }
     // POST /auth/login (mock) — MFA si nouvo aparèy.
     setError(null)
-    push('otp')
+    push('otp', {
+      channel: isEmail ? 'email' : 'sms',
+      destination: identifier,
+    })
   }
 
   const social = (name: string) => showToast(`${name} — bientôt disponible.`, 'info')
@@ -103,6 +106,7 @@ export function LoginScreen() {
                     setError(null)
                   }}
                   inputMode={identifier.includes('@') ? 'email' : 'tel'}
+                  autoComplete="username"
                   placeholder="ou@egzanp.com · +509 3441 2288"
                   className="h-14 w-full bg-transparent text-base font-medium outline-none placeholder:text-muted-foreground/60"
                 />
@@ -138,7 +142,7 @@ export function LoginScreen() {
                   label="Modpas"
                   icon={Lock}
                   type={show ? 'text' : 'password'}
-                  placeholder="••••••••"
+                  autoComplete="current-password"
                   value={password}
                   onChange={(e) => {
                     setPassword(e.target.value)
@@ -214,7 +218,18 @@ export function LoginScreen() {
 }
 
 function OfflineBanner() {
-  const [online] = useState(() => navigator.onLine)
+  // Réactif : suit les changements de connexion pendant que l'écran est ouvert.
+  const [online, setOnline] = useState(() => navigator.onLine)
+  useEffect(() => {
+    const on = () => setOnline(true)
+    const off = () => setOnline(false)
+    window.addEventListener('online', on)
+    window.addEventListener('offline', off)
+    return () => {
+      window.removeEventListener('online', on)
+      window.removeEventListener('offline', off)
+    }
+  }, [])
   if (online) return null
   return (
     <div className="flex items-center justify-center gap-2 bg-destructive py-2 text-white">
