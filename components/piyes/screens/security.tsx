@@ -16,32 +16,12 @@ import { ScreenHeader } from "../screen-header";
 import { PrimaryButton } from "../primary-button";
 import { PinOverlay } from "../pin-overlay";
 import { useNav } from "../navigation";
+import { Toggle } from "../toggle";
 import { useToast } from "../toast";
 import { appConfig } from "@/lib/data/config";
 import { currentUser } from "@/lib/data/user";
 import { mockUserDeleted } from "@/data";
 import { cn } from "@/lib/utils";
-
-function Toggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
-  return (
-    <button
-      role="switch"
-      aria-checked={on}
-      onClick={onToggle}
-      className={cn(
-        "relative h-7 w-12 shrink-0 rounded-full transition-colors",
-        on ? "bg-primary" : "bg-input",
-      )}
-    >
-      <span
-        className={cn(
-          "absolute top-0.5 size-6 rounded-full bg-white shadow transition-transform",
-          on ? "translate-x-5.5" : "translate-x-0.5",
-        )}
-      />
-    </button>
-  );
-}
 
 export function SecurityScreen() {
   const defaults = appConfig.securityDefaults;
@@ -189,7 +169,9 @@ export function SecurityScreen() {
           <span className="flex size-9 items-center justify-center rounded-xl bg-destructive/10 text-destructive">
             <Trash2 className="size-4.5" strokeWidth={2.1} />
           </span>
-          <span className="flex-1 font-semibold text-destructive">Efase kont mwen</span>
+          <span className="flex-1 font-semibold text-destructive">
+            Efase kont mwen
+          </span>
           <ChevronRight className="size-4 text-muted-foreground" />
         </button>
       </div>
@@ -211,8 +193,9 @@ export function SecurityScreen() {
               </span>
               <h2 className="mt-4 text-lg font-extrabold">Efase kont ou?</h2>
               <p className="mt-1 max-w-72 text-sm leading-relaxed text-muted-foreground">
-                Kont <span className="font-bold">{currentUser.tag}</span> ap efase definitivman,
-                ansanm ak balans ou, istwa ou ak kontak ou. Aksyon sa a pa ka defèt.
+                Kont <span className="font-bold">{currentUser.tag}</span> ap
+                efase definitivman, ansanm ak balans ou, istwa ou ak kontak ou.
+                Aksyon sa a pa ka defèt.
               </p>
               {deleteArmed ? (
                 <p className="mt-4 rounded-2xl bg-destructive/10 px-4 py-2 text-xs font-bold text-destructive">
@@ -224,13 +207,18 @@ export function SecurityScreen() {
                   className={cn("bg-destructive shadow-destructive/25")}
                   onClick={() =>
                     deleteArmed
-                      ? (setShowDelete(false), showToast("Kont ou efase.", "info"), reset("welcome"))
+                      ? (setShowDelete(false),
+                        showToast("Kont ou efase.", "info"),
+                        reset("welcome"))
                       : setDeleteArmed(true)
                   }
                 >
                   {deleteArmed ? "Fèmen" : "Wi, efase kont mwen"}
                 </PrimaryButton>
-                <PrimaryButton variant="secondary" onClick={() => setShowDelete(false)}>
+                <PrimaryButton
+                  variant="secondary"
+                  onClick={() => setShowDelete(false)}
+                >
                   Anile
                 </PrimaryButton>
               </div>
@@ -270,10 +258,20 @@ export function SecurityScreen() {
             </p>
             <div className="mt-4 space-y-2">
               {devices.map((d) => (
-                <div key={d.id} className="flex items-center gap-3 rounded-2xl bg-secondary p-3.5">
-                  <Smartphone className={cn("size-5 shrink-0", d.current ? "text-success" : "text-muted-foreground")} />
+                <div
+                  key={d.id}
+                  className="flex items-center gap-3 rounded-2xl bg-secondary p-3.5"
+                >
+                  <Smartphone
+                    className={cn(
+                      "size-5 shrink-0",
+                      d.current ? "text-success" : "text-muted-foreground",
+                    )}
+                  />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-bold leading-tight">{d.name}</p>
+                    <p className="truncate text-sm font-bold leading-tight">
+                      {d.name}
+                    </p>
                     <p className="truncate text-xs text-muted-foreground">
                       {d.location} · {d.lastActive}
                     </p>
