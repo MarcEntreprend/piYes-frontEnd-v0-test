@@ -1,71 +1,65 @@
 import type { Contact } from '@/lib/types'
+import { mockContacts } from '@/data'
 
-// Mock contacts (other piYès users). Replace with a Supabase query later.
-export const contacts: Contact[] = [
-  {
-    id: 'ct_001',
-    name: 'Woodline Pierre',
-    tag: '@woodline',
-    phone: '+509 3 71 09 22',
-    initials: 'WP',
-    avatarColor: 'chart-1',
-    favorite: true,
-    lastSentHTG: 2500,
-  },
-  {
-    id: 'ct_002',
-    name: 'Rose-Berline Casimir',
-    tag: '@roseb',
-    phone: '+509 4 12 88 01',
-    initials: 'RC',
-    avatarColor: 'chart-2',
-    favorite: true,
-    lastSentHTG: 3200,
-  },
-  {
-    id: 'ct_003',
-    name: 'Jonas Alcindor',
-    tag: '@jonas',
-    phone: '+509 3 90 55 47',
-    initials: 'JA',
-    avatarColor: 'chart-5',
-    favorite: true,
-  },
-  {
-    id: 'ct_004',
-    name: 'Fabiola Désir',
-    tag: '@fabiola',
-    phone: '+509 4 66 21 90',
-    initials: 'FD',
-    avatarColor: 'chart-3',
-    favorite: false,
-    lastSentHTG: 1000,
-  },
-  {
-    id: 'ct_005',
-    name: 'Kervens Louis',
-    tag: '@kervens',
-    phone: '+509 3 22 47 13',
-    initials: 'KL',
-    avatarColor: 'chart-4',
-    favorite: false,
-  },
-  {
-    id: 'ct_006',
-    name: 'Manuela Charles',
-    tag: '@manuela',
-    phone: '+509 4 80 33 76',
-    initials: 'MC',
-    avatarColor: 'chart-1',
-    favorite: false,
-  },
-  {
-    id: 'ct_007',
-    name: 'Steevens Joseph',
-    tag: '@steevens',
-    phone: '+509 3 55 90 12',
-    initials: 'SJ',
-    avatarColor: 'chart-2',
-    favorite: false,
-  },
-]
+// Mutable contacts store — survives screen navigation within the session.
+// Favoris persistés en localStorage (v0 piyes_show_balance pattern).
+const FAV_KEY = 'piyes-fav-contacts'
+
+function loadFavorites(): Set<string> {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(FAV_KEY) ?? '[]') as string[])
+  } catch {
+    return new Set()
+  }
+}
+
+export const contacts: Contact[] = mockContacts.map((c) => ({
+  id: c.id,
+  name: c.name,
+  tag: c.tag,
+  phone: c.phone ?? '',
+  avatarUrl: c.avatarUrl,
+  initials: c.initials ?? c.name.slice(0, 2).toUpperCase(),
+  avatarColor: c.avatarColor ?? 'primary',
+  favorite: c.favorite ?? false,
+  lastSentHTG: c.lastSentHTG,
+}))
+
+// Applique les favoris persistés.
+const savedFavs = typeof window !== 'undefined' ? loadFavorites() : new Set<string>()
+if (savedFavs.size > 0) {
+  for (const c of contacts) c.favorite = savedFavs.has(c.id)
+}
+
+export function persistFavorites() {
+  try {
+    localStorage.setItem(
+      FAV_KEY,
+      JSON.stringify(contacts.filter((c) => c.favorite).map((c) => c.id)),
+    )
+  } catch {
+    /* noop */
+  }
+}
+
+export function toggleFavorite(id: string): boolean {
+  const c = contacts.find((x) => x.id === id)
+  if (!c) return false
+  c.favorite = !c.favorite
+  persistFavorites()
+  return c.favorite
+}
+
+export function addContact(c: Contact) {
+  contacts.unshift(c)
+}
+
+export function updateContact(id: string, patch: Partial<Contact>) {
+  const c = contacts.find((x) => x.id === id)
+  if (c) Object.assign(c, patch)
+}
+
+export function removeContact(id: string) {
+  const i = contacts.findIndex((x) => x.id === id)
+  if (i >= 0) contacts.splice(i, 1)
+}

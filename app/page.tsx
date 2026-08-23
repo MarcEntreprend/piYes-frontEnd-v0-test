@@ -1,5 +1,5 @@
-import { PiyesApp } from "@/components/piyes/app";
+import { PiyesApp } from '@/components/piyes/app'
 
 export default function Page() {
-  return <PiyesApp />;
+  return <PiyesApp />
 }

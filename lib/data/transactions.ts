@@ -1,98 +1,64 @@
 import type { Transaction } from '@/lib/types'
+import { mockTransactions, mockGeneratedTransactions } from '@/data'
 
-// Mock transaction history. Replace with a Supabase `transactions` table later.
-export const transactions: Transaction[] = [
-  {
-    id: 'tx_001',
-    type: 'receive',
-    status: 'completed',
-    amountHTG: 5000,
-    title: 'Woodline Pierre',
-    subtitle: 'Ou resevwa lajan',
-    counterpartyTag: '@woodline',
-    method: 'piyes',
-    note: 'Mèsi anpil frè!',
-    dateISO: '2026-08-13T09:24:00',
-    reference: 'PY-8842-AK21',
-  },
-  {
-    id: 'tx_002',
-    type: 'payment',
-    status: 'completed',
-    amountHTG: 1250,
-    title: 'Épicerie Ti Machann',
-    subtitle: 'Peman pa QR',
-    method: 'qr',
-    dateISO: '2026-08-12T18:02:00',
-    reference: 'PY-7710-QR08',
-  },
-  {
-    id: 'tx_003',
-    type: 'deposit',
-    status: 'completed',
-    amountHTG: 10000,
-    title: 'Depo MonCash',
-    subtitle: 'Recharge kont ou',
-    method: 'moncash',
-    dateISO: '2026-08-12T11:40:00',
-    reference: 'PY-6621-MC55',
-  },
-  {
-    id: 'tx_004',
-    type: 'send',
-    status: 'completed',
-    amountHTG: 3200,
-    title: 'Rose-Berline Casimir',
-    subtitle: 'Voye lajan',
-    counterpartyTag: '@roseb',
-    method: 'piyes',
-    note: 'Pou lekòl la',
-    dateISO: '2026-08-11T15:18:00',
-    reference: 'PY-5540-SN12',
-  },
-  {
-    id: 'tx_005',
-    type: 'withdraw',
-    status: 'pending',
-    amountHTG: 7500,
-    title: 'Retrè Unibank',
-    subtitle: 'N ap trete...',
-    method: 'bank',
-    dateISO: '2026-08-11T08:05:00',
-    reference: 'PY-4432-WD90',
-  },
-  {
-    id: 'tx_006',
-    type: 'payment',
-    status: 'completed',
-    amountHTG: 850,
-    title: 'Digicel — Rechaj',
-    subtitle: 'Achte minit',
-    method: 'moncash',
-    dateISO: '2026-08-10T20:47:00',
-    reference: 'PY-3390-PM33',
-  },
-  {
-    id: 'tx_007',
-    type: 'receive',
-    status: 'completed',
-    amountHTG: 15000,
-    title: 'Transfè entènasyonal',
-    subtitle: 'Depi Miami, USA',
-    method: 'bank',
-    dateISO: '2026-08-09T13:30:00',
-    reference: 'PY-2201-IN77',
-  },
-  {
-    id: 'tx_008',
-    type: 'send',
-    status: 'failed',
-    amountHTG: 2000,
-    title: 'Jonas Alcindor',
-    subtitle: 'Voye lajan',
-    counterpartyTag: '@jonas',
-    method: 'piyes',
-    dateISO: '2026-08-08T10:12:00',
-    reference: 'PY-1180-SN04',
-  },
-]
+// Maps OpenAPI transaction types + role to the UI transaction type.
+// Centimes HTG → gourdes HTG (amount / 100).
+function toUiType(
+  type: (typeof mockTransactions)[number]['type'],
+  role: (typeof mockTransactions)[number]['role'],
+): Transaction['type'] {  switch (type) {
+    case 'DEPOSIT':
+      return 'deposit'
+    case 'WITHDRAW':
+    case 'INTERBANK_OUT':
+      return 'withdraw'
+    case 'TRANSFER':
+    case 'INTERNATIONAL':
+      return role === 'RECEIVER' ? 'receive' : 'send'
+    case 'CARD_PAYMENT':
+    case 'RECHARGE':
+    case 'SCHEDULED':
+      return 'payment'
+    case 'REQUEST':
+      return 'receive'
+  }
+}
+
+function toUiStatus(status: (typeof mockTransactions)[number]['status']): Transaction['status'] {
+  switch (status) {
+    case 'COMPLETED':
+      return 'completed'
+    case 'PENDING':
+      return 'pending'
+    case 'FAILED':
+      return 'failed'
+  }
+}
+
+// Transaction history — sourced exclusively from /data (transactions domain).
+// 10 entrées curatées + historique généré déterministe (pagination, rapports).
+export const transactions: Transaction[] = [...mockTransactions, ...mockGeneratedTransactions]
+  .map((tx) => ({
+    id: tx.id,
+    type: toUiType(tx.type, tx.role),
+    status: toUiStatus(tx.status),
+    amountHTG: Math.abs(tx.amount) / 100,
+    title: tx.title ?? tx.counterpartyName ?? 'piYès',
+    subtitle: tx.subtitle ?? tx.description ?? '',
+    counterpartyTag: tx.counterpartyTag,
+    method: (tx.method ?? 'piyes') as Transaction['method'],
+    note: tx.description,
+    dateISO: tx.date,
+    reference: tx.reference ?? '',
+    intl: tx.type === 'INTERNATIONAL',
+  }))
+  .sort((a, b) => +new Date(b.dateISO) - +new Date(a.dateISO))
+
+// ---------------------------------- opérations live (post-transaction)
+// Chaque succès d'un flux (send/deposit/recharge/interbank/intl/request)
+// enregistre une transaction ici : elle apparaît dans Aktivite et le
+// reçu /transactions/receipts/{id} devient consultable.
+export function recordTransaction(tx: Transaction): Transaction {
+  transactions.unshift(tx)
+  return tx
+}

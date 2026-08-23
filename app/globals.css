@@ -136,6 +136,47 @@
   --sidebar-ring: oklch(0.65 0.16 258);
 }
 
+/* Thème alternatif « blè sann » — gris-bleu discret, sobre. */
+html[data-theme='blue-ash'] {
+  color-scheme: light;
+  --background: oklch(0.975 0.006 240);
+  --foreground: oklch(0.24 0.02 240);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.24 0.02 240);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.24 0.02 240);
+  --primary: oklch(0.52 0.06 245);
+  --primary-foreground: oklch(0.99 0.004 240);
+  --secondary: oklch(0.955 0.007 240);
+  --secondary-foreground: oklch(0.3 0.03 240);
+  --muted: oklch(0.96 0.005 240);
+  --muted-foreground: oklch(0.53 0.02 240);
+  --accent: oklch(0.62 0.09 35);
+  --accent-foreground: oklch(0.99 0.004 40);
+  --success: oklch(0.66 0.13 155);
+  --success-foreground: oklch(0.99 0.005 155);
+  --destructive: oklch(0.58 0.21 25);
+  --border: oklch(0.91 0.007 240);
+  --input: oklch(0.91 0.007 240);
+  --ring: oklch(0.52 0.06 245);
+  --chart-1: oklch(0.52 0.06 245);
+  --chart-2: oklch(0.62 0.09 35);
+  --chart-3: oklch(0.66 0.13 155);
+  --chart-4: oklch(0.74 0.11 85);
+  --chart-5: oklch(0.58 0.1 300);
+}
+
+/* Tailles de police utilisateur (rem-based → tout l'UI suit). */
+html[data-font-size='sm'] {
+  font-size: 87.5%;
+}
+html[data-font-size='lg'] {
+  font-size: 112.5%;
+}
+html[data-font-size='xl'] {
+  font-size: 125%;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -167,6 +208,28 @@
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+@keyframes piyes-slide-in {
+  from {
+    opacity: 0.4;
+    transform: translateX(48px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes piyes-slide-back {
+  from {
+    opacity: 0.4;
+    transform: translateX(-48px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
   }
 }
 
@@ -206,4 +269,20 @@
 }
 .animate-scan {
   animation: piyes-scan 2s ease-in-out infinite;
+}
+
+/* Surlignage d'un bloc ciblé par la recherche globale — couleur du thème courant. */
+@keyframes piyes-flash-ring {
+  0%, 100% {
+    box-shadow: 0 0 0 0 transparent;
+    background-color: transparent;
+  }
+  15%, 70% {
+    box-shadow: 0 0 0 3px var(--ring);
+    background-color: color-mix(in oklab, var(--ring) 10%, transparent);
+  }
+}
+.piyes-flash-target {
+  animation: piyes-flash-ring 2.4s ease-in-out both;
+  border-radius: 1rem;
 }

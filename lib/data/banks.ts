@@ -1,44 +1,64 @@
-import type { BankOption, LinkedAccount } from '@/lib/types'
-
+import type { BankOption, LinkedAccount, Transaction } from '@/lib/types'
+import {
+  mockBanksAvailable,
+  mockLinkedAccounts,
+  mockBankTransactions,
+  mockWithdrawAgents,
+} from '@/data'
 // Haitian banks + MonCash available for linking.
-export const bankOptions: BankOption[] = [
-  { id: 'bk_unibank', name: 'Unibank', shortName: 'UNI', logoColor: 'chart-1' },
-  { id: 'bk_sogebank', name: 'Sogebank', shortName: 'SGB', logoColor: 'chart-3' },
-  { id: 'bk_bnc', name: 'Banque Nationale de Crédit', shortName: 'BNC', logoColor: 'chart-2' },
-  { id: 'bk_capital', name: 'Capital Bank', shortName: 'CAP', logoColor: 'chart-5' },
-  { id: 'bk_buh', name: 'BUH', shortName: 'BUH', logoColor: 'chart-4' },
-  { id: 'bk_citi', name: 'Citibank Haïti', shortName: 'CITI', logoColor: 'chart-1' },
-]
+// Sourced exclusively from /data (banks domain).
+export const bankOptions: BankOption[] = mockBanksAvailable.map((b) => ({
+  id: b.id,
+  name: b.name,
+  shortName: b.shortName,
+  logoColor: b.logoColor ?? 'primary',
+}))
 
 // Accounts the current user has already linked.
-export const linkedAccounts: LinkedAccount[] = [
-  {
-    id: 'la_001',
-    kind: 'moncash',
-    name: 'MonCash (Digicel)',
-    shortName: 'MC',
-    masked: '•••• 88',
-    balanceHTG: 12400,
-    primary: true,
-    logoColor: 'accent',
-  },
-  {
-    id: 'la_002',
-    kind: 'bank',
-    name: 'Unibank',
-    shortName: 'UNI',
-    masked: '•••• 4021',
-    balanceHTG: 156300,
-    primary: false,
-    logoColor: 'chart-1',
-  },
-  {
-    id: 'la_003',
-    kind: 'bank',
-    name: 'Sogebank',
-    shortName: 'SGB',
-    masked: '•••• 7788',
-    primary: false,
-    logoColor: 'chart-3',
-  },
-]
+// Centimes HTG → gourdes HTG for the displayed balance.
+export const linkedAccounts: LinkedAccount[] = mockLinkedAccounts.map((a) => ({
+  id: a.id,
+  kind: a.kind,
+  name: a.name,
+  shortName: a.shortName,
+  masked: a.masked,
+  balanceHTG: a.balance != null ? a.balance / 100 : undefined,
+  primary: a.primary,
+  logoColor: a.logoColor ?? 'primary',
+}))
+
+// Agents / ATM pour le retrait cash — sourced exclusively from /data.
+export const withdrawAgents = mockWithdrawAgents
+
+// Transactions of a linked bank account — sourced exclusively from /data.
+export function bankTransactions(accountId: string): Transaction[] {
+  return mockBankTransactions
+    .filter((t) => t.accountId === accountId)
+    .map((t) => ({
+      id: t.id,
+      type: mapBankType(t.type, t.role),
+      status: t.status === 'COMPLETED' ? 'completed' : t.status === 'PENDING' ? 'pending' : 'failed',
+      amountHTG: Math.abs(t.amount) / 100,
+      title: t.title ?? t.counterpartyName ?? 'Bank',
+      subtitle: t.subtitle ?? t.description ?? '',
+      method: (t.method ?? 'bank') as Transaction['method'],
+      note: t.description,
+      dateISO: t.date,
+      reference: t.reference ?? '',
+    }))
+}
+
+function mapBankType(
+  type: (typeof mockBankTransactions)[number]['type'],
+  role: (typeof mockBankTransactions)[number]['role'],
+): Transaction['type'] {
+  switch (type) {
+    case 'DEPOSIT':
+      return 'deposit'
+    case 'WITHDRAW':
+    case 'INTERBANK_OUT':
+      return role === 'RECEIVER' ? 'receive' : 'withdraw'
+    default:
+      return role === 'RECEIVER' ? 'receive' : 'send'
+  }
+}
