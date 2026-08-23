@@ -1,56 +1,41 @@
-"use client";
+'use client'
 
-import { cn } from "@/lib/utils";
+import { cn } from '@/lib/utils'
 
-interface ToggleProps {
-  on: boolean;
-  onToggle: () => void;
-  disabled?: boolean;
-  className?: string;
-}
-
+/**
+ * Interrupteur unique de l'app — utilisé partout (notifs, vie prive, sécurité).
+ * Course calculée pour le rail w-12 / pastille size-6 : jamais hors champ.
+ * Couleurs 100 % thème (primary quand actif).
+ */
 export function Toggle({
   on,
   onToggle,
-  disabled = false,
-  className,
-}: ToggleProps) {
-  const TRACK_WIDTH = 48;
-  const TRACK_HEIGHT = 28;
-  const THUMB_SIZE = 20;
-  const PADDING = 3;
-
-  const translateX = on ? TRACK_WIDTH - THUMB_SIZE - PADDING * 2 : 0;
-
+  label,
+}: {
+  on: boolean
+  onToggle: () => void
+  /** Libellé pour l'accessibilité (ex. nom du réglage). */
+  label?: string
+}) {
   return (
     <button
+      type="button"
       role="switch"
       aria-checked={on}
+      aria-label={label}
       onClick={onToggle}
-      disabled={disabled}
       className={cn(
-        "relative shrink-0 rounded-full transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-        on ? "bg-primary" : "bg-muted-foreground/25", // ✅ plus opaque qu'avant (25% au lieu de 30% mais avec une couleur plus visible)
-        disabled && "opacity-50 cursor-not-allowed",
-        className,
+        'relative h-7 w-12 shrink-0 rounded-full transition-colors duration-200',
+        'focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/30',
+        on ? 'bg-primary' : 'bg-input',
       )}
-      style={{
-        width: TRACK_WIDTH,
-        height: TRACK_HEIGHT,
-        // Ajout d'une bordure fine en désactivé pour mieux délimiter (facultatif)
-        border: on ? "none" : "1px solid var(--border)",
-      }}
     >
       <span
-        className="absolute rounded-full bg-white shadow-lg transition-transform duration-200 ease-in-out"
-        style={{
-          top: "50%",
-          left: PADDING,
-          width: THUMB_SIZE,
-          height: THUMB_SIZE,
-          transform: `translateY(-50%) translateX(${translateX}px)`,
-        }}
+        className={cn(
+          'absolute left-0.5 top-0.5 size-6 rounded-full bg-white shadow transition-transform duration-200',
+          on ? 'translate-x-5' : 'translate-x-0',
+        )}
       />
     </button>
-  );
+  )
 }
