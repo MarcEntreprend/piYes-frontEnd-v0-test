@@ -12,6 +12,7 @@ import { FeeSummary } from '../fee-summary'
 import { useNav } from '../navigation'
 import { useToast } from '../toast'
 import { currentUser, updateUserMock } from '@/lib/data/user'
+import { recordTransaction } from '@/lib/data/transactions'
 import { appConfig } from '@/lib/data/config'
 import { resolveRecipient, type RecipientResolution } from '@/lib/data/finance'
 import { formatShortHTG } from '@/lib/format'
@@ -89,13 +90,27 @@ export function SendAmountScreen() {
         })
         return
       }
+      const authCode = Math.random().toString(36).slice(2, 8).toUpperCase()
+      const tx = recordTransaction({
+        id: `live_${Date.now()}`,
+        type: 'send',
+        status: 'completed',
+        amountHTG: value,
+        title: contact.name,
+        subtitle: note || 'Ou voye lajan',
+        counterpartyTag: contact.tag,
+        method: 'piyes',
+        dateISO: appConfig.todayISO,
+        reference: `PY-${authCode}`,
+      })
       updateUserMock({ balanceHTG: currentUser.balanceHTG - value })
       push('send-success', {
         outcome: 'success',
         amount: value,
         contact,
         note,
-        authCode: Math.random().toString(36).slice(2, 8).toUpperCase(),
+        transactionId: tx.id,
+        authCode,
       })
       showToast('Lajan an voye!', 'success')
     }, 900)

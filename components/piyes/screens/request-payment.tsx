@@ -20,7 +20,9 @@ import { useNav } from '../navigation'
 import { copyText } from '@/lib/clipboard'
 import { useToast } from '../toast'
 import { contacts } from '@/lib/data/contacts'
+import { appConfig } from '@/lib/data/config'
 import { currentUser, updateUserMock } from '@/lib/data/user'
+import { recordTransaction } from '@/lib/data/transactions'
 import { formatShortHTG } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import type { Contact } from '@/lib/types'
@@ -39,6 +41,7 @@ export function RequestPaymentScreen() {
 
   const value = Number(amount || '0')
   const [paidBy, setPaidBy] = useState<string | null>(null)
+  const [paidTxId, setPaidTxId] = useState<string | null>(null)
   const link = useMemo(
     () =>
       `https://piyes.ht/pay?to=${currentUser.tag}&type=tag${value > 0 ? `&amount=${value}` : ''}${payer ? `&payer=${encodeURIComponent(payer.name)}` : ''}`,
@@ -52,6 +55,18 @@ export function RequestPaymentScreen() {
     const delay = 10_000 + Math.random() * 8000
     paidTimer.current = window.setTimeout(() => {
       updateUserMock({ balanceHTG: currentUser.balanceHTG + value })
+      const tx = recordTransaction({
+        id: `live_${Date.now()}`,
+        type: 'receive',
+        status: 'completed',
+        amountHTG: value,
+        title: payer?.name ?? 'Yon itilizatè piYès',
+        subtitle: 'Demann peman peye',
+        method: 'piyes',
+        dateISO: appConfig.todayISO,
+        reference: `PY-RQ-${Math.floor(Math.random() * 9000 + 1000)}`,
+      })
+      setPaidTxId(tx.id)
       setPaidBy(payer?.name ?? 'Yon itilizatè piYès')
     }, delay)
     return () => {
@@ -98,8 +113,15 @@ export function RequestPaymentScreen() {
             Nouvo balans : {formatShortHTG(currentUser.balanceHTG)}
           </p>
         </div>
-        <div className="px-6 pb-8">
-          <PrimaryButton variant="onPrimary" className="bg-white text-success" onClick={() => push('home')}>
+        <div className="space-y-3 px-6 pb-8">
+          <PrimaryButton
+            variant="onPrimary"
+            className="bg-white text-success"
+            onClick={() => push('receipt', { transactionId: paidTxId ?? '' })}
+          >
+            Wè resi a
+          </PrimaryButton>
+          <PrimaryButton variant="onPrimary" className="bg-white/15 !text-white ring-1 ring-white/25" onClick={() => push('home')}>
             Fini
           </PrimaryButton>
         </div>
