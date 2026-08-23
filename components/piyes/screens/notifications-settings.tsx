@@ -6,6 +6,7 @@ import { StatusBar } from '../status-bar'
 import { ScreenHeader } from '../screen-header'
 import { useNav } from '../navigation'
 import { loadPrefs, savePrefs } from '@/lib/data/notifications'
+import { Toggle } from '../toggle'
 import type { NotificationPrefs } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -26,27 +27,6 @@ const settings: Setting[] = [
   { key: 'security', label: 'Sekirite', hint: 'Aktivite ak koneksyon', Icon: ShieldAlert, section: 'categories' },
   { key: 'promotions', label: 'Pwomosyon', hint: 'Ofr ak bonis piYès', Icon: Megaphone, section: 'categories' },
 ]
-
-function Toggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
-  return (
-    <button
-      role="switch"
-      aria-checked={on}
-      onClick={onToggle}
-      className={cn(
-        'relative h-7 w-12 shrink-0 rounded-full transition-colors',
-        on ? 'bg-primary' : 'bg-input',
-      )}
-    >
-      <span
-        className={cn(
-          'absolute top-0.5 size-6 rounded-full bg-white shadow transition-transform',
-          on ? 'translate-x-5.5' : 'translate-x-0.5',
-        )}
-      />
-    </button>
-  )
-}
 
 export function NotificationsSettingsScreen() {
   const { back } = useNav()
