@@ -33,6 +33,8 @@ import { GlobalSearchPanel } from '../global-search'
 import { PasteLinkSheet } from '../paste-link-sheet'
 import { VoiceActionModal } from '../voice-action-modal'
 import { useNav } from '../navigation'
+import { useToast } from '../toast'
+import { PullToRefresh } from '../pull-to-refresh'
 import { currentUser } from '@/lib/data/user'
 import { contacts } from '@/lib/data/contacts'
 import { transactions } from '@/lib/data/transactions'
@@ -71,23 +73,28 @@ const services = [
 
 export function HomeScreen() {
   const { push, goTab } = useNav()
+  const { showToast } = useToast()
+  // Force un re-rendu après pull-to-refresh (stores mutables relus).
+  const [, bump] = useState(0)
+  const refresh = () => {
+    bump((n) => n + 1)
+    showToast('Done yo aktualize!', 'success')
+  }
   const [hidden, setHidden] = useState(false)
   const [pasteOpen, setPasteOpen] = useState(false)
   const [voiceOpen, setVoiceOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
   // Switcher multi-comptes (v0 Dashboard) : bous piYès + comptes liés + « Tout ».
-  const accounts: AccountView[] = useMemo(
-    () => [
-      { id: 'wallet', name: 'piYès', balance: currentUser.balanceHTG },
-      ...linkedAccounts.map((a) => ({
-        id: a.id,
-        name: a.shortName,
-        balance: a.balanceHTG ?? 0,
-      })),
-    ],
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
-  )
+  // Recalculé à chaque rendu — currentUser est un store mutable : les soldes
+  // restent justes après un envoi/dépôt sans remontage.
+  const accounts: AccountView[] = [
+    { id: 'wallet', name: 'piYès', balance: currentUser.balanceHTG },
+    ...linkedAccounts.map((a) => ({
+      id: a.id,
+      name: a.shortName,
+      balance: a.balanceHTG ?? 0,
+    })),
+  ]
   const [accountId, setAccountId] = useState('wallet')
 
   const totalBalance = accounts.reduce((s, a) => s + a.balance, 0)
@@ -97,28 +104,49 @@ export function HomeScreen() {
   // Carrousel promos — rotation 5 s (v0).
   const activePromos = useMemo(() => promotions.filter((p) => p.active).slice(0, 4), [])
   const [promoIdx, setPromoIdx] = useState(0)
+  const [promoPaused, setPromoPaused] = useState(false)
   useEffect(() => {
-    if (activePromos.length < 2) return
+    if (activePromos.length < 2 || promoPaused) return
     const i = setInterval(() => setPromoIdx((n) => (n + 1) % activePromos.length), 5000)
     return () => clearInterval(i)
-  }, [activePromos.length])
+  }, [activePromos.length, promoPaused])
 
   const favorites = contacts.filter((c) => c.favorite)
   const unread = notifications.filter((n) => n.unread).length
+
+  // Salutation quotidienne — yon sèl fwa pa jou (localStorage guard).
+  useEffect(() => {
+    try {
+      const key = 'piyes-greeting-date'
+      const today = new Date().toDateString()
+      if (localStorage.getItem(key) === today) return
+      localStorage.setItem(key, today)
+    } catch {
+      return
+    }
+    const h = new Date().getHours()
+    const greet = h < 12 ? 'Bonjou' : h < 18 ? 'Bòn aprèmidi' : 'Bonswa'
+    const t = setTimeout(
+      () => showToast(`${greet}, ${currentUser.fullName.split(' ')[0]}!`, 'info'),
+      900,
+    )
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const runService = (s: (typeof services)[number]) => {
     if ('screen' in s && s.screen) return push(s.screen)
     if (s.action === 'link') return setPasteOpen(true)
     if (s.action === 'voice') return setVoiceOpen(true)
     if (s.action === 'proximity')
-      return window.alert('N ap chèche itilizatè piYès pre ou… (pa disponib nan vèsyon demo a)')
+      return showToast('N ap chèche itilizatè piYès pre ou… (pa disponib nan vèsyon demo a)', 'info')
   }
 
   return (
     <div className="flex h-full flex-col">
       <StatusBar />
 
-      <div className="flex-1 overflow-y-auto no-scrollbar pb-32">
+      <PullToRefresh onRefresh={refresh} className="flex-1 no-scrollbar pb-32">
         {/* Top bar */}
         <div className="flex items-center justify-between px-5 py-3">
           <div className="flex items-center gap-3">
@@ -242,11 +270,14 @@ export function HomeScreen() {
             </div>
           </div>
 
-          {/* Carrousel promos auto-rotatif */}
+          {/* Carrousel promos auto-rotatif — pause au toucher (a11y) */}
           {activePromos.length > 0 ? (
             <button
               type="button"
               onClick={() => push('promotions')}
+              onTouchStart={() => setPromoPaused(true)}
+              onTouchEnd={() => setPromoPaused(false)}
+              aria-label="Pwomosyon — louvri tout pwomosyon yo"
               className="relative mt-3 block w-full overflow-hidden rounded-2xl bg-gradient-to-r from-accent to-accent/70 p-4 text-left text-accent-foreground shadow-lg transition active:scale-[0.98]"
             >
               <p className="text-sm font-extrabold">{activePromos[promoIdx]?.title}</p>
@@ -376,7 +407,7 @@ export function HomeScreen() {
             ))}
           </div>
         </div>
-      </div>
+      </PullToRefresh>
 
       <TabBar active="home" />
 
