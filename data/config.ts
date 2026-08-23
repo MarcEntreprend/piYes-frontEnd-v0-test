@@ -89,4 +89,10 @@ export const mockAppConfig: AppConfig = {
     internationalPercent: 1,
     withdrawFee: 25,
   },
+  mockFailureRates: {
+    transfer: 0.08, // ~8 % des envois échouent (chemin d'erreur testable)
+    interbank: 0.07,
+    international: 0.08,
+    recharge: 0.06,
+  },
 }

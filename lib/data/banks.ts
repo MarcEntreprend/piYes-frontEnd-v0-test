@@ -30,6 +30,27 @@ export const linkedAccounts: LinkedAccount[] = mockLinkedAccounts.map((a) => ({
 // Agents / ATM pour le retrait cash — sourced exclusively from /data.
 export const withdrawAgents = mockWithdrawAgents
 
+// ---------------------------------- soldes mutables + code de retrait
+
+/** Débite un compte lié (montant en HTG positif). Retourne false si solde insuffisant. */
+export function debitLinkedAccount(id: string, amountHTG: number): boolean {
+  const a = linkedAccounts.find((x) => x.id === id)
+  if (!a || a.balanceHTG == null || a.balanceHTG < amountHTG) return false
+  a.balanceHTG -= amountHTG
+  return true
+}
+
+/** Crédite un compte lié (montant en HTG positif). */
+export function creditLinkedAccount(id: string, amountHTG: number) {
+  const a = linkedAccounts.find((x) => x.id === id)
+  if (a && a.balanceHTG != null) a.balanceHTG += amountHTG
+}
+
+// TODO(backend): générer + signer côté serveur (POST /transactions/withdraw).
+export function generateWithdrawCode(): string {
+  return `PY-WD-${Math.random().toString(36).slice(2, 6).toUpperCase()}`
+}
+
 // Transactions of a linked bank account — sourced exclusively from /data.
 export function bankTransactions(accountId: string): Transaction[] {
   return mockBankTransactions

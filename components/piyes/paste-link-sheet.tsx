@@ -10,7 +10,7 @@ import { contacts } from '@/lib/data/contacts'
 const HINT_URL = 'https://piyes.ht/pay?amount=1000&to=@woodline&type=tag'
 
 type ParsedLink =
-  | { kind: 'pay'; contact: Contact; amount?: number }
+  | { kind: 'pay'; contact: Contact; amount?: number; expiry?: string }
   | { kind: 'schedule'; token: string }
   | { kind: 'invalid' }
 
@@ -55,22 +55,27 @@ function parseLink(raw: string): ParsedLink {
     kind: 'pay',
     contact: buildContact(to, type),
     amount: amount && amount > 0 ? amount : undefined,
+    expiry: url.searchParams.get('expiry') ?? undefined,
   }
 }
 
 export function PasteLinkSheet({ onClose }: { onClose: () => void }) {
   const { push } = useNav()
   const [link, setLink] = useState('')
-  const [error, setError] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
 
   const analyze = () => {
     const parsed = parseLink(link)
     if (parsed.kind === 'invalid') {
-      setError(true)
+      setError('Lyen an pa bon. Tcheke li e eseye ankò.')
       return
     }
-    setError(false)
+    if (parsed.kind === 'pay' && parsed.expiry && new Date(parsed.expiry) < new Date()) {
+      setError('Lyen an ekspire — mande yon nouvo lyen bay moun nan.')
+      return
+    }
+    setError(null)
     if (parsed.kind === 'schedule') {
       onClose()
       push('scheduled-payments')
@@ -118,7 +123,7 @@ export function PasteLinkSheet({ onClose }: { onClose: () => void }) {
             value={link}
             onChange={(e) => {
               setLink(e.target.value)
-              setError(false)
+              setError(null)
             }}
             placeholder="https://piyes.ht/pay?…"
             className="h-12 w-full bg-transparent text-sm font-medium outline-none placeholder:text-muted-foreground/70"
@@ -126,9 +131,7 @@ export function PasteLinkSheet({ onClose }: { onClose: () => void }) {
           />
         </div>
         {error ? (
-          <p className="mt-2 text-xs font-semibold text-destructive">
-            Lyen an pa bon. Tcheke li e eseye ankò.
-          </p>
+          <p className="mt-2 text-xs font-semibold text-destructive">{error}</p>
         ) : null}
 
         <button

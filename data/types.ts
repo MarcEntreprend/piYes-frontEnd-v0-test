@@ -541,4 +541,11 @@ export type AppConfig = {
     internationalPercent: number // virement international
     withdrawFee: number // retrait cash agence/ATM (fixe, HTG)
   }
+  /** Taux d'échec simulés — source unique pour tester les chemins d'erreur. */
+  mockFailureRates: {
+    transfer: number
+    interbank: number
+    international: number
+    recharge: number
+  }
 }

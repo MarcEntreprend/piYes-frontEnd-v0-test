@@ -38,15 +38,19 @@ export function RequestPaymentScreen() {
   const [secondsLeft, setSecondsLeft] = useState(TTL_SECONDS)
   const [copied, setCopied] = useState(false)
   const paidTimer = useRef<number | null>(null)
+  const [myRequests, setMyRequests] = useState<
+    { id: string; amountHTG: number; payerLabel: string; status: 'waiting' | 'paid' | 'expired' }[]
+  >([])
 
   const value = Number(amount || '0')
   const [paidBy, setPaidBy] = useState<string | null>(null)
   const [paidTxId, setPaidTxId] = useState<string | null>(null)
   const link = useMemo(
     () =>
-      `https://piyes.ht/pay?to=${currentUser.tag}&type=tag${value > 0 ? `&amount=${value}` : ''}${payer ? `&payer=${encodeURIComponent(payer.name)}` : ''}`,
+      `https://piyes.ht/pay?to=${currentUser.tag}&type=tag${value > 0 ? `&amount=${value}` : ''}${payer ? `&payer=${encodeURIComponent(payer.name)}` : ''}&expiry=${new Date(Date.now() + TTL_SECONDS * 1000).toISOString()}`,
     [value, payer],
   )
+
 
   // Countdown + détection simulée du paiement entrant (polling v0).
   useEffect(() => {
@@ -67,6 +71,8 @@ export function RequestPaymentScreen() {
         reference: `PY-RQ-${Math.floor(Math.random() * 9000 + 1000)}`,
       })
       setPaidTxId(tx.id)
+      // Statut de la demande -> payé.
+      setMyRequests((rs) => rs.map((r) => (r.status === 'waiting' ? { ...r, status: 'paid' as const } : r)))
       setPaidBy(payer?.name ?? 'Yon itilizatè piYès')
     }, delay)
     return () => {
@@ -78,6 +84,30 @@ export function RequestPaymentScreen() {
 
   const expired = created && secondsLeft <= 0 && !paidBy
   const progress = (secondsLeft / TTL_SECONDS) * 100
+
+  // Statut de la demande -> expiré (une seule fois).
+  const expireMarked = useRef(false)
+  useEffect(() => {
+    if (!expired || expireMarked.current) return
+    expireMarked.current = true
+    setMyRequests((rs) =>
+      rs.map((r) => (r.status === 'waiting' ? { ...r, status: 'expired' as const } : r)),
+    )
+  }, [expired])
+
+  /** Partage natif du lien, fallback copie. */
+  const shareLink = async () => {
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: 'Peye m sou piYès', url: link })
+        return
+      }
+      throw new Error('no-share')
+    } catch {
+      const ok = await copyText(link)
+      showToast(ok ? 'Lyen an kopye!' : 'Kopi pa reyisi.', ok ? 'success' : 'error')
+    }
+  }
 
   const copyLink = async () => {
     const ok = await copyText(link)
@@ -205,23 +235,33 @@ export function RequestPaymentScreen() {
             ) : null}
           </div>
 
-          {/* Link + actions */}
-          <button
-            type="button"
-            onClick={copyLink}
-            className="mt-4 flex w-full items-center justify-between gap-2 rounded-2xl bg-secondary px-4 py-3 transition active:scale-[0.98]"
-          >
-            <span className="truncate font-mono text-xs">{link}</span>
-            <span
-              className={cn(
-                'flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold',
-                copied ? 'bg-success/15 text-success' : 'bg-primary/10 text-primary',
-              )}
+          {/* Link + partage + actions */}
+          <div className="mt-4 flex gap-2">
+            <button
+              type="button"
+              onClick={copyLink}
+              className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-2xl bg-secondary px-4 py-3 transition active:scale-[0.98]"
             >
-              {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
-              {copied ? 'Kopye!' : 'Kopye'}
-            </span>
-          </button>
+              <span className="truncate font-mono text-xs">{link}</span>
+              <span
+                className={cn(
+                  'flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold',
+                  copied ? 'bg-success/15 text-success' : 'bg-primary/10 text-primary',
+                )}
+              >
+                {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+                {copied ? 'Kopye!' : 'Kopye'}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={shareLink}
+              aria-label="Pataje lyen an"
+              className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-lg shadow-primary/25 transition active:scale-90"
+            >
+              <SendIcon className="size-5" strokeWidth={2.2} />
+            </button>
+          </div>
 
           <div className="mt-6 space-y-3">
             <button
@@ -240,12 +280,58 @@ export function RequestPaymentScreen() {
             </button>
             <button
               type="button"
-              onClick={() => push('home')}
+              onClick={() => {
+                setMyRequests((rs) =>
+                  rs.map((r) =>
+                    r.status === 'waiting' ? { ...r, status: 'expired' as const } : r,
+                  ),
+                )
+                push('home')
+              }}
               className="w-full py-2 text-center text-sm font-semibold text-destructive hover:underline"
             >
               Anile demann lan
             </button>
           </div>
+
+          {/* Mes demann yo (session) — statut synchronisé */}
+          {myRequests.length > 0 ? (
+            <div className="mt-6">
+              <h2 className="mb-2 px-1 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                Demann mwen yo
+              </h2>
+              <div className="overflow-hidden rounded-2xl bg-card ring-1 ring-border">
+                {myRequests.map((r, i) => (
+                  <div
+                    key={r.id}
+                    className={cn(
+                      'flex items-center justify-between gap-3 px-4 py-3',
+                      i > 0 && 'border-t border-border',
+                    )}
+                  >
+                    <span className="min-w-0 flex-1 truncate text-sm font-semibold">
+                      {r.payerLabel}
+                    </span>
+                    <span className="text-sm font-bold tabular-nums">
+                      {formatShortHTG(r.amountHTG)}
+                    </span>
+                    <span
+                      className={cn(
+                        'shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold',
+                        r.status === 'paid'
+                          ? 'bg-success/12 text-success'
+                          : r.status === 'expired'
+                            ? 'bg-destructive/12 text-destructive'
+                            : 'bg-accent/12 text-accent',
+                      )}
+                    >
+                      {r.status === 'paid' ? 'Peye' : r.status === 'expired' ? 'Ekspire' : 'An atant'}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : null}
         </div>
       </div>
     )
@@ -326,7 +412,21 @@ export function RequestPaymentScreen() {
             onKey={(d) => setAmount((a) => (a.length < 7 ? (a === '0' ? d : a + d) : a))}
             onDelete={() => setAmount((a) => a.slice(0, -1))}
           />
-          <PrimaryButton disabled={value <= 0} onClick={() => setCreated(true)}>
+          <PrimaryButton
+            disabled={value <= 0}
+            onClick={() => {
+              setCreated(true)
+              setMyRequests((rs) => [
+                {
+                  id: `rq_${Date.now()}`,
+                  amountHTG: value,
+                  payerLabel: payer?.name ?? 'Nenpòt itilizatè',
+                  status: 'waiting' as const,
+                },
+                ...rs,
+              ])
+            }}
+          >
             <ArrowDownToLine className="size-5" strokeWidth={2.2} />
             Kreye demann lan
           </PrimaryButton>

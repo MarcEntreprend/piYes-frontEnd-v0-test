@@ -14,6 +14,7 @@ import { useToast } from '../toast'
 import { currentUser, updateUserMock } from '@/lib/data/user'
 import { recordTransaction } from '@/lib/data/transactions'
 import { appConfig } from '@/lib/data/config'
+import { linkedAccounts, debitLinkedAccount } from '@/lib/data/banks'
 import { resolveRecipient, type RecipientResolution } from '@/lib/data/finance'
 import { formatShortHTG } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -66,19 +67,27 @@ export function SendAmountScreen() {
   const [note, setNote] = useState('')
   const [showPin, setShowPin] = useState(false)
   const [processing, setProcessing] = useState(false)
+  // Choix du compte source (v0 manquant) — bous piYès ou comptes liés.
+  const [sourceId, setSourceId] = useState('wallet')
 
   const value = Number(amount || '0')
-  const tooMuch = value > currentUser.balanceHTG
+  const sourceBalance =
+    sourceId === 'wallet'
+      ? currentUser.balanceHTG
+      : (linkedAccounts.find((a) => a.id === sourceId)?.balanceHTG ?? 0)
+  const tooMuch = value > sourceBalance
   const canSend = value > 0 && !tooMuch && resolution?.status === 'ok' && !processing
 
   // PIN vérifié → traitement simulé → succès ou échec (OperationResult).
   const processTransfer = () => {
     setShowPin(false)
     setProcessing(true)
+    // Confirmation haptique pour les gros montants (seuil 10 000 HTG).
+    if (value >= 10000 && navigator.vibrate) navigator.vibrate(60)
     setTimeout(() => {
       setProcessing(false)
-      // ~8 % d'échec simulé pour démontrer le chemin d'erreur.
-      const failed = Math.random() < 0.08
+      // Taux d'échec simulé — source unique /data (config.mockFailureRates).
+      const failed = Math.random() < appConfig.mockFailureRates.transfer
       if (failed) {
         push('send-success', {
           outcome: 'failed',
@@ -103,7 +112,11 @@ export function SendAmountScreen() {
         dateISO: appConfig.todayISO,
         reference: `PY-${authCode}`,
       })
-      updateUserMock({ balanceHTG: currentUser.balanceHTG - value })
+      if (sourceId === 'wallet') {
+        updateUserMock({ balanceHTG: currentUser.balanceHTG - value })
+      } else {
+        debitLinkedAccount(sourceId, value)
+      }
       push('send-success', {
         outcome: 'success',
         amount: value,
@@ -195,9 +208,26 @@ export function SendAmountScreen() {
           </p>
           <p className="mt-2 text-sm text-muted-foreground">
             {tooMuch
-              ? 'Balans ou pa sifi'
-              : `Balans: ${formatShortHTG(currentUser.balanceHTG)}`}
+              ? `Balans sòs la pa sifi (${formatShortHTG(sourceBalance)})`
+              : `Balans sous : ${formatShortHTG(sourceBalance)}`}
           </p>
+
+          {/* Compte source */}
+          <div className="no-scrollbar mt-4 flex w-full gap-2 overflow-x-auto">
+            {[{ id: 'wallet', name: 'piYès', balance: currentUser.balanceHTG }, ...linkedAccounts.map((a) => ({ id: a.id, name: a.shortName, balance: a.balanceHTG ?? 0 }))].map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => setSourceId(s.id)}
+                className={cn(
+                  'shrink-0 rounded-full border-2 px-3.5 py-1.5 text-xs font-bold transition-all active:scale-95',
+                  sourceId === s.id ? 'border-primary bg-primary/6 text-primary' : 'border-transparent bg-secondary text-muted-foreground',
+                )}
+              >
+                {s.name} · {formatShortHTG(s.balance)}
+              </button>
+            ))}
+          </div>
 
           <div className="mt-5 flex flex-wrap justify-center gap-2">
             {appConfig.quickAmounts.map((q) => (

@@ -7,6 +7,7 @@ import {
   Check,
   ArrowDownToLine,
   RefreshCcw,
+  AlertTriangle
 } from 'lucide-react'
 import { StatusBar } from '../status-bar'
 import { ScreenHeader } from '../screen-header'
@@ -42,17 +43,11 @@ export function DepositAmountScreen() {
   const value = Number(amount || '0')
   const canContinue = value > 0
 
-  const checkStatus = () => {
-    setChecking(true)
-    setTimeout(() => {
-      setChecking(false)
-      setStage('done')
-    }, 900)
-  }
+  const [failed, setFailed] = useState<string | null>(null)
+  const [txId, setTxId] = useState<string | null>(null)
 
-  // ------------------------------------------------------------- Success
-  if (stage === 'done') {
-    // Transaction enregistrée -> reçu consultable (POST /transactions/deposit mock).
+  /** Finalise : enregistre la tx + crédit (appelé UNE fois, hors render). */
+  const completeDeposit = () => {
     const tx = recordTransaction({
       id: `live_${Date.now()}`,
       type: 'deposit',
@@ -62,8 +57,30 @@ export function DepositAmountScreen() {
       subtitle: isMoncash ? 'Depo MonCash' : 'Depo banke',
       method: isMoncash ? 'moncash' : 'bank',
       dateISO: appConfig.todayISO,
-      reference: isMoncash ? moncashReference : `PY-DP-${Math.floor(Math.random() * 9000 + 1000)}`,
+      reference: isMoncash
+        ? moncashReference
+        : `PY-DP-${Math.floor(Math.random() * 9000 + 1000)}`,
     })
+    updateUserMock({ balanceHTG: currentUser.balanceHTG + value })
+    setTxId(tx.id)
+    setStage('done')
+  }
+
+  const checkStatus = () => {
+    setChecking(true)
+    setTimeout(() => {
+      setChecking(false)
+      // Anti-rejeu mock : ~8 % d'échec -> rien n'est crédité.
+      if (Math.random() < appConfig.mockFailureRates.transfer) {
+        setFailed('Paiement MonCash pa konfime (anti-rejeu). Ou pa te kredite — eseye ankò.')
+        return
+      }
+      completeDeposit()
+    }, 900)
+  }
+
+  // ------------------------------------------------------------- Success
+  if (stage === 'done') {
     return (
       <div className="flex h-full flex-col">
         <StatusBar dark />
@@ -78,7 +95,7 @@ export function DepositAmountScreen() {
           <p className="mt-3 max-w-64 text-sm text-muted-foreground">
             Lajan an rive nan bous piYès ou. Balans nouvo:{' '}
             <span className="font-bold text-foreground">
-              {formatShortHTG(currentUser.balanceHTG + value)}
+              {formatShortHTG(currentUser.balanceHTG)}
             </span>
           </p>
 
@@ -94,9 +111,11 @@ export function DepositAmountScreen() {
         </div>
 
         <div className="space-y-3 px-6 pb-8">
-          <PrimaryButton onClick={() => push('receipt', { transactionId: tx.id })}>
-            Wè resi a
-          </PrimaryButton>
+          {txId ? (
+            <PrimaryButton onClick={() => push('receipt', { transactionId: txId })}>
+              Wè resi a
+            </PrimaryButton>
+          ) : null}
           <PrimaryButton variant="secondary" onClick={() => push('home')}>
             Fini
           </PrimaryButton>
@@ -258,12 +277,50 @@ export function DepositAmountScreen() {
           sub={`Pou konfime depozit ${formatShortHTG(value)}`}
           onSuccess={() => {
             setShowPin(false)
-            updateUserMock({ balanceHTG: currentUser.balanceHTG + value })
-            setStage(isMoncash ? 'confirm' : 'done')
+            // MonCash : crédit APRÈS confirmation + vérification anti-rejeu.
+            if (isMoncash) {
+              setStage('confirm')
+            } else {
+              updateUserMock({ balanceHTG: currentUser.balanceHTG + value })
+              completeDeposit()
+            }
           }}
           onClose={() => setShowPin(false)}
           onError={(m) => showToast(m, 'error')}
         />
+      ) : null}
+
+      {/* Échec dépôt — opération non aboutie, rien n'est crédité */}
+      {failed ? (
+        <div className="absolute inset-0 z-[70] flex h-full flex-col bg-destructive text-white">
+          <StatusBar dark />
+          <div className="flex flex-1 flex-col items-center justify-center px-8 text-center">
+            <span className="animate-pop flex size-24 items-center justify-center rounded-full bg-white/15 ring-1 ring-white/30">
+              <AlertTriangle className="size-11" strokeWidth={2.2} />
+            </span>
+            <h1 className="mt-6 text-2xl font-extrabold">Depo echwe</h1>
+            <p className="mt-2 max-w-64 text-sm text-white/85">{failed}</p>
+          </div>
+          <div className="space-y-3 px-6 pb-8">
+            <PrimaryButton
+              variant="onPrimary"
+              className="bg-white text-destructive"
+              onClick={() => setFailed(null)}
+            >
+              Eseye ankò
+            </PrimaryButton>
+            <button
+              type="button"
+              onClick={() => {
+                setFailed(null)
+                setStage('amount')
+              }}
+              className="w-full py-1 text-sm font-semibold text-white/80"
+            >
+              Retounen
+            </button>
+          </div>
+        </div>
       ) : null}
     </div>
   )

@@ -81,7 +81,7 @@ export function InterbankTransferScreen() {
     setProcessing(true)
     setTimeout(() => {
       setProcessing(false)
-      const failed = Math.random() < 0.07
+      const failed = Math.random() < appConfig.mockFailureRates.interbank
       if (failed) {
         push('send-success', {
           outcome: 'failed',

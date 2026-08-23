@@ -42,6 +42,8 @@ export function MobileRechargeScreen() {
     [prefix],
   )
   const mismatch = detected && detected.id !== provider.id
+  // Confirmation explicite avant PIN quand l'opérateur ne correspond pas.
+  const [mismatchConfirm, setMismatchConfirm] = useState(false)
 
   const value = Number(amount || '0')
   const source = linkedAccounts.find((a) => a.id === accountId)
@@ -55,7 +57,7 @@ export function MobileRechargeScreen() {
     setProcessing(true)
     setTimeout(() => {
       setProcessing(false)
-      if (Math.random() < 0.06) {
+      if (Math.random() < appConfig.mockFailureRates.recharge) {
         setFailed('Rechaj la pa pase. Operatè a reponn yon erè — ou pa te debite.')
         return
       }
@@ -162,7 +164,10 @@ export function MobileRechargeScreen() {
             <Smartphone className="size-5 shrink-0 text-muted-foreground" strokeWidth={2.2} />
             <input
               value={phone}
-              onChange={(e) => setPhone(e.target.value)}
+              onChange={(e) => {
+                setPhone(e.target.value)
+                setMismatchConfirm(false)
+              }}
               inputMode="tel"
               placeholder="+509 xxxx xxxx"
               className="h-12 w-full bg-transparent text-base font-semibold outline-none placeholder:text-muted-foreground/70"
@@ -279,6 +284,10 @@ export function MobileRechargeScreen() {
                 showToast('Nimewo a pa valid — prefiks pa rekonèt.', 'error')
                 return
               }
+              if (mismatch && !mismatchConfirm) {
+                setMismatchConfirm(true)
+                return
+              }
               setShowPin(true)
             }}
           >
@@ -287,6 +296,45 @@ export function MobileRechargeScreen() {
           </PrimaryButton>
         </div>
       </div>
+
+      {/* Confirmation mismatch opérateur (v0 : bloqué silencieusement) */}
+      {mismatchConfirm && detected ? (
+        <div className="absolute inset-0 z-50 flex items-center justify-center p-8">
+          <button
+            type="button"
+            aria-label="Fèmen"
+            onClick={() => setMismatchConfirm(false)}
+            className="absolute inset-0 bg-foreground/40 backdrop-blur-sm animate-[piyes-rise_0.2s]"
+          />
+          <div className="animate-pop relative w-full rounded-[2rem] bg-card p-6 shadow-2xl">
+            <div className="flex flex-col items-center pt-2 text-center">
+              <span className="flex size-14 items-center justify-center rounded-3xl bg-accent/12 text-accent">
+                <AlertTriangle className="size-7" />
+              </span>
+              <h2 className="mt-4 text-lg font-extrabold">Operatè diferan?</h2>
+              <p className="mt-1 max-w-64 text-sm text-muted-foreground">
+                Nimewo a sanble yon nimewo{' '}
+                <span className="font-bold text-foreground">{detected.name}</span>, men ou chwazi
+                rechaj <span className="font-bold text-foreground">{provider.name}</span>. Rechaj la
+                ka echwe.
+              </p>
+              <div className="mt-6 flex w-full flex-col gap-2">
+                <PrimaryButton
+                  onClick={() => {
+                    setMismatchConfirm(false)
+                    setShowPin(true)
+                  }}
+                >
+                  Kontinye kanmèm
+                </PrimaryButton>
+                <PrimaryButton variant="secondary" onClick={() => setMismatchConfirm(false)}>
+                  Chanje nimewo a
+                </PrimaryButton>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {showPin ? (
         <SecurePinSheet

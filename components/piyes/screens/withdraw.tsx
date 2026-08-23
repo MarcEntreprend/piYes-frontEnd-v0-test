@@ -22,16 +22,40 @@ import { FeeSummary } from '../fee-summary'
 import { useNav } from '../navigation'
 import { copyText } from '@/lib/clipboard'
 import { useToast } from '../toast'
-import { withdrawAgents } from '@/lib/data/banks'
+import { withdrawAgents, generateWithdrawCode } from '@/lib/data/banks'
 import { currentUser, updateUserMock } from '@/lib/data/user'
 import type { WithdrawAgent } from '@/data'
 import { formatShortHTG } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 const CODE_TTL_SECONDS = 90
+const ACTIVE_KEY = 'piyes-active-withdrawals'
 
-function genCode() {
-  return `PY-WD-${Math.random().toString(36).slice(2, 6).toUpperCase()}`
+type ActiveWithdrawal = {
+  code: string
+  agentName: string
+  amountHTG: number
+  expiresAt: number // Date.now() + TTL
+}
+
+function loadActive(): ActiveWithdrawal[] {
+  try {
+    const list = JSON.parse(localStorage.getItem(ACTIVE_KEY) ?? '[]') as ActiveWithdrawal[]
+    // Purge des codes expirés au chargement.
+    const alive = list.filter((w) => w.expiresAt > Date.now())
+    localStorage.setItem(ACTIVE_KEY, JSON.stringify(alive))
+    return alive
+  } catch {
+    return []
+  }
+}
+
+function saveActive(list: ActiveWithdrawal[]) {
+  try {
+    localStorage.setItem(ACTIVE_KEY, JSON.stringify(list))
+  } catch {
+    /* noop */
+  }
 }
 
 export function WithdrawScreen() {
@@ -46,10 +70,32 @@ export function WithdrawScreen() {
   const [secondsLeft, setSecondsLeft] = useState(CODE_TTL_SECONDS)
   const [copied, setCopied] = useState(false)
   const [showCancel, setShowCancel] = useState(false)
+  // Codes actifs persistés — survivent à la navigation / refresh.
+  const [activeList, setActiveList] = useState<ActiveWithdrawal[]>(loadActive)
+  const [, tickNow] = useState(0);
 
   const value = Number(amount || '0')
   const insufficient = value + 25 > currentUser.balanceHTG
   const canContinue = value > 0 && !insufficient
+
+  // Ticker 1 s pour les temps restants des codes actifs (liste).
+  useEffect(() => {
+    if (activeList.length === 0) return
+    const i = setInterval(() => tickNow((n) => n + 1), 1000)
+    return () => clearInterval(i)
+  }, [activeList.length])
+
+  const persistActive = (list: ActiveWithdrawal[]) => {
+    setActiveList(list)
+    saveActive(list)
+  }
+
+  const cancelActive = (w: ActiveWithdrawal) => {
+    persistActive(activeList.filter((x) => x.code !== w.code))
+    // Remboursement (DELETE mock du retrait).
+    updateUserMock({ balanceHTG: currentUser.balanceHTG + w.amountHTG + 25 })
+    showToast(`Kòd ${w.code} anile — balans retounen.`, 'info')
+  }
 
   // Countdown du code de retrait.
   useEffect(() => {
@@ -68,9 +114,18 @@ export function WithdrawScreen() {
   // POST /transactions/withdraw (mock) — débit immédiat à la confirmation.
   const confirmWithdraw = () => {
     setShowPin(false)
-    setCode(genCode())
+    const newCode = generateWithdrawCode()
+    setCode(newCode)
     setSecondsLeft(CODE_TTL_SECONDS)
     updateUserMock({ balanceHTG: currentUser.balanceHTG - value - 25 })
+    // Persiste le code actif (survit au refresh, annulable/remboursable).
+    const entry: ActiveWithdrawal = {
+      code: newCode,
+      agentName: agent?.name ?? 'Ajan piYès',
+      amountHTG: value,
+      expiresAt: Date.now() + CODE_TTL_SECONDS * 1000,
+    }
+    persistActive([entry, ...activeList])
     showToast('Kòd retri a kreye!', 'success')
   }
 
@@ -89,6 +144,41 @@ export function WithdrawScreen() {
 
         <div className="flex flex-1 flex-col px-6">
           <p className="text-sm font-semibold text-muted-foreground">Konbyen?</p>
+
+          {/* Codes actifs (persistés) — annulables avec remboursement */}
+          {activeList.length > 0 ? (
+            <div className="mt-3 space-y-2">
+              <p className="px-1 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                Kòd aktif yo ({activeList.length})
+              </p>
+              {activeList.map((w) => {
+                const remaining = Math.max(0, Math.ceil((w.expiresAt - Date.now()) / 1000))
+                const dead = remaining <= 0
+                return (
+                  <div
+                    key={w.code}
+                    className={cn(
+                      'flex items-center gap-3 rounded-2xl p-3 ring-1',
+                      dead ? 'bg-secondary opacity-60 ring-border' : 'bg-card ring-border',
+                    )}
+                  >
+                    <span className="font-mono text-sm font-bold">{w.code}</span>
+                    <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
+                      {formatShortHTG(w.amountHTG)} · {remaining > 0 ? `${remaining}s` : 'ekspire'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => cancelActive(w)}
+                      className="shrink-0 rounded-full bg-destructive/10 px-3 py-1.5 text-[11px] font-bold text-destructive transition active:scale-95"
+                    >
+                      {dead ? 'Jete' : 'Anile'}
+                    </button>
+                  </div>
+                )
+              })}
+            </div>
+          ) : null}
+
           <div className="flex flex-1 flex-col items-center justify-center">
             <p
               className={cn(
@@ -250,7 +340,7 @@ export function WithdrawScreen() {
               <button
                 type="button"
                 onClick={() => {
-                  setCode(genCode())
+                  setCode(generateWithdrawCode())
                   setSecondsLeft(CODE_TTL_SECONDS)
                 }}
                 className="rounded-full bg-white px-5 py-2 text-sm font-bold text-primary"
@@ -278,7 +368,14 @@ export function WithdrawScreen() {
         </div>
 
         <div className="mt-5 space-y-3">
-          <PrimaryButton disabled={expired} onClick={() => push('home')}>
+          <PrimaryButton
+            disabled={expired}
+            onClick={() => {
+              // Code consommé : retire-le des actifs.
+              if (code) persistActive(activeList.filter((x) => x.code !== code))
+              push('home')
+            }}
+          >
             <Check className="size-5" strokeWidth={2.5} />
             Mwen resevwa lajan an
           </PrimaryButton>

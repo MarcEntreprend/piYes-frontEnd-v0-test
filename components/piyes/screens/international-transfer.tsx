@@ -44,6 +44,29 @@ export function InternationalTransferScreen() {
   const [showPin, setShowPin] = useState(false)
   const [processing, setProcessing] = useState(false)
 
+  // Bénéficiaires récents — persistés, pré-remplissage en 1 tap.
+  type Beneficiary = { name: string; countryId: string; method: string; detail: string }
+  const BEN_KEY = 'piyes-intl-beneficiaries'
+  const [beneficiaries, setBeneficiaries] = useState<Beneficiary[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem(BEN_KEY) ?? '[]') as Beneficiary[]
+    } catch {
+      return []
+    }
+  })
+
+  const saveBeneficiary = (b: Beneficiary) => {
+    setBeneficiaries((bs) => {
+      const next = [b, ...bs.filter((x) => !(x.name === b.name && x.detail === b.detail))].slice(0, 4)
+      try {
+        localStorage.setItem(BEN_KEY, JSON.stringify(next))
+      } catch {
+        /* noop */
+      }
+      return next
+    })
+  }
+
   const country = intlCountries.find((c) => c.id === countryId) ?? intlCountries[0]
   const value = Number(amount || '0')
   const { fee } = calculateFees('international', value)
@@ -64,7 +87,7 @@ export function InternationalTransferScreen() {
     setProcessing(true)
     setTimeout(() => {
       setProcessing(false)
-      const failed = Math.random() < 0.08
+      const failed = Math.random() < appConfig.mockFailureRates.international
       if (failed) {
         push('send-success', {
           outcome: 'failed',
@@ -75,7 +98,8 @@ export function InternationalTransferScreen() {
         })
         return
       }
-updateUserMock({ balanceHTG: currentUser.balanceHTG - value })
+      updateUserMock({ balanceHTG: currentUser.balanceHTG - value })
+      saveBeneficiary({ name: name.trim(), countryId: country.id, method, detail: detail.trim() })
       const tx = recordTransaction({
         id: `live_${Date.now()}`,
         type: 'send',
@@ -149,6 +173,27 @@ updateUserMock({ balanceHTG: currentUser.balanceHTG - value })
       ) : (
         /* --------------------------------------------------------- Form */
         <div className="no-scrollbar min-h-0 flex flex-1 flex-col overflow-y-auto px-6 pb-4">
+          {/* Bénéficiaires récents (persistés) — pré-remplissage en 1 tap */}
+          {beneficiaries.length > 0 ? (
+            <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto pb-1">
+              {beneficiaries.map((b) => (
+                <button
+                  key={`${b.name}-${b.detail}`}
+                  type="button"
+                  onClick={() => {
+                    setName(b.name)
+                    setDetail(b.detail)
+                    setMethod(b.method)
+                    setCountryId(b.countryId)
+                  }}
+                  className="shrink-0 rounded-full bg-secondary px-3.5 py-2 text-xs font-semibold transition active:scale-95 hover:bg-muted"
+                >
+                  {b.name} · {b.countryId}
+                </button>
+              ))}
+            </div>
+          ) : null}
+
           {/* Country */}
           <p className="text-sm font-semibold text-muted-foreground">Peyi destinasyon</p>
           <button
@@ -222,6 +267,9 @@ updateUserMock({ balanceHTG: currentUser.balanceHTG - value })
                   {formatCurrency(received, country.currency)}
                 </span>
               </div>
+              <p className="mt-2 text-[11px] font-medium text-muted-foreground">
+                Ta endikatif — li ka varye legereman selon moman an.
+              </p>
             </div>
           ) : null}
         </div>
