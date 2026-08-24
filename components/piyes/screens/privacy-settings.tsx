@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   Eye,
   CreditCard,
@@ -38,15 +38,38 @@ const visibilityLabel: Record<Visibility, { label: string; sub: string }> = {
 
 const KEY = 'piyes-privacy-v2'
 
+function loadSaved(): {
+  toggles: typeof mockPrivacySettings
+  requests: Audience
+  transfers: Audience
+  visibility: Visibility
+  blocked: string[]
+} {
+  try {
+    const raw = localStorage.getItem(KEY)
+    if (raw) return JSON.parse(raw)
+  } catch {
+    /* noop */
+  }
+  return {
+    toggles: mockPrivacySettings,
+    requests: 'everyone',
+    transfers: 'everyone',
+    visibility: 'contacts_only',
+    blocked: [],
+  }
+}
+
 export function PrivacySettingsScreen() {
   const { showToast } = useToast()
-  const [toggles, setToggles] = useState(mockPrivacySettings)
-  const [requests, setRequests] = useState<Audience>('everyone')
-  const [transfers, setTransfers] = useState<Audience>('everyone')
-  const [visibility, setVisibility] = useState<Visibility>('contacts_only')
-  const [blocked, setBlocked] = useState<string[]>([])
+  const saved = useMemo(() => loadSaved(), [])
+  const [toggles, setToggles] = useState(saved.toggles)
+  const [requests, setRequests] = useState<Audience>(saved.requests)
+  const [transfers, setTransfers] = useState<Audience>(saved.transfers)
+  const [visibility, setVisibility] = useState<Visibility>(saved.visibility)
+  const [blocked, setBlocked] = useState<string[]>(saved.blocked)
   const [blockInput, setBlockInput] = useState('')
-  const [saved, setSaved] = useState(false)
+  const [savedFlag, setSaved] = useState(false)
 
   const toggleList: { key: keyof typeof mockPrivacySettings; label: string; hint: string; Icon: typeof Eye }[] = [
     { key: 'showBalance', label: 'Montre balans mwen', hint: 'Wè balans la san bloke sou akèy la', Icon: Eye },
@@ -204,7 +227,7 @@ export function PrivacySettingsScreen() {
         </div>
 
         <PrimaryButton className='mt-6' onClick={save}>
-          {saved ? (
+          {savedFlag ? (
             <>
               <Check className='size-5' /> Sove!
             </>

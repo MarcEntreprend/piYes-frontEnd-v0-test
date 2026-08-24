@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Lock,
   ScanFace,
@@ -19,7 +19,7 @@ import { Toggle } from "../toggle";
 import { useNav } from "../navigation";
 import { useToast } from "../toast";
 import { appConfig } from "@/lib/data/config";
-import { currentUser } from "@/lib/data/user";
+import { currentUser, setDemoPin } from "@/lib/data/user";
 import { mockUserDeleted } from "@/data";
 import { cn } from "@/lib/utils";
 
@@ -35,9 +35,24 @@ export function SecurityScreen() {
   const [deleteArmed, setDeleteArmed] = useState(false);
   // Changement PIN — PinOverlay mode setup (POST /user/pin mock).
   const [showPinChange, setShowPinChange] = useState(false);
-  // Sessions appareils — GET /user/sessions (mock) avec suppression.
+  // Sessions appareils — GET /user/sessions (mock) avec suppression + persistance.
   const [sessionsOpen, setSessionsOpen] = useState(false);
-  const [devices, setDevices] = useState(appConfig.connectedDevicesList);
+  const [devices, setDevices] = useState<{ id: string; name: string; location: string; lastActive: string; current: boolean }[]>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('piyes-devices') ?? '[]');
+      return saved.length > 0 ? saved : appConfig.connectedDevicesList;
+    } catch {
+      return appConfig.connectedDevicesList;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('piyes-devices', JSON.stringify(devices));
+    } catch {
+      /* noop */
+    }
+  }, [devices]);
 
   const toggles = [
     {
@@ -223,7 +238,9 @@ export function SecurityScreen() {
       {showPinChange ? (
         <PinOverlay
           mode="setup"
-          onSuccess={() => {
+          onSuccess={(newPin) => {
+            // POST /user/pin (mock) — le nouveau PIN est actif immédiatement.
+            setDemoPin(newPin);
             setShowPinChange(false);
             showToast("Kòd sekrè ou chanje!", "success");
           }}

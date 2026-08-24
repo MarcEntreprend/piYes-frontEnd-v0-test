@@ -252,6 +252,29 @@ export function SettingsScreen() {
           </div>
         ))}
 
+        {/* Logout + cache */}
+        <div className="mt-6 space-y-3">
+          <button
+            type="button"
+            onClick={() => {
+              // Vide le cache mock (utile après la fusion DB).
+              const keys = ['piyes-calc-history', 'piyes-cards', 'piyes-manual-contacts', 'piyes-active-withdrawals', 'piyes-intl-beneficiaries', 'piyes-recent-searches']
+              keys.forEach((k) => localStorage.removeItem(k))
+              showToast('Cache vide!', 'success')
+            }}
+            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-secondary py-3.5 text-sm font-semibold text-muted-foreground transition active:scale-[0.98]"
+          >
+            Vider le cache
+          </button>
+          <button
+            type="button"
+            onClick={() => push('profile')}
+            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-destructive/8 py-3.5 font-bold text-destructive transition active:scale-[0.98]"
+          >
+            Dekonekte
+          </button>
+        </div>
+
         <p className="mt-8 text-center text-xs text-muted-foreground">
           {appConfig.appName} · vèsyon {appConfig.version}
         </p>

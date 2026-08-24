@@ -78,6 +78,8 @@ export type User = {
   // Champs profil éditables (POST /user/profile)
   address?: string
   nationality?: string
+  dob?: string
+  nif?: string
 }
 
 export type TransactionType = 'send' | 'receive' | 'deposit' | 'withdraw' | 'payment'

@@ -26,7 +26,7 @@ import { appConfig } from '@/lib/data/config'
 import type { User } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
-type Draft = Pick<User, 'fullName' | 'tag' | 'phone' | 'email' | 'address' | 'nationality'>
+type Draft = Pick<User, 'fullName' | 'tag' | 'phone' | 'email' | 'address' | 'nationality' | 'dob' | 'nif'>
 type OtpField = 'email' | 'phone' | null
 
 export function ProfileInfoScreen() {
@@ -290,6 +290,22 @@ export function ProfileInfoScreen() {
                   value={draft.nationality ?? ''}
                   onChange={(e) => onDraftChange({ nationality: e.target.value })}
                   className="w-full bg-transparent text-right text-[15px] font-semibold outline-none"
+                />
+              </EditRow>
+              <EditRow label="Dat nesans">
+                <input
+                  type="date"
+                  value={draft.dob ?? ''}
+                  onChange={(e) => onDraftChange({ dob: e.target.value })}
+                  className="w-full bg-transparent text-right text-[15px] font-semibold outline-none"
+                />
+              </EditRow>
+              <EditRow label="NIF">
+                <input
+                  value={draft.nif ?? ''}
+                  placeholder="00-0000-0"
+                  onChange={(e) => onDraftChange({ nif: e.target.value })}
+                  className="w-full bg-transparent text-right text-[15px] font-semibold outline-none placeholder:text-muted-foreground/50"
                 />
               </EditRow>
             </div>
