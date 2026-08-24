@@ -56,6 +56,7 @@ export function DepositAmountScreen() {
       title: account.name,
       subtitle: isMoncash ? 'Depo MonCash' : 'Depo banke',
       method: isMoncash ? 'moncash' : 'bank',
+      accountId: account.id,
       dateISO: appConfig.todayISO,
       reference: isMoncash
         ? moncashReference

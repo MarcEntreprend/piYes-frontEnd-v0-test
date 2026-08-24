@@ -20,12 +20,20 @@ import { cn } from '@/lib/utils'
 import type { Transaction } from '@/lib/types'
 
 type Filter = 'all' | 'in' | 'out' | 'intl'
+type Period = 'all' | '7d' | '30d' | '90d'
 
 const filters: { key: Filter; label: string }[] = [
   { key: 'all', label: 'Tout' },
   { key: 'in', label: 'Antre' },
   { key: 'out', label: 'Soti' },
   { key: 'intl', label: 'Entènasyonal' },
+]
+
+const periods: { key: Period; label: string; days: number }[] = [
+  { key: 'all', label: 'Tout', days: 0 },
+  { key: '7d', label: '7 jou', days: 7 },
+  { key: '30d', label: '30 jou', days: 30 },
+  { key: '90d', label: '90 jou', days: 90 },
 ]
 
 const PAGE_SIZE = 15
@@ -40,26 +48,33 @@ export function ActivityScreen() {
   // Mode sélection multi (long-press) — v0 History.
   const [selectMode, setSelectMode] = useState(false)
   const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [periodKey, setPeriodKey] = useState<Period>('all')
   const swipeX = useRef<number | null>(null)
   const sentinelRef = useRef<HTMLDivElement>(null)
 
   const filtered = useMemo(() => {
+    const now = Date.now()
+    const period = periods.find((p) => p.key === periodKey)!
+    const minDate = period.days > 0 ? now - period.days * 86_400_000 : 0
     return transactions.filter((tx) => {
-      if (tx.status === 'failed' && filter !== 'all') return false
+      // Les échecs suivent leur direction naturelle (v0 les masquait sans raison).
       const credit = isCredit(tx.type)
       if (filter === 'in' && !credit) return false
       if (filter === 'out' && credit) return false
       if (filter === 'intl' && !tx.intl) return false
+      if (minDate > 0 && +new Date(tx.dateISO) < minDate) return false
       const q = query.toLowerCase()
       if (
         q &&
         !tx.title.toLowerCase().includes(q) &&
-        !(tx.subtitle ?? '').toLowerCase().includes(q)
+        !(tx.subtitle ?? '').toLowerCase().includes(q) &&
+        !tx.reference.toLowerCase().includes(q) &&
+        !String(tx.amountHTG).includes(q.replace(/\D/g, ''))
       )
         return false
       return true
     })
-  }, [filter, query])
+  }, [filter, query, periodKey])
 
   const visible = filtered.slice(0, visibleCount)
   const hasMore = visibleCount < filtered.length
@@ -83,7 +98,7 @@ export function ActivityScreen() {
 
   useEffect(() => {
     setVisibleCount(PAGE_SIZE)
-  }, [filter, query])
+  }, [filter, query, periodKey])
 
   const totals = useMemo(() => {
     let inc = 0
@@ -195,6 +210,25 @@ export function ActivityScreen() {
       </div>
 
       {/* Filters — swipe horizontal */}
+      {/* Period filter */}
+      <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto px-5">
+        {periods.map((p) => (
+          <button
+            key={p.key}
+            type="button"
+            onClick={() => setPeriodKey(p.key)}
+            className={cn(
+              'shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition-all active:scale-95',
+              periodKey === p.key
+                ? 'bg-primary/10 text-primary ring-1 ring-primary/30'
+                : 'bg-secondary text-muted-foreground hover:bg-muted',
+            )}
+          >
+            {p.label}
+          </button>
+        ))}
+      </div>
+
       <div
         className="flex gap-2 px-5 pt-3"
         onTouchStart={(e) => (swipeX.current = e.touches[0].clientX)}

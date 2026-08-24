@@ -24,7 +24,7 @@ export function ScreenHeader({
         type="button"
         onClick={onBack ?? back}
         aria-label="Retounen"
-        className="flex size-10 items-center justify-center rounded-full bg-secondary text-secondary-foreground transition-all duration-200 hover:bg-muted active:scale-90"
+        className="no-print flex size-10 items-center justify-center rounded-full bg-secondary text-secondary-foreground transition-all duration-200 hover:bg-muted active:scale-90"
       >
         <ChevronLeft className="size-6" strokeWidth={2.4} />
       </button>

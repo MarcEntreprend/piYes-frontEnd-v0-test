@@ -5,6 +5,7 @@ import {
   mockBankTransactions,
   mockWithdrawAgents,
 } from '@/data'
+import { transactions as liveTransactions } from '@/lib/data/transactions'
 // Haitian banks + MonCash available for linking.
 // Sourced exclusively from /data (banks domain).
 export const bankOptions: BankOption[] = mockBanksAvailable.map((b) => ({
@@ -51,9 +52,11 @@ export function generateWithdrawCode(): string {
   return `PY-WD-${Math.random().toString(36).slice(2, 6).toUpperCase()}`
 }
 
-// Transactions of a linked bank account — sourced exclusively from /data.
+// Transactions of a linked bank account — mocks + opérations live
+// (interbank/intl/deposit enregistrées avec accountId) pour rester cohérent
+// avec History après une transaction réelle.
 export function bankTransactions(accountId: string): Transaction[] {
-  return mockBankTransactions
+  const fromMocks: Transaction[] = mockBankTransactions
     .filter((t) => t.accountId === accountId)
     .map((t) => ({
       id: t.id,
@@ -67,6 +70,12 @@ export function bankTransactions(accountId: string): Transaction[] {
       dateISO: t.date,
       reference: t.reference ?? '',
     }))
+
+  const fromLive = liveTransactions.filter((t) => t.accountId === accountId)
+
+  return [...fromMocks, ...fromLive].sort(
+    (a, b) => +new Date(b.dateISO) - +new Date(a.dateISO),
+  )
 }
 
 function mapBankType(

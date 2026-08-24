@@ -71,6 +71,7 @@ export function MobileRechargeScreen() {
         title: provider.name,
         subtitle: `Rechaj +509 ${digits}`,
         method: 'piyes',
+        accountId,
         dateISO: appConfig.todayISO,
         reference: ref,
       })

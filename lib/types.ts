@@ -96,6 +96,7 @@ export type Transaction = {
   dateISO: string
   reference: string
   intl?: boolean // virement international (filtre History)
+  accountId?: string // compte lié concerné (BankHistory)
 }
 
 export type Contact = {

@@ -286,3 +286,13 @@ html[data-font-size='xl'] {
   animation: piyes-flash-ring 2.4s ease-in-out both;
   border-radius: 1rem;
 }
+
+/* Impression du rapport — masque le chrome de l'app, garde le contenu. */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: white !important;
+  }
+}

@@ -103,6 +103,7 @@ export function InterbankTransferScreen() {
         title: dest?.name ?? 'Bank',
         subtitle: note || 'Vireman bankè',
         method: 'bank',
+        accountId: source.kind === 'bank' ? source.id : undefined,
         dateISO: appConfig.todayISO,
         reference: `PY-IB-${Math.floor(Math.random() * 9000 + 1000)}`,
       })

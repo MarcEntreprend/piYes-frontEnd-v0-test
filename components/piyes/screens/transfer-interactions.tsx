@@ -52,10 +52,11 @@ export function TransferInteractionsScreen() {
 
   const base = useMemo(() => {
     if (!contact && !matchedContact) return transactions
-    const name = (contact ?? matchedContact)!.name
-    const tag = (contact ?? matchedContact)!.tag
+    const c = (contact ?? matchedContact)!
+    // Tag stable en priorité (survit au renommage) ; nom en fallback
+    // seulement pour les contacts sans tag.
     return transactions.filter(
-      (t) => t.counterpartyTag === tag || t.title === name,
+      (t) => (c.tag && t.counterpartyTag === c.tag) || (!c.tag && t.title === c.name),
     )
   }, [contact, matchedContact])
 

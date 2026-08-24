@@ -7,6 +7,8 @@ import { ScreenHeader } from '../screen-header'
 import { PrimaryButton } from '../primary-button'
 import { txVisual } from '../transaction-row'
 import { useNav } from '../navigation'
+import { useToast } from '../toast'
+import { copyText } from '@/lib/clipboard'
 import { transactions } from '@/lib/data/transactions'
 import { formatHTG, formatTxDate, isCredit, txLabel } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -20,14 +22,35 @@ const methodLabel: Record<string, string> = {
 
 export function ReceiptScreen() {
   const { payload, back } = useNav()
+  const { showToast } = useToast()
   const [copied, setCopied] = useState(false)
-  const tx = transactions.find((t) => t.id === payload.transactionId) ?? transactions[0]
-  const { Icon, tone } = txVisual(tx)
-  const credit = isCredit(tx.type)
+  const tx = transactions.find((t) => t.id === payload.transactionId)
+  const credit = tx ? isCredit(tx.type) : false
+  const { Icon, tone } = txVisual(tx ?? {
+    id: 'none',
+    type: 'send',
+    status: 'completed',
+    amountHTG: 0,
+    title: '',
+    subtitle: '',
+    method: 'piyes',
+    dateISO: '',
+    reference: '',
+  })
 
   const copyRef = () => {
     setCopied(true)
     setTimeout(() => setCopied(false), 1600)
+  }
+
+  if (!tx) {
+    return (
+      <div className="flex h-full flex-col bg-muted/40">
+        <StatusBar dark />
+        <ScreenHeader title="Resi" />
+        <p className="mt-16 text-center text-muted-foreground">Resi pa jwenn.</p>
+      </div>
+    )
   }
 
   return (
@@ -91,7 +114,25 @@ export function ReceiptScreen() {
         </div>
 
         <div className="mt-6 space-y-3">
-          <PrimaryButton onClick={back}>
+          <PrimaryButton
+            onClick={async () => {
+              // Partage natif (v0 Capacitor Share) avec fallback presse-papiers.
+              const summary = `Resi piYès — ${formatHTG(
+                credit ? tx.amountHTG : -tx.amountHTG,
+                { withSign: true },
+              )} · ${tx.title} · ${tx.reference}`
+              try {
+                if (navigator.share) {
+                  await navigator.share({ title: 'Resi piYès', text: summary })
+                  return
+                }
+              } catch {
+                /* annulé par l'utilisateur -> rien */
+              }
+              const ok = await copyText(summary)
+              showToast(ok ? 'Resi a kopye!' : 'Kopi pa reyisi.', ok ? 'success' : 'error')
+            }}
+          >
             <Share2 className="size-5" strokeWidth={2.2} />
             Pataje resi a
           </PrimaryButton>

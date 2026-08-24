@@ -17,7 +17,7 @@ export function TabBar({ active }: { active: Tab }) {
   const unread = unreadCount()
 
   return (
-    <div className="relative shrink-0 border-t border-border bg-card/95 backdrop-blur-xl">
+    <div className="no-print relative shrink-0 border-t border-border bg-card/95 backdrop-blur-xl">
       <nav className="flex items-stretch justify-around px-2 pb-6 pt-2">
         {items.slice(0, 2).map((item) => (
           <TabButton

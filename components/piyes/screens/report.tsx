@@ -25,7 +25,7 @@ import type { Transaction } from '@/lib/types'
 type Period = '1m' | '3m' | '6m' | '12m'
 
 const periods: { key: Period; label: string; months: number }[] = [
-  { key: '1m', label: 'Mwa sa a', months: 1 },
+  { key: '1m', label: '30 jou', months: 1 },
   { key: '3m', label: '3 mwa', months: 3 },
   { key: '6m', label: '6 mwa', months: 6 },
   { key: '12m', label: '12 mwa', months: 12 },

@@ -7,7 +7,7 @@ export function StatusBar({ dark = false }: { dark?: boolean }) {
   return (
     <div
       className={cn(
-        'flex h-11 shrink-0 items-center justify-between px-6 pt-1 text-[13px] font-semibold tabular-nums',
+        'no-print flex h-11 shrink-0 items-center justify-between px-6 pt-1 text-[13px] font-semibold tabular-nums',
         dark ? 'text-white' : 'text-foreground',
       )}
     >
