@@ -52,11 +52,12 @@ export function SchedulerCreateScreen() {
   const canCreate =
     title.trim().length > 0 && counterparty.length > 1 && value > 0 && dueDate !== ''
 
-  const shareUrl = created
-    ? `https://piyes.ht/schedule?token=tok_${created.id}`
-    : ''
+  const [token, setToken] = useState('')
+
+  const shareUrl = created ? `https://piyes.ht/schedule?token=${token}` : ''
 
   const create = () => {
+    const token = `tok_${Math.random().toString(36).slice(2, 10)}`
     const payment: ScheduledPaymentView = {
       id: `sch_${Date.now()}`,
       title: title.trim(),
@@ -70,6 +71,7 @@ export function SchedulerCreateScreen() {
     }
     addScheduledPayment(payment)
     setCreated(payment)
+    setToken(token)
     showToast('Peman an planifye!', 'success')
   }
 

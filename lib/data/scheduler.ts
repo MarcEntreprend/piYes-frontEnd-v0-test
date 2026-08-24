@@ -25,3 +25,8 @@ export function removeScheduledPayment(id: string) {
   const i = scheduledPayments.findIndex((x) => x.id === id)
   if (i >= 0) scheduledPayments.splice(i, 1)
 }
+
+export function updateScheduledPaymentStatus(id: string, status: ScheduledPaymentView['status']) {
+  const p = scheduledPayments.find((x) => x.id === id)
+  if (p) p.status = status
+}

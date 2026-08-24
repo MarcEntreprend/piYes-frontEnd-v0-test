@@ -15,6 +15,7 @@ import { StatusBar } from '../status-bar'
 import { ScreenHeader } from '../screen-header'
 import { PrimaryButton } from '../primary-button'
 import { useNav } from '../navigation'
+import { intlCountries } from '@/lib/data/international'
 import { cn } from '@/lib/utils'
 
 type HistoryEntry = { formula: string; result: string }
@@ -23,25 +24,91 @@ const HISTORY_KEY = 'piyes-calc-history'
 
 const tools = [
   { key: 'analysis', label: 'Analiz', icon: BarChart3, screen: 'report' as const },
-  { key: 'converter', label: 'Konvètisè', icon: ArrowLeftRight, screen: 'advanced' as const },
   { key: 'statements', label: 'Relevo', icon: FileText, screen: 'report' as const },
   { key: 'credit', label: 'Kredi', icon: GraduationCap, screen: 'help-center' as const },
 ]
 
-// Whitelist : chiffres, opérateurs de base, parenthèses, séparateur décimal.
-const SAFE_EXPR = /^[0-9+\-*/().,\s]+$/
+// ------------------------------------------ parseur sûr (sans eval/new Function)
 
-function evaluate(formula: string): string | null {
-  const clean = formula.replace(/,/g, '.').replace(/\s/g, '')
-  if (!clean || !SAFE_EXPR.test(clean)) return null
-  try {
-    // eslint-disable-next-line no-new-func
-    const value = Function(`"use strict"; return (${clean})`)() as unknown
-    if (typeof value !== 'number' || !Number.isFinite(value)) return null
-    return new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 4 }).format(value)
-  } catch {
+/**
+ * Recursive descent parser — gère +, -, *, /, %, parenthèses, décimaux.
+ * Aucun eval / new Function : compatible CSP stricte.
+ */
+function evaluateExpression(expr: string): number | null {
+  const tokens = expr.replace(/\s/g, '').match(/(\d+\.?\d*|[+\-*/()%])/g)
+  if (!tokens) return null
+  const tk: string[] = tokens // capture non-null pour les closures
+  let pos = 0
+
+  function peek(): string | undefined {
+    return tk[pos]
+  }
+
+  function consume(): string {
+    return tk[pos++]
+  }
+
+  function parseExpression(): number | null {
+    const left = parseTerm()
+    if (left === null) return null
+    while (peek() === '+' || peek() === '-') {
+      const op = consume()
+      const right = parseTerm()
+      if (right === null) return null
+      if (op === '+') left === left // no-op, result below
+      return op === '+' ? left + right : left - right
+    }
+    return left
+  }
+
+  function parseTerm(): number | null {
+    const left = parseFactor()
+    if (left === null) return null
+    while (peek() === '*' || peek() === '/' || peek() === '%') {
+      const op = consume()
+      const right = parseFactor()
+      if (right === null) return null
+      if (op === '*' && right === 0) return left * 0
+      if (op === '/' && right === 0) return null // division par zéro
+      if (op === '%') return left % right
+      return op === '*' ? left * right : left / right
+    }
+    return left
+  }
+
+  function parseFactor(): number | null {
+    const token = peek()
+    if (!token) return null
+
+    if (token === '(') {
+      consume() // (
+      const inner = parseExpression()
+      if (inner === null || peek() !== ')') return null
+      consume() // )
+      return inner
+    }
+
+    if (token === '-') {
+      consume()
+      const val = parseFactor()
+      return val === null ? null : -val
+    }
+
+    if (/^\d/.test(token)) {
+      consume()
+      return parseFloat(token)
+    }
+
     return null
   }
+
+  const result = parseExpression()
+  if (pos < tokens.length) return null // tokens restants = formule invalide
+  return result !== null && Number.isFinite(result) ? result : null
+}
+
+function formatCalcResult(value: number): string {
+  return new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 4 }).format(value)
 }
 
 function loadHistory(): HistoryEntry[] {
@@ -59,8 +126,15 @@ export function FinancialToolsScreen() {
   const [history, setHistory] = useState<HistoryEntry[]>(loadHistory)
   const [showTools, setShowTools] = useState(false)
   const [showHistory, setShowHistory] = useState(false)
+  const [showConverter, setShowConverter] = useState(false)
+  // Convertisseur intégré
+  const [convFrom, setConvFrom] = useState(intlCountries[0])
+  const [convAmount, setConvAmount] = useState('1000')
 
-  const result = useMemo(() => evaluate(formula), [formula])
+  const result = useMemo(() => {
+    const n = evaluateExpression(formula.replace(/,/g, '.').replace(/%/g, '/100*'))
+    return n !== null ? formatCalcResult(n) : null
+  }, [formula])
 
   const pressKey = (key: string) => {
     setFormula((f) => f + key)
@@ -95,6 +169,10 @@ export function FinancialToolsScreen() {
 
   const numericValue = result
     ? Number(result.replace(/[^\d.,+-]/g, '').replace(/,/g, '.'))
+    : 0
+
+  const converted = convAmount
+    ? (Number(convAmount.replace(/[^\d.]/g, '')) || 0) * convFrom.ratePerHTG
     : 0
 
   return (
@@ -194,6 +272,73 @@ export function FinancialToolsScreen() {
                 <span className="text-sm font-bold">{t.label}</span>
               </button>
             ))}
+
+            {/* Konvètisè devises — inline (plus de lien vers debug) */}
+            <button
+              type="button"
+              onClick={() => setShowConverter(true)}
+              className="flex flex-col items-start gap-3 rounded-2xl bg-secondary p-4 text-left transition active:scale-[0.97]"
+            >
+              <span className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <ArrowLeftRight className="size-5" strokeWidth={2.2} />
+              </span>
+              <span className="text-sm font-bold">Konvètisè</span>
+            </button>
+          </div>
+        </Sheet>
+      ) : null}
+
+      {/* Converter sheet */}
+      {showConverter ? (
+        <Sheet onClose={() => setShowConverter(false)}>
+          <h2 className="text-lg font-extrabold">Konvètisè devises</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Konvèti goud (HTG) vè yon lòt deviz — ta endikatif.
+          </p>
+
+          {/* Montant HTG */}
+          <label className="mt-4 block">
+            <span className="mb-1.5 block text-sm font-semibold">Montan (HTG)</span>
+            <input
+              inputMode="decimal"
+              value={convAmount}
+              onChange={(e) => setConvAmount(e.target.value.replace(/[^\d.,]/g, '').replace(',', '.'))}
+              placeholder="1000"
+              className="h-13 w-full rounded-2xl border border-input bg-card px-4 font-mono font-medium outline-none focus:border-primary focus:ring-4 focus:ring-primary/12"
+            />
+          </label>
+
+          {/* Devise cible */}
+          <p className="mb-2 mt-4 text-sm font-semibold">Konvèti vè</p>
+          <div className="grid grid-cols-3 gap-2">
+            {intlCountries.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => setConvFrom(c)}
+                className={cn(
+                  'flex flex-col items-center gap-1 rounded-xl border-2 py-2.5 text-xs font-bold transition-all active:scale-95',
+                  convFrom.id === c.id ? 'border-primary bg-primary/5' : 'border-transparent bg-secondary',
+                )}
+              >
+                <span className="text-lg">{c.flag}</span>
+                {c.currency}
+              </button>
+            ))}
+          </div>
+
+          {/* Résultat */}
+          <div className="mt-4 rounded-2xl bg-secondary px-4 py-3.5 text-center">
+            <p className="text-sm font-medium text-muted-foreground">
+              {new Intl.NumberFormat('fr-FR').format(Number(convAmount.replace(/[^\d.]/g, '')) || 0)} HTG =
+            </p>
+            <p className="mt-1 text-2xl font-extrabold text-primary tabular-nums">
+              {new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 }).format(converted)}{' '}
+              {convFrom.currency}
+            </p>
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              1 HTG = {convFrom.ratePerHTG} {convFrom.currency} (ta endikatif)
+            </p>
           </div>
         </Sheet>
       ) : null}
