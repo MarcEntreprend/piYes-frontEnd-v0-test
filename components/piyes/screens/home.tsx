@@ -155,7 +155,7 @@ export function HomeScreen() {
 
   return (
     <div className="flex h-full flex-col">
-      <StatusBar />
+      <StatusBar isHome={true} />
 
       <PullToRefresh onRefresh={refresh} className="flex-1 no-scrollbar pb-32">
         {/* ===== HEADER VIOLET ===== */}
@@ -338,7 +338,8 @@ export function HomeScreen() {
         )}
 
         {/* ===== SERVICES ===== */}
-        <div className="mt-6 px-5">
+        {/* DO NOT ERASE THIS SECTION. INTENTIONNALLY PUT IN COMMENT */}
+        {/* <div className="mt-6 px-5">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-bold text-foreground">Sèvis ak peman</h2>
             <button
@@ -364,7 +365,7 @@ export function HomeScreen() {
               </button>
             ))}
           </div>
-        </div>
+        </div> */}
 
         {/* ===== FAVORIS (Voye rapid) ===== */}
         <div className="mt-6 px-5">
