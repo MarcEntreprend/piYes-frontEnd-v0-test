@@ -2,7 +2,7 @@
 
 'use client'
 
-import { Home, ArrowLeftRight, Wallet, User, QrCode } from 'lucide-react'
+import { Home, ArrowLeftRight, Wallet, Settings, QrCode } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useNav, type Tab } from './navigation'
 import { unreadCount } from '@/lib/data/notifications'
@@ -11,7 +11,7 @@ const items: { tab: Tab; label: string; icon: typeof Home }[] = [
   { tab: 'home', label: 'Akèy', icon: Home },
   { tab: 'activity', label: 'Aktivite', icon: ArrowLeftRight },
   { tab: 'wallet', label: 'Kont', icon: Wallet },
-  { tab: 'profile', label: 'Profil', icon: User },
+  { tab: 'settings', label: 'Settings', icon: Settings },
 ]
 
 export function TabBar({ active }: { active: Tab }) {

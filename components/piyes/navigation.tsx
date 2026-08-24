@@ -1,3 +1,5 @@
+// components\piyes\navigation.tsx
+
 'use client'
 
 import { createContext, useContext } from 'react'
@@ -82,7 +84,7 @@ export type NavPayload = {
   destination?: string
 }
 
-export type Tab = 'home' | 'activity' | 'wallet' | 'profile'
+export type Tab = 'home' | 'activity' | 'wallet' | 'settings'
 
 type NavContextValue = {
   push: (screen: ScreenName, payload?: NavPayload) => void

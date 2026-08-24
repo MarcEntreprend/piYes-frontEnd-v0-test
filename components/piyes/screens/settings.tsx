@@ -1,3 +1,5 @@
+// components\piyes\screens\settings.tsx
+
 'use client'
 
 import { useState } from 'react'
@@ -225,14 +227,14 @@ export function SettingsScreen() {
                       row.onClick
                         ? row.onClick()
                         : row.to &&
-                          push(row.to, {
-                            legalType:
-                              row.label === 'Kondisyon yo'
-                                ? 'terms'
-                                : row.label === 'Vi prive (règleman)'
-                                  ? 'privacy'
-                                  : 'about',
-                          })
+                        push(row.to, {
+                          legalType:
+                            row.label === 'Kondisyon yo'
+                              ? 'terms'
+                              : row.label === 'Vi prive (règleman)'
+                                ? 'privacy'
+                                : 'about',
+                        })
                     }
                     className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition active:bg-secondary"
                     style={{ borderTop: i === 0 ? undefined : '1px solid var(--color-border)' }}

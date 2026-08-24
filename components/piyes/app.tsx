@@ -1,3 +1,5 @@
+// components\piyes\app.tsx
+
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -190,7 +192,13 @@ function PiyesShell() {
   const goTab = useCallback(
     (tab: Tab) => {
       setAnim('in')
-      setStack([{ screen: tab, payload: {}, key: keyRef.n++ }])
+      setStack((s) => {
+        const last = s[s.length - 1]
+        // Si l'onglet est déjà le dernier, on ne fait rien
+        if (last?.screen === tab) return s
+        // Sinon on l'ajoute
+        return [...s, { screen: tab, payload: {}, key: keyRef.n++ }]
+      })
     },
     [keyRef],
   )
@@ -323,13 +331,13 @@ function PiyesShell() {
         <div className="relative flex h-full flex-col overflow-hidden">
           {/* --- Persistent network status bars --- */}
           {!online ? (
-            <div className="z-[70] flex w-full shrink-0 animate-rise items-center justify-center gap-2 bg-destructive py-1.5 text-white">
+            <div className="z-70 flex w-full shrink-0 animate-rise items-center justify-center gap-2 bg-destructive py-1.5 text-white">
               <WifiOff className="size-3.5 animate-pulse" />
               <span className="text-[10px] font-bold uppercase tracking-widest">Pa gen entÃ¨nÃ¨t</span>
             </div>
           ) : null}
           {backOnlineBar ? (
-            <div className="z-[70] flex w-full shrink-0 items-center justify-center gap-2 bg-success py-1.5 text-success-foreground">
+            <div className="z-70 flex w-full shrink-0 items-center justify-center gap-2 bg-success py-1.5 text-success-foreground">
               <Wifi className="size-3.5" />
               <span className="text-[10px] font-bold uppercase tracking-widest">Tounen sou liy</span>
             </div>
