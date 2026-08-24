@@ -1,3 +1,5 @@
+// components\piyes\screens\profile.tsx
+
 "use client";
 
 import { useRef, useState } from "react";
@@ -200,14 +202,14 @@ export function ProfileScreen() {
         ))}
 
         {/* Logout */}
-          <button
-            id="profile-logout"
-            onClick={() => {
-              logoutAllRef.current = false;
-              setLogoutTarget("one");
-            }}
-            className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-destructive/8 py-3.5 font-bold text-destructive transition active:scale-[0.98]"
-          >
+        <button
+          id="profile-logout"
+          onClick={() => {
+            logoutAllRef.current = false;
+            setLogoutTarget("one");
+          }}
+          className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-destructive/8 py-3.5 font-bold text-destructive transition active:scale-[0.98]"
+        >
           <LogOut className="size-4" />
           Dekonekte
         </button>
@@ -227,7 +229,7 @@ export function ProfileScreen() {
         </p>
       </div>
 
-      <TabBar active="profile" />
+      <TabBar active="settings" />
 
       {/* Logout confirmation */}
       {logoutTarget ? (
