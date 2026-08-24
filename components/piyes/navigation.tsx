@@ -82,6 +82,8 @@ export type NavPayload = {
   // OTP (canal + destination affichÃ©s Ã  l'Ã©cran de vÃ©rification)
   channel?: 'sms' | 'email'
   destination?: string
+  // Deep-highlight d'une transaction dans Aktivite
+  highlightTxId?: string
 }
 
 export type Tab = 'home' | 'activity' | 'wallet' | 'settings'

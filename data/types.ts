@@ -464,13 +464,18 @@ export type ParsedTransaction = {
 
 export type AppNotification = {
   id: string
-  icon: 'money-in' | 'money-out' | 'security' | 'info'
+  type: 'money-in' | 'money-out' | 'security' | 'info' | 'reminder' | 'promo'
   title: string
   body: string
-  timeLabel: string
-  unread: boolean
+  amount?: string
+  isRead: boolean
+  route?: string // écran de destination (ex. 'activity', 'scheduled-payments')
+  targetId?: string // bloc à surligner après navigation
+  timestamp: string // ISO
+  data?: Record<string, unknown>
 }
 
+// Alias rétro-compatible (icon → type).
 export type NotificationPrefs = {
   push: boolean
   email: boolean

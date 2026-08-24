@@ -100,7 +100,7 @@ export function HomeScreen() {
   const shownBalance =
     accountId === 'all' ? totalBalance : (accounts.find((a) => a.id === accountId)?.balance ?? 0)
 
-  const unread = notifications.filter((n) => n.unread).length
+  const unread = notifications.filter((n) => !n.isRead).length
   const favorites = contacts.filter((c) => c.favorite)
 
   // Carrousel promos

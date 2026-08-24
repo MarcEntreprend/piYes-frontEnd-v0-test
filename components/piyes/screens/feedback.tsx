@@ -85,7 +85,20 @@ export function FeedbackScreen() {
         </label>
 
         <div className="mt-auto pt-6">
-          <PrimaryButton disabled={rating === 0} onClick={() => setSent(true)}>
+          <PrimaryButton
+        disabled={rating === 0}
+        onClick={() => {
+          // Mock : persiste en localStorage (table Supabase à la fusion).
+          try {
+            const list = JSON.parse(localStorage.getItem('piyes-feedback') ?? '[]')
+            list.push({ rating, comment, date: new Date().toISOString() })
+            localStorage.setItem('piyes-feedback', JSON.stringify(list))
+          } catch {
+            /* noop */
+          }
+          setSent(true)
+        }}
+      >
             Voye avis la
           </PrimaryButton>
           {rating === 0 ? (

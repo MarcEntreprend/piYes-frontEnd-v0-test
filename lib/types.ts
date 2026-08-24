@@ -58,7 +58,6 @@ export type {
   ApiHealth,
   ParsedTransaction,
   AppConfig,
-  NotificationPrefs,
 } from '@/data'
 
 // ----------------------------------------------------------- View model types
@@ -131,14 +130,7 @@ export type BankOption = {
   logoColor: string
 }
 
-export type AppNotification = {
-  id: string
-  icon: 'money-in' | 'money-out' | 'security' | 'info'
-  title: string
-  body: string
-  timeLabel: string
-  unread: boolean
-}
+export type { AppNotification, NotificationPrefs } from '@/data'
 
 export type ScheduledPaymentView = {
   id: string

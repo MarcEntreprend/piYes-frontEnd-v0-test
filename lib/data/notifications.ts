@@ -1,27 +1,56 @@
 import { mockNotifications, mockNotificationPrefs } from '@/data'
 import type { AppNotification, NotificationPrefs } from '@/lib/types'
 
-// Mutable notifications store — mark-read persists in session.
+// Mutable notifications store — aligné sur le schéma DB.
+// Persistance localStorage pour l'état lu (survit au refresh).
+const READ_KEY = 'piyes-notif-read'
+
 export const notifications: AppNotification[] = mockNotifications.map((n) => ({
-  id: n.id,
-  icon: n.icon,
-  title: n.title,
-  body: n.body,
-  timeLabel: n.timeLabel,
-  unread: n.unread,
+  ...n,
 }))
+
+// Restaure l'état lu persisté.
+if (typeof window !== 'undefined') {
+  try {
+    const readIds = new Set(JSON.parse(localStorage.getItem(READ_KEY) ?? '[]') as string[])
+    for (const n of notifications) n.isRead = readIds.has(n.id) || !n.isRead ? readIds.has(n.id) : n.isRead
+  } catch {
+    /* noop */
+  }
+}
+
+function persistReadState() {
+  try {
+    localStorage.setItem(
+      READ_KEY,
+      JSON.stringify(notifications.filter((n) => !n.isRead).map((n) => n.id)),
+    )
+  } catch {
+    /* noop */
+  }
+}
 
 export function markRead(id: string) {
   const n = notifications.find((x) => x.id === id)
-  if (n) n.unread = false
+  if (n) {
+    n.isRead = true
+    persistReadState()
+  }
 }
 
 export function markAllRead() {
-  for (const n of notifications) n.unread = false
+  for (const n of notifications) n.isRead = true
+  persistReadState()
 }
 
 export function unreadCount(): number {
-  return notifications.filter((n) => n.unread).length
+  return notifications.filter((n) => !n.isRead).length
+}
+
+/** Push une notification entrante (backend simulé ou auto-notify local). */
+export function pushNotification(n: AppNotification) {
+  notifications.unshift(n)
+  persistReadState()
 }
 
 // Notification preferences — persisted to localStorage.

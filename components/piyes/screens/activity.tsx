@@ -16,6 +16,7 @@ import { useNav } from '../navigation'
 import { txVisual } from '../transaction-row'
 import { transactions } from '@/lib/data/transactions'
 import { formatDayGroupFine, isCredit, formatShortHTG, formatHTG } from '@/lib/format'
+import { highlightElement } from '@/lib/search-utils'
 import { cn } from '@/lib/utils'
 import type { Transaction } from '@/lib/types'
 
@@ -39,7 +40,7 @@ const periods: { key: Period; label: string; days: number }[] = [
 const PAGE_SIZE = 15
 
 export function ActivityScreen() {
-  const { push } = useNav()
+  const { push, payload } = useNav()
   const [filter, setFilter] = useState<Filter>('all')
   const [query, setQuery] = useState('')
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
@@ -99,6 +100,19 @@ export function ActivityScreen() {
   useEffect(() => {
     setVisibleCount(PAGE_SIZE)
   }, [filter, query, periodKey])
+
+  // Deep-highlight : si une notif/search cible une tx précise,
+  // expand la pagination pour la inclure puis surligne.
+  useEffect(() => {
+    const targetId = payload.highlightTxId
+    if (!targetId) return
+    const idx = filtered.findIndex((t) => t.id === targetId)
+    if (idx >= 0 && idx >= visibleCount) {
+      setVisibleCount(Math.ceil((idx + 1) / PAGE_SIZE) * PAGE_SIZE)
+    }
+    setTimeout(() => highlightElement(`tx-${targetId}`, 600), 600)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [payload.highlightTxId])
 
   const totals = useMemo(() => {
     let inc = 0
@@ -281,9 +295,9 @@ export function ActivityScreen() {
                 </button>
                 {!isCollapsed ? (
                   <div className="rounded-3xl bg-card p-2 shadow-sm ring-1 ring-border">
-                    {items.map((tx, i) => (
+                    {items                .map((tx, i) => (
+                      <div key={tx.id} id={`tx-${tx.id}`}>
                       <SelectableRow
-                        key={tx.id}
                         tx={tx}
                         selectMode={selectMode}
                         selected={selected.has(tx.id)}
@@ -304,6 +318,7 @@ export function ActivityScreen() {
                       >
                         {i < items.length - 1 ? <div className="mx-4 h-px bg-border/70" /> : null}
                       </SelectableRow>
+                      </div>
                     ))}
                   </div>
                 ) : null}
