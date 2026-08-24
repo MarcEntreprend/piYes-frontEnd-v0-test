@@ -44,7 +44,6 @@ const actions: Action[] = [
   { id: 'deposit', label: 'Depoze', hint: 'Mete lajan', icon: Plus, screen: 'deposit' },
   { id: 'withdraw', label: 'Retire', hint: 'Bank oswa MonCash', icon: ArrowUpFromLine, screen: 'withdraw' },
   { id: 'bank', label: 'Antre bank', hint: 'Vireman bankè', icon: ArrowLeftRight, screen: 'interbank-transfer' },
-  { id: 'withdraw', label: 'Retrè', hint: 'Bank oswa MonCash', icon: Landmark, screen: 'wallet' },
   { id: 'intl', label: 'Entènasyonal', hint: 'Aletranje', icon: Globe, screen: 'international-transfer' },
   { id: 'request', label: 'Mande lajan', hint: 'Yon kontak peye w', icon: ArrowDownToLine, screen: 'request-payment' },
   { id: 'plan', label: 'Planifye', hint: 'Peman pwograme', icon: CalendarClock, screen: 'scheduled-payments' },
