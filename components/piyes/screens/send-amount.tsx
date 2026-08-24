@@ -16,6 +16,8 @@ import { recordTransaction } from '@/lib/data/transactions'
 import { appConfig } from '@/lib/data/config'
 import { linkedAccounts, debitLinkedAccount } from '@/lib/data/banks'
 import { resolveRecipient, type RecipientResolution } from '@/lib/data/finance'
+import { normalizeText } from '@/lib/search-utils'
+import { MOCK_ALWAYS_FAIL_TAG } from '@/data'
 import { formatShortHTG } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import type { Contact } from '@/lib/types'
@@ -86,8 +88,13 @@ export function SendAmountScreen() {
     if (value >= 10000 && navigator.vibrate) navigator.vibrate(60)
     setTimeout(() => {
       setProcessing(false)
+      // Cible de test déterministe (voir /data/contacts.ts) :
+      // tout envoi vers @steevens échoue toujours.
+      const forcedFail =
+        normalizeText(contact.tag) === normalizeText(MOCK_ALWAYS_FAIL_TAG)
       // Taux d'échec simulé — source unique /data (config.mockFailureRates).
-      const failed = Math.random() < appConfig.mockFailureRates.transfer
+      const failed =
+        forcedFail || Math.random() < appConfig.mockFailureRates.transfer
       if (failed) {
         push('send-success', {
           outcome: 'failed',
