@@ -233,9 +233,9 @@ export function HomeScreen() {
                       className={cn(
                         i % 5 === 0 && 'bg-white',
                         i % 5 === 1 && 'bg-accent',
-                        i % 5 === 2 && 'bg-[var(--chart-3)]',
-                        i % 5 === 3 && 'bg-[var(--chart-4)]',
-                        i % 5 === 4 && 'bg-[var(--chart-5)]',
+                        i % 5 === 2 && 'bg-chart-3',
+                        i % 5 === 3 && 'bg-chart-4',
+                        i % 5 === 4 && 'bg-chart-5',
                       )}
                     />
                   ))}
@@ -248,9 +248,9 @@ export function HomeScreen() {
                           'size-2 rounded-full',
                           i % 5 === 0 && 'bg-white',
                           i % 5 === 1 && 'bg-accent',
-                          i % 5 === 2 && 'bg-[var(--chart-3)]',
-                          i % 5 === 3 && 'bg-[var(--chart-4)]',
-                          i % 5 === 4 && 'bg-[var(--chart-5)]',
+                          i % 5 === 2 && 'bg-chart-3',
+                          i % 5 === 3 && 'bg-chart-4',
+                          i % 5 === 4 && 'bg-chart-5',
                         )}
                       />
                       {a.name} · {Math.round(totalBalance ? (a.balance / totalBalance) * 100 : 0)}%
@@ -278,7 +278,7 @@ export function HomeScreen() {
               onTouchStart={() => setPromoPaused(true)}
               onTouchEnd={() => setPromoPaused(false)}
               aria-label="Pwomosyon — louvri tout pwomosyon yo"
-              className="relative mt-3 block w-full overflow-hidden rounded-2xl bg-gradient-to-r from-accent to-accent/70 p-4 text-left text-accent-foreground shadow-lg transition active:scale-[0.98]"
+              className="relative mt-3 block w-full overflow-hidden rounded-2xl bg-linear-to-r from-accent to-accent/70 p-4 text-left text-accent-foreground shadow-lg transition active:scale-[0.98]"
             >
               <p className="text-sm font-extrabold">{activePromos[promoIdx]?.title}</p>
               <p className="mt-0.5 line-clamp-1 text-xs text-accent-foreground/85">
