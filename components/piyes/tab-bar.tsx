@@ -1,3 +1,5 @@
+// components\piyes\tab-bar.tsx
+
 'use client'
 
 import { Home, ArrowLeftRight, Wallet, User, QrCode } from 'lucide-react'

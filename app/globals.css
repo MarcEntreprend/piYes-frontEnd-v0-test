@@ -1,3 +1,5 @@
+/* app\globals.css */
+
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
@@ -170,9 +172,11 @@ html[data-theme='blue-ash'] {
 html[data-font-size='sm'] {
   font-size: 87.5%;
 }
+
 html[data-font-size='lg'] {
   font-size: 112.5%;
 }
+
 html[data-font-size='xl'] {
   font-size: 125%;
 }
@@ -181,6 +185,7 @@ html[data-font-size='xl'] {
   * {
     @apply border-border outline-ring/50;
   }
+
   body {
     @apply bg-background text-foreground;
   }
@@ -191,10 +196,12 @@ html[data-font-size='xl'] {
   .no-scrollbar::-webkit-scrollbar {
     display: none;
   }
+
   .no-scrollbar {
     -ms-overflow-style: none;
     scrollbar-width: none;
   }
+
   .tabular-nums {
     font-variant-numeric: tabular-nums;
   }
@@ -205,6 +212,7 @@ html[data-font-size='xl'] {
     opacity: 0;
     transform: translateY(10px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -216,6 +224,7 @@ html[data-font-size='xl'] {
     opacity: 0.4;
     transform: translateX(48px);
   }
+
   to {
     opacity: 1;
     transform: translateX(0);
@@ -227,6 +236,7 @@ html[data-font-size='xl'] {
     opacity: 0.4;
     transform: translateX(-48px);
   }
+
   to {
     opacity: 1;
     transform: translateX(0);
@@ -238,50 +248,85 @@ html[data-font-size='xl'] {
     transform: scale(0.6);
     opacity: 0;
   }
+
   60% {
     transform: scale(1.08);
     opacity: 1;
   }
+
   100% {
     transform: scale(1);
   }
 }
 
 @keyframes piyes-shake {
-  0%, 100% { transform: translateX(0); }
-  20% { transform: translateX(-8px); }
-  40% { transform: translateX(8px); }
-  60% { transform: translateX(-6px); }
-  80% { transform: translateX(6px); }
+
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+
+  20% {
+    transform: translateX(-8px);
+  }
+
+  40% {
+    transform: translateX(8px);
+  }
+
+  60% {
+    transform: translateX(-6px);
+  }
+
+  80% {
+    transform: translateX(6px);
+  }
 }
 
 .animate-rise {
   animation: piyes-rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+
 .animate-pop {
   animation: piyes-pop 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes piyes-scan {
-  0% { transform: translateY(0); opacity: 0.4; }
-  50% { opacity: 1; }
-  100% { transform: translateY(232px); opacity: 0.4; }
+  0% {
+    transform: translateY(0);
+    opacity: 0.4;
+  }
+
+  50% {
+    opacity: 1;
+  }
+
+  100% {
+    transform: translateY(232px);
+    opacity: 0.4;
+  }
 }
+
 .animate-scan {
   animation: piyes-scan 2s ease-in-out infinite;
 }
 
 /* Surlignage d'un bloc ciblé par la recherche globale — couleur du thème courant. */
 @keyframes piyes-flash-ring {
-  0%, 100% {
+
+  0%,
+  100% {
     box-shadow: 0 0 0 0 transparent;
     background-color: transparent;
   }
-  15%, 70% {
+
+  15%,
+  70% {
     box-shadow: 0 0 0 3px var(--ring);
     background-color: color-mix(in oklab, var(--ring) 10%, transparent);
   }
 }
+
 .piyes-flash-target {
   animation: piyes-flash-ring 2.4s ease-in-out both;
   border-radius: 1rem;
@@ -292,6 +337,7 @@ html[data-font-size='xl'] {
   .no-print {
     display: none !important;
   }
+
   body {
     background: white !important;
   }
