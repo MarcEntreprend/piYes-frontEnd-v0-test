@@ -53,7 +53,6 @@ import { PromotionsScreen } from './screens/promotions'
 import { PlansScreen } from './screens/plans'
 import { VerificationScreen } from './screens/verification'
 import { KeysManagementScreen } from './screens/keys-management'
-import { KeysSettingsScreen } from './screens/keys-settings'
 import { FinancialToolsScreen } from './screens/financial-tools'
 import { CardsHubScreen } from './screens/cards-hub'
 import { OpenBankingScreen } from './screens/open-banking'
@@ -112,7 +111,6 @@ const SCREENS: Record<ScreenName, React.ComponentType> = {
   plans: PlansScreen,
   verification: VerificationScreen,
   'keys-management': KeysManagementScreen,
-  'keys-settings': KeysSettingsScreen,
   'financial-tools': FinancialToolsScreen,
   'cards-hub': CardsHubScreen,
   'open-banking': OpenBankingScreen,
@@ -146,7 +144,7 @@ function PiyesShell() {
   const { showToast } = useToast()
 
   const [stack, setStack] = useState<StackEntry[]>([
-    // Onboarding joué yon sèl fwa — apre sa, dirèkteman welcome.
+    // Onboarding jouÃ© yon sÃ¨l fwa â€” apre sa, dirÃ¨kteman welcome.
     (() => {
       try {
         return localStorage.getItem('piyes-onboarding-seen') === '1'
@@ -207,13 +205,13 @@ function PiyesShell() {
   // ------------------------------------------------------------- Splash
   const [showSplash, setShowSplash] = useState(true)
 
-  // Thème + taille de police persistés (avant premier rendu utile).
+  // ThÃ¨me + taille de police persistÃ©s (avant premier rendu utile).
   useEffect(() => {
     initAppearance()
   }, [])
 
-  // Deep-link externe — piyes.ht/pay?to=&amount= · /schedule?token=
-  // (v0 PayRedirect) : lu au démarrage, routé après le splash.
+  // Deep-link externe â€” piyes.ht/pay?to=&amount= Â· /schedule?token=
+  // (v0 PayRedirect) : lu au dÃ©marrage, routÃ© aprÃ¨s le splash.
   const pendingDeepLink = useRef<
     | { kind: 'pay'; to: string; amount?: string }
     | { kind: 'schedule'; token: string }
@@ -280,7 +278,7 @@ function PiyesShell() {
     const handleOffline = () => {
       wasOfflineRef.current = true
       setOnline(false)
-      showToast('Pa gen entènèt — tcheke koneksyon ou', 'error')
+      showToast('Pa gen entÃ¨nÃ¨t â€” tcheke koneksyon ou', 'error')
     }
     window.addEventListener('online', handleOnline)
     window.addEventListener('offline', handleOffline)
@@ -327,7 +325,7 @@ function PiyesShell() {
           {!online ? (
             <div className="z-[70] flex w-full shrink-0 animate-rise items-center justify-center gap-2 bg-destructive py-1.5 text-white">
               <WifiOff className="size-3.5 animate-pulse" />
-              <span className="text-[10px] font-bold uppercase tracking-widest">Pa gen entènèt</span>
+              <span className="text-[10px] font-bold uppercase tracking-widest">Pa gen entÃ¨nÃ¨t</span>
             </div>
           ) : null}
           {backOnlineBar ? (
@@ -360,7 +358,7 @@ function PiyesShell() {
             <PinOverlay
               mode="unlock"
               onSuccess={unlock}
-              onForgot={() => showToast('Yon kod reyajisteman te voye nan imèl ou (demo).', 'info')}
+              onForgot={() => showToast('Yon kod reyajisteman te voye nan imÃ¨l ou (demo).', 'info')}
             />
           ) : null}
         </div>

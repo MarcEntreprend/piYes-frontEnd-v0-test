@@ -107,7 +107,7 @@ function buildIndex(nav: ReturnType<typeof useNav>): Item[] {
     { key: 't-pin', label: 'Chanje kòd sekrè (PIN)', category: 'Paramèt', Icon: ShieldCheck, targetId: 'security-changepin', keywords: 'change pin changer code mot de passe', go: () => p('security') },
     { key: 't-dev', label: 'Aparèy ki konekte (sesyon)', category: 'Paramèt', Icon: Smartphone, targetId: 'security-sessions', keywords: 'sessions devices logout deconnecter appareils', go: () => p('security') },
     { key: 't-keys', label: 'Kle peman (@tag, imèl…)', category: 'Paramèt', Icon: KeyRound, keywords: 'keys pix clés identité tag email', go: () => p('keys-management') },
-    { key: 't-kset', label: 'Jere kle idantite', category: 'Paramèt', Icon: KeyRound, keywords: 'keys settings gérer clés verify otp', go: () => p('keys-settings') },
+    
     { key: 't-ob', label: 'Open Banking & kle API', category: 'Paramèt', Icon: KeyRound, keywords: 'open banking api developer obp x-api-key', go: () => p('open-banking') },
     { key: 't-notif', label: 'Notifikasyon', category: 'Paramèt', Icon: Bell, keywords: 'notifications alerts push', go: () => p('notifications') },
     { key: 't-nset', label: 'Paramèt notifikasyon', category: 'Paramèt', Icon: Bell, keywords: 'notification preferences préférences push sms email', go: () => p('notifications-settings') },

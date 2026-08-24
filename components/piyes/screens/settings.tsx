@@ -88,8 +88,7 @@ export function SettingsScreen() {
       rows: [
         { Icon: Lock, label: 'Sekirite ak PIN', to: 'security' },
         { Icon: CreditCard, label: 'Bank ak MonCash', to: 'wallet' },
-        { Icon: KeyRound, label: 'Kle peman', to: 'keys-management' },
-        { Icon: Shield, label: 'Jere kle idantite', to: 'keys-settings' },
+        { Icon: KeyRound, label: 'Kle peman (@tag, imèl…)', to: 'keys-management' },
         { Icon: Globe, label: 'Kle API · Open Banking', to: 'open-banking' },
         { Icon: SlidersHorizontal, label: 'Paramèt avanse', to: 'advanced' },
       ],

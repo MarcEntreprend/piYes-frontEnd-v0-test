@@ -44,7 +44,6 @@ export type ScreenName =
   | 'verification'
   | 'plans'
   | 'keys-management'
-  | 'keys-settings'
   | 'financial-tools'
   | 'cards-hub'
   | 'open-banking'
@@ -72,13 +71,13 @@ export type NavPayload = {
   accountId?: string
   legalType?: 'about' | 'terms' | 'privacy'
   scheduledPaymentId?: string
-  // Résultat d'opération (OperationResult v0)
+  // RÃ©sultat d'opÃ©ration (OperationResult v0)
   outcome?: 'success' | 'failed'
   reason?: string
   txId?: string
   authCode?: string
   payerName?: string
-  // OTP (canal + destination affichés à l'écran de vérification)
+  // OTP (canal + destination affichÃ©s Ã  l'Ã©cran de vÃ©rification)
   channel?: 'sms' | 'email'
   destination?: string
 }
