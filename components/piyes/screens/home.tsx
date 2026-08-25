@@ -158,7 +158,7 @@ export function HomeScreen() {
       <StatusBar isHome={true} />
 
       <PullToRefresh onRefresh={refresh} restoreKey='home' className='flex-1 no-scrollbar pb-32'>
-        {/* ===== HEADER VIOLET ===== */}
+        {/* ===== HEADER ===== */}
         <div className="bg-primary text-primary-foreground rounded-b-[32px] px-6 pb-6 pt-4 shadow-lg shadow-primary/25">
           {/* Ligne avatar + nom + cloche + recherche */}
           <div className="flex items-center justify-between">
