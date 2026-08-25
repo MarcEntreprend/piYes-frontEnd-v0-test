@@ -49,7 +49,7 @@ type AccountView = { id: string; name: string; balance: number }
 // === ACTIONS RAPIDES ===
 const quickActions = [
   { key: 'send', label: 'Voye', icon: ArrowUpRight, screen: 'send' as const },
-  { key: 'receive', label: 'Resevwa', icon: ArrowDownLeft, screen: 'receive' as const },
+  { key: 'request', label: 'Mande', icon: ArrowDownLeft, screen: 'request-payment' as const },
   { key: 'deposit', label: 'Depo', icon: Plus, screen: 'deposit' as const },
   { key: 'services', label: 'Sèvis', icon: Store, screen: 'services-market' as const },
 ]
