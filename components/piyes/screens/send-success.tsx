@@ -1,3 +1,5 @@
+// components\piyes\screens\send-success.tsx
+
 'use client'
 
 import { useEffect, useState } from 'react'
