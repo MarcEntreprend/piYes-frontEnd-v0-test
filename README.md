@@ -47,6 +47,23 @@ npm run dev        # serveur dev (localhost:3000)
 - [ ] MFA/TOTP : activation, QR secret, vérification (v0 avait, v1 pas encore)
 - [ ] KYC Persona : simulation à remplacer par le SDK réel
 
+
+### WITH BACKEND : LOCK / PIN AND DATA
+
+```
+5️⃣ Réflexions backend --- mon avis technique
+-------------------------------------------
+
+| Question | Ma reco |
+| --- | --- |
+| Faut-il signaler le lock au backend ? | Oui, mais pas immédiatement. Le lock local est une mesure UX. Le backend doit avoir sa propre expiration de session (JWT TTL court + refresh token). Le signal au backend est un plus, pas une nécessité. |
+| Recharger les données à l'unlock ? | Oui, mais seulement les données sensibles (solde, transactions récentes). Les préférences (thème, langue) restent en local. |
+| Lenteur ? | Avec un API bien conçu (1 appel `/user/sync` qui retourne tout), c'est < 500ms. Acceptable. |
+| Cache chiffré ? | Non pour la v1. Complexité élevée (gestion des clés, IndexedDB chiffré) pour un gain marginal. Le refresh post-unlock est plus sûr et plus simple. À envisager en v2 si les perfs le justifient. |
+| PIN pour confirmer une action ? | Oui, c'est déjà le cas (`SecurePinSheet`). La question est : faut-il un PIN pour chaque action ou seulement au-dessus d'un seuil ? La v0 avait `confirmSend` en toggle --- bonne idée à garder. |
+``` 
+
+
 ---
 
 ## Hors périmètre (décidé)
