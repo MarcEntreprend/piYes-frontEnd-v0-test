@@ -314,7 +314,7 @@ export function DepositAmountScreen() {
 
       {/* Échec dépôt */}
       {failed ? (
-        <div className="absolute inset-0 z-[70] flex h-full flex-col bg-destructive text-white">
+        <div className="absolute inset-0 z-70 flex h-full flex-col bg-destructive text-white">
           <StatusBar dark />
           <div className="min-h-0 flex-1 overflow-y-auto no-scrollbar px-5 pb-5">
             <div className="mx-auto flex w-full max-w-md flex-col items-center justify-center pt-12 text-center">
