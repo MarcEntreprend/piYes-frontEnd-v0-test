@@ -11,7 +11,7 @@ const items: { tab: Tab; label: string; icon: typeof Home }[] = [
   { tab: 'home', label: 'Akèy', icon: Home },
   { tab: 'activity', label: 'Aktivite', icon: ArrowLeftRight },
   { tab: 'wallet', label: 'Kont', icon: Wallet },
-  { tab: 'settings', label: 'Settings', icon: Settings },
+  { tab: 'settings', label: 'Reglaj', icon: Settings },
 ]
 
 export function TabBar({ active }: { active: Tab }) {
