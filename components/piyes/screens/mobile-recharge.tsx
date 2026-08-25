@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react'
 import { Smartphone, Check, Landmark, AlertTriangle, RefreshCcw } from 'lucide-react'
 import { StatusBar } from '../status-bar'
 import { ScreenHeader } from '../screen-header'
-import { Keypad } from '../keypad'
+import { AmountInput } from '../amount-input'
 import { PrimaryButton } from '../primary-button'
 import { SecurePinSheet } from '../secure-pin-sheet'
 import { useNav } from '../navigation'
@@ -272,12 +272,6 @@ export function MobileRechargeScreen() {
         </div>
 
         <div className="pb-4">
-          <Keypad
-            size="sm"
-            className="mb-2"
-            onKey={(d) => setAmount((a) => (a.length < 7 ? (a === '0' ? d : a + d) : a))}
-            onDelete={() => setAmount((a) => a.slice(0, -1))}
-          />
           <PrimaryButton
             disabled={!canContinue}
             onClick={() => {

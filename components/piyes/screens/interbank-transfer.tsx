@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { ArrowRightLeft, Check, Landmark, Wallet, RefreshCcw } from 'lucide-react'
 import { StatusBar } from '../status-bar'
 import { ScreenHeader } from '../screen-header'
-import { Keypad } from '../keypad'
+import { AmountInput } from '../amount-input'
 import { PrimaryButton } from '../primary-button'
 import { SecurePinSheet } from '../secure-pin-sheet'
 import { useNav } from '../navigation'
@@ -252,12 +252,6 @@ export function InterbankTransferScreen() {
           </div>
 
           <div className="pb-4">
-            <Keypad
-            size="sm"
-            className="mb-2"
-              onKey={(d) => setAmount((a) => (a.length < 8 ? (a === '0' ? d : a + d) : a))}
-              onDelete={() => setAmount((a) => a.slice(0, -1))}
-            />
             <PrimaryButton disabled={!canReview} onClick={() => setStep('review')}>
               <ArrowRightLeft className="size-5" strokeWidth={2.2} />
               Revize

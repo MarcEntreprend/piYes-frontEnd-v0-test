@@ -15,7 +15,7 @@ import {
 import { QRCodeSVG } from 'qrcode.react'
 import { StatusBar } from '../status-bar'
 import { ScreenHeader } from '../screen-header'
-import { Keypad } from '../keypad'
+import { AmountInput } from '../amount-input'
 import { PrimaryButton } from '../primary-button'
 import { SecurePinSheet } from '../secure-pin-sheet'
 import { FeeSummary } from '../fee-summary'
@@ -217,11 +217,6 @@ export function WithdrawScreen() {
           </div>
 
           <div className="pb-4">
-            <Keypad
-              className="mb-3"
-              onKey={(d) => setAmount((a) => (a.length < 7 ? (a === '0' ? d : a + d) : a))}
-              onDelete={() => setAmount((a) => a.slice(0, -1))}
-            />
             <PrimaryButton
               disabled={!canContinue}
               onClick={() => setStep('agent')}

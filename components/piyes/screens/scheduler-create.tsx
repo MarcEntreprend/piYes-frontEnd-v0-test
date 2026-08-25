@@ -13,7 +13,7 @@ import { QRCodeSVG } from 'qrcode.react'
 import { StatusBar } from '../status-bar'
 import { ScreenHeader } from '../screen-header'
 import { Field } from '../field'
-import { Keypad } from '../keypad'
+import { AmountInput } from '../amount-input'
 import { PrimaryButton } from '../primary-button'
 import { useNav } from '../navigation'
 import { useToast } from '../toast'
@@ -275,12 +275,6 @@ export function SchedulerCreateScreen() {
         </div>
 
         <div className="pb-4">
-          <Keypad
-            size="sm"
-            className="mb-2"
-            onKey={(d) => setAmount((a) => (a.length < 7 ? (a === '0' ? d : a + d) : a))}
-            onDelete={() => setAmount((a) => a.slice(0, -1))}
-          />
           <PrimaryButton disabled={!canCreate} onClick={create}>
             <Check className="size-5" strokeWidth={2.6} />
             Planifye {value > 0 ? formatShortHTG(value) : ''}

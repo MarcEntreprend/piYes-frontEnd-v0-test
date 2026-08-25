@@ -11,7 +11,7 @@ import {
 } from 'lucide-react'
 import { StatusBar } from '../status-bar'
 import { ScreenHeader } from '../screen-header'
-import { Keypad } from '../keypad'
+import { AmountInput } from '../amount-input'
 import { PrimaryButton } from '../primary-button'
 import { SecurePinSheet } from '../secure-pin-sheet'
 import { useNav } from '../navigation'
@@ -235,37 +235,15 @@ export function DepositAmountScreen() {
 
         {/* Amount */}
         <div className="flex flex-1 flex-col items-center justify-center">
-          <ArrowDownToLine className="size-6 text-success" />
-          <p
-            className={cn(
-              'mt-2 text-5xl font-extrabold tabular-nums transition-colors',
-              value === 0 ? 'text-muted-foreground/40' : 'text-foreground',
-            )}
-          >
-            {value === 0 ? '0' : new Intl.NumberFormat('fr-FR').format(value)}
-            <span className="ml-2 text-2xl font-bold text-muted-foreground">HTG</span>
-          </p>
-
-          <div className="mt-5 flex flex-wrap justify-center gap-2">
-            {appConfig.quickAmounts.map((q) => (
-              <button
-                key={q}
-                type="button"
-                onClick={() => setAmount(String(q))}
-                className="rounded-full bg-secondary px-4 py-2 text-sm font-semibold transition-colors hover:bg-muted active:scale-95"
-              >
-                {new Intl.NumberFormat('fr-FR').format(q)}
-              </button>
-            ))}
-          </div>
+          <AmountInput
+            value={amount}
+            onChange={setAmount}
+            quickAmounts={appConfig.quickAmounts}
+            onQuickAmount={(q) => setAmount(String(q))}
+          />
         </div>
 
         <div className="pb-4">
-          <Keypad
-            className="mb-3"
-            onKey={(d) => setAmount((a) => (a.length < 7 ? (a === '0' ? d : a + d) : a))}
-            onDelete={() => setAmount((a) => a.slice(0, -1))}
-          />
           <PrimaryButton disabled={!canContinue} onClick={() => setShowPin(true)}>
             Depoze {value > 0 ? formatShortHTG(value) : ''}
           </PrimaryButton>

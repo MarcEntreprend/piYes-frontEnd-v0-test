@@ -14,7 +14,7 @@ import { QRCodeSVG } from 'qrcode.react'
 import { StatusBar } from '../status-bar'
 import { ScreenHeader } from '../screen-header'
 import { Avatar } from '../avatar'
-import { Keypad } from '../keypad'
+import { AmountInput } from '../amount-input'
 import { PrimaryButton } from '../primary-button'
 import { useNav } from '../navigation'
 import { copyText } from '@/lib/clipboard'
@@ -407,11 +407,6 @@ export function RequestPaymentScreen() {
         </div>
 
         <div className="pb-4">
-          <Keypad
-            className="mb-3"
-            onKey={(d) => setAmount((a) => (a.length < 7 ? (a === '0' ? d : a + d) : a))}
-            onDelete={() => setAmount((a) => a.slice(0, -1))}
-          />
           <PrimaryButton
             disabled={value <= 0}
             onClick={() => {

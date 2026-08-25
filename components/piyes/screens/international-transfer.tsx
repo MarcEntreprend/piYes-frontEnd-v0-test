@@ -5,7 +5,7 @@ import { Globe, Check, ArrowRight, Search, Banknote, Landmark, Smartphone, X } f
 import { StatusBar } from '../status-bar'
 import { ScreenHeader } from '../screen-header'
 import { Field } from '../field'
-import { Keypad } from '../keypad'
+import { AmountInput } from '../amount-input'
 import { PrimaryButton } from '../primary-button'
 import { SecurePinSheet } from '../secure-pin-sheet'
 import { useNav } from '../navigation'
@@ -292,12 +292,6 @@ export function InternationalTransferScreen() {
                 : ''}
             </span>
           </div>
-          <Keypad
-            size="sm"
-            className="mb-2"
-            onKey={(d) => setAmount((a) => (a.length < 8 ? (a === '0' ? d : a + d) : a))}
-            onDelete={() => setAmount((a) => a.slice(0, -1))}
-          />
           <PrimaryButton
             disabled={!canReview}
             onClick={() => setShowReview(true)}

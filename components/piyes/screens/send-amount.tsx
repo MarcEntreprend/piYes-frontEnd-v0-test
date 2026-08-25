@@ -5,7 +5,7 @@ import { Pencil, AlertTriangle, ShieldAlert } from 'lucide-react'
 import { StatusBar } from '../status-bar'
 import { ScreenHeader } from '../screen-header'
 import { Avatar } from '../avatar'
-import { Keypad } from '../keypad'
+import { AmountInput } from '../amount-input'
 import { PrimaryButton } from '../primary-button'
 import { SecurePinSheet } from '../secure-pin-sheet'
 import { FeeSummary } from '../fee-summary'
@@ -204,20 +204,16 @@ export function SendAmountScreen() {
 
         {/* Amount */}
         <div className="flex flex-1 flex-col items-center justify-center">
-          <p
-            className={cn(
-              'text-5xl font-extrabold tabular-nums transition-colors',
-              value === 0 ? 'text-muted-foreground/40' : tooMuch ? 'text-destructive' : 'text-foreground',
-            )}
-          >
-            {value === 0 ? '0' : new Intl.NumberFormat('fr-FR').format(value)}
-            <span className="ml-2 text-2xl font-bold text-muted-foreground">HTG</span>
-          </p>
-          <p className="mt-2 text-sm text-muted-foreground">
-            {tooMuch
+          <AmountInput
+            value={amount}
+            onChange={setAmount}
+            quickAmounts={appConfig.quickAmounts}
+            onQuickAmount={(q) => setAmount(String(q))}
+            error={tooMuch}
+            hint={tooMuch
               ? `Balans sòs la pa sifi (${formatShortHTG(sourceBalance)})`
               : `Balans sous : ${formatShortHTG(sourceBalance)}`}
-          </p>
+          />
 
           {/* Compte source */}
           <div className="no-scrollbar mt-4 flex w-full gap-2 overflow-x-auto">
@@ -236,7 +232,7 @@ export function SendAmountScreen() {
             ))}
           </div>
 
-          <div className="mt-5 flex flex-wrap justify-center gap-2">
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
             {appConfig.quickAmounts.map((q) => (
               <button
                 key={q}
@@ -267,11 +263,6 @@ export function SendAmountScreen() {
         </div>
 
         <div className="pb-4 pt-3">
-          <Keypad
-            className="mb-3"
-            onKey={(d) => setAmount((a) => (a.length < 7 ? (a === '0' ? d : a + d) : a))}
-            onDelete={() => setAmount((a) => a.slice(0, -1))}
-          />
           <PrimaryButton disabled={!canSend} onClick={() => setShowPin(true)}>
             {processing
               ? 'N ap voye…'
