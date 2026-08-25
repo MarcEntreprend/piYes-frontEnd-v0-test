@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef } from 'react'
+import { useMemo, useRef } from 'react'
 import { cn } from '@/lib/utils'
 
 /**
@@ -35,6 +35,20 @@ export function AmountInput({
 
   // Formate pour l'affichage : espace milliers + virgule décimale.
   const display = useMemoDisplay(value)
+
+  // Auto-shrink : la police rétrécit quand le nombre est long (v0 AutoScaleText).
+  const fontClass = useMemo(() => {
+    const len = display.length
+    if (!isLg) {
+      if (len <= 8) return 'text-3xl'
+      if (len <= 12) return 'text-2xl'
+      return 'text-xl'
+    }
+    if (len <= 7) return 'text-5xl'
+    if (len <= 10) return 'text-4xl'
+    if (len <= 14) return 'text-3xl'
+    return 'text-2xl'
+  }, [display, isLg])
 
   function useMemoDisplay(raw: string): string {
     if (!raw) return ''
@@ -73,7 +87,7 @@ export function AmountInput({
           aria-label="Montan"
           className={cn(
             'w-full min-w-0 bg-transparent text-center font-extrabold tracking-tight tabular-nums outline-none placeholder:text-muted-foreground/30',
-            isLg ? 'text-5xl' : 'text-3xl',
+            fontClass,
             error ? 'text-destructive' : 'text-foreground',
           )}
         />
