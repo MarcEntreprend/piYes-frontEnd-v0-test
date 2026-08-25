@@ -1,3 +1,5 @@
+// components/piyes/screens/promotions.tsx
+
 'use client'
 
 import { useState } from 'react'
@@ -28,77 +30,91 @@ export function PromotionsScreen() {
   const active = promotions.filter((p) => p.active)
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full min-h-0 flex-col">
       <StatusBar />
-      <ScreenHeader title="Pwomosyon" />
+      <ScreenHeader title="Pwomosyon" onBack={back} />
 
-      <div ref={useScrollRestore('promotions')} className="no-scrollbar flex-1 overflow-y-auto px-6 pb-8">
-        {/* Club piYès — abonnements */}
-        <button
-          type="button"
-          onClick={() => push('plans')}
-          className="mt-4 flex w-full items-center gap-3 rounded-3xl bg-gradient-to-br from-[var(--chart-4)] to-[var(--chart-5)] p-5 text-left text-white shadow-xl transition active:scale-[0.98]"
-        >
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-white/20">
-            <Crown className="size-6" strokeWidth={2.2} />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-lg font-extrabold leading-tight">Club piYès</span>
-            <span className="block text-sm text-white/85">
-              Abònman ak kachbak, kat ilimite ak plis
-            </span>
-          </span>
-          <ChevronRight className="size-5 shrink-0" />
-        </button>
-
-        {active.map((p) => (
-          <div
-            key={p.id}
-            className="mt-4 overflow-hidden rounded-3xl bg-gradient-to-br from-primary to-primary/80 p-5 text-primary-foreground shadow-xl shadow-primary/20"
+      <div
+        ref={useScrollRestore('promotions')}
+        className="min-h-0 flex-1 overflow-y-auto no-scrollbar px-5 pb-5"
+      >
+        <div className="mx-auto w-full max-w-md space-y-4 pt-2">
+          {/* Club piYès — abonnements */}
+          <button
+            type="button"
+            onClick={() => push('plans')}
+            className="flex w-full items-center gap-3 rounded-3xl bg-linear-to-br from-chart-4 to-chart-5 p-5 text-left text-white shadow-xl transition active:scale-[0.98]"
           >
-            <div className="flex items-center gap-2">
-              <span className="flex size-9 items-center justify-center rounded-xl bg-primary-foreground/15">
-                <TicketPercent className="size-5" strokeWidth={2.2} />
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-white/20">
+              <Crown className="size-6" strokeWidth={2.2} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-lg font-extrabold leading-tight">Club piYès</span>
+              <span className="block text-sm text-white/85">
+                Abònman ak kachbak, kat ilimite ak plis
               </span>
-              <p className="text-lg font-extrabold leading-tight">{p.title}</p>
-            </div>
-            <p className="mt-2 text-sm text-primary-foreground/85">{p.subtitle}</p>
+            </span>
+            <ChevronRight className="size-5 shrink-0" />
+          </button>
 
-            {p.code ? (
-              <button
-                type="button"
-                onClick={() => copy(p.id, p.code)}
-                className="mt-4 flex w-full items-center justify-between rounded-2xl bg-primary-foreground/15 px-4 py-3 transition active:scale-[0.98]"
-              >
-                <span className="flex items-center gap-2">
-                  <Sparkles className="size-4" />
-                  <span className="font-mono text-base font-bold tracking-wider">{p.code}</span>
+          {/* Promotions actives */}
+          {active.map((p) => (
+            <div
+              key={p.id}
+              className="overflow-hidden rounded-3xl bg-linear-to-br from-primary to-primary/80 p-5 text-primary-foreground shadow-xl shadow-primary/20"
+            >
+              <div className="flex items-center gap-2">
+                <span className="flex size-9 items-center justify-center rounded-xl bg-primary-foreground/15">
+                  <TicketPercent className="size-5" strokeWidth={2.2} />
                 </span>
-                <span
-                  className={cn(
-                    'flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold',
-                    copied === p.id ? 'bg-success/25' : 'bg-primary-foreground/20',
-                  )}
+                <p className="text-lg font-extrabold leading-tight">{p.title}</p>
+              </div>
+              <p className="mt-2 text-sm text-primary-foreground/85">{p.subtitle}</p>
+
+              {p.code && (
+                <button
+                  type="button"
+                  onClick={() => copy(p.id, p.code)}
+                  className="mt-4 flex w-full items-center justify-between rounded-2xl bg-primary-foreground/15 px-4 py-3 transition active:scale-[0.98]"
                 >
-                  {copied === p.id ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
-                  {copied === p.id ? 'Kopye' : 'Kopye'}
-                </span>
-              </button>
-            ) : null}
+                  <span className="flex items-center gap-2">
+                    <Sparkles className="size-4" />
+                    <span className="font-mono text-base font-bold tracking-wider">{p.code}</span>
+                  </span>
+                  <span
+                    className={cn(
+                      'flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold',
+                      copied === p.id ? 'bg-success/25' : 'bg-primary-foreground/20',
+                    )}
+                  >
+                    {copied === p.id ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+                    {copied === p.id ? 'Kopye' : 'Kopye'}
+                  </span>
+                </button>
+              )}
 
-            <p className="mt-3 text-xs font-medium text-primary-foreground/70">
-              Jiska {new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long' }).format(new Date(p.endsAt))}
+              <p className="mt-3 text-xs font-medium text-primary-foreground/70">
+                Jiska{' '}
+                {new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long' }).format(
+                  new Date(p.endsAt),
+                )}
+              </p>
+            </div>
+          ))}
+
+          {active.length === 0 && (
+            <p className="mt-16 text-center text-muted-foreground">
+              Pa gen pwomosyon aktif kounye a.
             </p>
-          </div>
-        ))}
+          )}
 
-        {active.length === 0 ? (
-          <p className="mt-16 text-center text-muted-foreground">Pa gen pwomosyon aktif kounye a.</p>
-        ) : null}
-
-        <button onClick={back} className="mt-8 w-full py-2 text-center text-sm font-semibold text-primary hover:underline">
-          Retounen
-        </button>
+          <button
+            onClick={back}
+            className="mt-4 w-full py-2 text-center text-sm font-semibold text-primary hover:underline"
+          >
+            Retounen
+          </button>
+        </div>
       </div>
     </div>
   )
