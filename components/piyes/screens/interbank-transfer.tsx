@@ -3,7 +3,7 @@
 'use client'
 
 import { useState } from 'react'
-import { ArrowRightLeft, Check, Landmark, Wallet, RefreshCcw } from 'lucide-react'
+import { ArrowRightLeft, Check, Landmark, Wallet, RefreshCcw, ChevronDown } from 'lucide-react'
 import { StatusBar } from '../status-bar'
 import { ScreenHeader } from '../screen-header'
 import { AmountInput } from '../amount-input'
@@ -54,6 +54,7 @@ export function InterbankTransferScreen() {
   const [step, setStep] = useState<'form' | 'review'>('form')
   const [showPin, setShowPin] = useState(false)
   const [processing, setProcessing] = useState(false)
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false)
 
   const source = sources.find((s) => s.id === sourceId) ?? sources[0]
   const dest = bankOptions.find((b) => b.id === destId)
@@ -177,43 +178,82 @@ export function InterbankTransferScreen() {
               </button>
             </div>
 
-            {/* Destination */}
+            {/* Destination - Menu déroulant */}
             <section>
               <p className="mb-2 px-1 text-xs font-bold uppercase tracking-wide text-muted-foreground">
                 Vini nan
               </p>
-              <div className="no-scrollbar flex flex-wrap gap-2 pb-1">
-                {bankOptions.map((b) => {
-                  const on = destId === b.id
-                  return (
-                    <button
-                      key={b.id}
-                      type="button"
-                      onClick={() => setDestId(b.id)}
-                      className={cn(
-                        'flex shrink-0 items-center gap-2 rounded-full border py-1.5 pl-1.5 pr-3.5 transition-all active:scale-95',
-                        on
-                          ? 'border-primary bg-primary/6 shadow-sm'
-                          : 'border-border/70 bg-card hover:bg-secondary',
-                      )}
-                    >
-                      <span
-                        className={cn(
-                          'flex size-7 items-center justify-center rounded-full text-[10px] font-extrabold',
-                          avatarBg[b.logoColor] ?? avatarBg.primary,
-                        )}
-                      >
-                        {b.shortName}
-                      </span>
-                      <span className="text-[13px] font-bold">{b.name}</span>
-                      {on ? (
-                        <span className="flex size-4 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                          <Check className="size-3" strokeWidth={3} />
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                  className={cn(
+                    'flex w-full items-center justify-between rounded-2xl border p-4 text-left transition-all',
+                    isDropdownOpen
+                      ? 'border-primary bg-primary/6 shadow-sm'
+                      : 'border-border/70 bg-card shadow-sm hover:bg-secondary',
+                  )}
+                >
+                  <div className="flex items-center gap-3">
+                    {dest ? (
+                      <>
+                        <span
+                          className={cn(
+                            'flex size-8 items-center justify-center rounded-full text-[10px] font-extrabold',
+                            avatarBg[dest.logoColor] ?? avatarBg.primary,
+                          )}
+                        >
+                          {dest.shortName}
                         </span>
-                      ) : null}
-                    </button>
-                  )
-                })}
+                        <span className="font-bold">{dest.name}</span>
+                      </>
+                    ) : (
+                      <span className="text-muted-foreground">Chwazi yon bank</span>
+                    )}
+                  </div>
+                  <ChevronDown
+                    className={cn(
+                      'size-5 text-muted-foreground transition-transform',
+                      isDropdownOpen && 'rotate-180',
+                    )}
+                  />
+                </button>
+
+                {/* Dropdown */}
+                {isDropdownOpen && (
+                  <div className="absolute left-0 right-0 top-[calc(100%+4px)] z-50 max-h-48 overflow-y-auto rounded-2xl border border-border/70 bg-card p-1 shadow-xl animate-rise">
+                    {bankOptions.map((b) => {
+                      const selected = destId === b.id
+                      return (
+                        <button
+                          key={b.id}
+                          type="button"
+                          onClick={() => {
+                            setDestId(b.id)
+                            setIsDropdownOpen(false)
+                          }}
+                          className={cn(
+                            'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-secondary',
+                            selected && 'bg-primary/6',
+                          )}
+                        >
+                          <span
+                            className={cn(
+                              'flex size-8 items-center justify-center rounded-full text-[10px] font-extrabold',
+                              avatarBg[b.logoColor] ?? avatarBg.primary,
+                            )}
+                          >
+                            {b.shortName}
+                          </span>
+                          <span className="flex-1 font-medium">{b.name}</span>
+                          {selected && (
+                            <Check className="size-4 text-primary" strokeWidth={3} />
+                          )}
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
               </div>
             </section>
 
