@@ -1,4 +1,4 @@
-// components/piyes/screens/register.tsx
+﻿// components/piyes/screens/register.tsx
 
 'use client'
 
@@ -128,7 +128,13 @@ export function RegisterScreen() {
     })
   }
 
-  const social = (name: string) => showToast(`${name} — bientôt disponible.`, 'info')
+  const social = async (name: string) => {
+    showToast(`Connexion via ${name}…`, 'info')
+    await new Promise(r => setTimeout(r, 1500))
+    const provider = name === 'Google' ? 'google' : 'apple'
+    push('otp', { providerId: provider })
+    showToast(`Connecté via ${name}!`, 'success')
+  }
 
   return (
     <div className="flex h-full min-h-0 flex-col">
