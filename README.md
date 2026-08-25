@@ -70,3 +70,4 @@ npm run dev        # serveur dev (localhost:3000)
 - Marketplace / messagerie (exclu)
 - Garde de routes authentifiée (à la fusion)
 - Simulation Persona KYC complète (checklist statique conservée)
+
