@@ -105,7 +105,7 @@ export function useNav() {
   return ctx
 }
 
-export const MAIN_TABS: ScreenName[] = ['home', 'activity', 'wallet', 'profile']
+export const MAIN_TABS: ScreenName[] = ['home', 'activity', 'wallet', 'settings', 'profile']
 
 export function isMainTab(screen: ScreenName): screen is Tab {
   return (MAIN_TABS as string[]).includes(screen)

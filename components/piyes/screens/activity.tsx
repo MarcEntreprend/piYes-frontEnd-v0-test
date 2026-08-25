@@ -368,8 +368,6 @@ export function ActivityScreen() {
           </div>
         </div>
       ) : null}
-
-      <TabBar active="activity" />
     </div>
   )
 }

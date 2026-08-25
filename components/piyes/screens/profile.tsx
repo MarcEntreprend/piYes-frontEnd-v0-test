@@ -229,8 +229,6 @@ export function ProfileScreen() {
         </p>
       </div>
 
-      <TabBar active="settings" />
-
       {/* Logout confirmation */}
       {logoutTarget ? (
         <div className="absolute inset-0 z-50 flex items-center justify-center p-8">

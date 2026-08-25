@@ -98,8 +98,6 @@ export function WalletScreen() {
           Konekte yon lòt bank oswa MonCash
         </button>
       </div>
-
-      <TabBar active="wallet" />
     </div>
   )
 }

@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Wifi, WifiOff } from 'lucide-react'
 import {
   NavContext,
+  MAIN_TABS,
   type NavPayload,
   type ScreenName,
   type Tab,
@@ -14,6 +15,7 @@ import { PhoneFrame } from './phone-frame'
 import { Splash } from './splash'
 import { ToastProvider, useToast } from './toast'
 import { PinOverlay } from './pin-overlay'
+import { TabBar } from './tab-bar'
 import { initAppearance } from '@/lib/appearance'
 
 import { WelcomeScreen } from './screens/welcome'
@@ -385,6 +387,17 @@ function PiyesShell() {
               </div>
             )}
           </div>
+
+          {/* --- Bottom nav — en dehors de l'animation de transition --- */}
+          {!showSplash && !locked && MAIN_TABS.includes(current.screen) ? (
+            <TabBar
+              active={
+                current.screen === 'profile'
+                  ? 'settings'
+                  : (current.screen as Tab)
+              }
+            />
+          ) : null}
 
           {/* --- Inactivity lock --- */}
           {locked ? (

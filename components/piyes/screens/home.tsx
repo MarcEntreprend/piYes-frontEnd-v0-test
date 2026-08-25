@@ -430,8 +430,6 @@ export function HomeScreen() {
         </div>
       </PullToRefresh>
 
-      <TabBar active="home" />
-
       {pasteOpen && <PasteLinkSheet onClose={() => setPasteOpen(false)} />}
       {voiceOpen && <VoiceActionModal onClose={() => setVoiceOpen(false)} />}
       {searchOpen && <GlobalSearchPanel onClose={() => setSearchOpen(false)} />}
