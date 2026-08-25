@@ -1,12 +1,15 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useRef } from 'react'
 import { cn } from '@/lib/utils'
 
 /**
  * Input natif pour montants — remplace le Keypad custom sur les écrans
  * de montant (le Keypad reste exclusivement pour PIN/OTP).
- * Formatage milliers live, inputMode decimal, suffixe HTG.
+ *
+ * - Décimaux acceptés : virgule (convention haïtienne/française, comme la v0)
+ * - Formatage milliers live (espace)
+ * - Scroll au centre quand le clavier natif s'ouvre
  */
 export function AmountInput({
   value,
@@ -18,7 +21,7 @@ export function AmountInput({
   hint,
   className,
 }: {
-  value: string // raw digits (ex. "12500")
+  value: string // raw string avec point décimal (ex. "12500.50")
   onChange: (raw: string) => void
   size?: 'lg' | 'md'
   quickAmounts?: number[]
@@ -28,15 +31,20 @@ export function AmountInput({
   className?: string
 }) {
   const isLg = size === 'lg'
-  const num = Number(value || '0')
-  const formatted = useMemo(
-    () => (num > 0 ? new Intl.NumberFormat('fr-FR').format(num) : ''),
-    [num],
-  )
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  // Formate pour l'affichage : espace milliers + virgule décimale.
+  const display = useMemoDisplay(value)
+
+  function useMemoDisplay(raw: string): string {
+    if (!raw) return ''
+    const [int, dec] = raw.split('.')
+    const formattedInt = new Intl.NumberFormat('fr-FR').format(Number(int) || 0)
+    return dec !== undefined ? `${formattedInt},${dec}` : formattedInt
+  }
 
   return (
     <div className={cn('flex flex-col items-center', className)}>
-      {/* Input natif — grand, centré, formaté */}
       <div
         className={cn(
           'flex w-full items-baseline justify-center gap-2',
@@ -44,12 +52,22 @@ export function AmountInput({
         )}
       >
         <input
+          ref={inputRef}
           inputMode="decimal"
           autoComplete="off"
-          value={formatted}
+          value={display}
           onChange={(e) => {
-            const raw = e.target.value.replace(/[^\d.,]/g, '').replace(/\./g, '').replace(',', '.')
-            onChange(String(Math.round(Number(raw) || 0)))
+            // `.` et `,` sont tous deux acceptés comme séparateur décimal.
+            // Affichage : virgule. Store/backend : point.
+            let raw = e.target.value.replace(/[^\d,.]/g, '').replace(/\./g, ',')
+            const parts = raw.split(',')
+            if (parts.length > 2) raw = parts[0] + ',' + parts.slice(1).join('')
+            if (parts[1] && parts[1].length > 2) raw = parts[0] + ',' + parts[1].slice(0, 2)
+            onChange(raw.replace(',', '.'))
+          }}
+          onFocus={() => {
+            // Scroll au centre quand le clavier natif s'ouvre (mobile).
+            setTimeout(() => inputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300)
           }}
           placeholder="0"
           aria-label="Montan"
@@ -69,7 +87,6 @@ export function AmountInput({
         </span>
       </div>
 
-      {/* Quick amounts */}
       {quickAmounts && quickAmounts.length > 0 ? (
         <div className="mt-4 flex flex-wrap justify-center gap-2">
           {quickAmounts.map((q) => (
