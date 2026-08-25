@@ -325,8 +325,33 @@ function PiyesShell() {
     lastActivityRef.current = Date.now()
   }, [])
 
+  // --------------------------------------------- Navigation bloquée pendant le lock
+  // Quand l'app est verrouillée, push/back/goTab sont des no-ops et
+  // le retour navigateur (popstate) est re-poussé pour empêcher la fuite.
+  const lockedNav = useMemo(
+    () =>
+      locked
+        ? {
+            ...nav,
+            push: () => {},
+            replace: () => {},
+            back: () => {},
+            goTab: () => {},
+          }
+        : nav,
+    [nav, locked],
+  )
+
+  useEffect(() => {
+    if (!locked) return
+    const blockBack = () => window.history.pushState(null, '', window.location.href)
+    window.history.pushState(null, '', window.location.href) // ancre initiale
+    window.addEventListener('popstate', blockBack)
+    return () => window.removeEventListener('popstate', blockBack)
+  }, [locked])
+
   return (
-    <NavContext.Provider value={nav}>
+    <NavContext.Provider value={lockedNav}>
       <PhoneFrame>
         <div className="relative flex h-full flex-col overflow-hidden">
           {/* --- Persistent network status bars --- */}
@@ -365,6 +390,7 @@ function PiyesShell() {
           {locked ? (
             <PinOverlay
               mode="unlock"
+              reason="Verrouillage auto — inactivité 5 min"
               onSuccess={unlock}
               onForgot={() => showToast('Yon kod reyajisteman te voye nan imÃ¨l ou (demo).', 'info')}
             />

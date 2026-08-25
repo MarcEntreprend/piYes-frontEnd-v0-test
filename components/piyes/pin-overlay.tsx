@@ -26,11 +26,14 @@ export type PinMode = 'unlock' | 'verify' | 'setup'
 
 export function PinOverlay({
   mode,
+  reason,
   onSuccess,
   onCancel,
   onForgot,
 }: {
   mode: PinMode
+  /** Contexte du verrouillage (ex. "Inactivité 5 min") — affiché sous le sous-titre. */
+  reason?: string
   onSuccess: (pin: string) => void
   onCancel?: () => void
   onForgot?: () => void
@@ -120,7 +123,15 @@ export function PinOverlay({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pin])
 
-  const copy = modeCopy[mode]
+  // Texte dynamique pour le mode setup (2 passes avec libellés distincts).
+  const setupCopy =
+    mode === 'setup'
+      ? phase === 'create'
+        ? { title: 'Antre nouvo kòd la', sub: 'Chwazi 4 chif ki pa twò fèb' }
+        : { title: 'Konfime nouvo kòd la', sub: 'Antre menm 4 chif yo yon lòt fwa' }
+      : null
+
+  const copy = setupCopy ?? modeCopy[mode]
 
   return (
     <div className="absolute inset-0 z-[80] flex flex-col bg-background">
@@ -129,7 +140,12 @@ export function PinOverlay({
           <KeyRound className="size-7" strokeWidth={2} />
         </span>
         <h1 className="mt-5 text-2xl font-extrabold">{copy.title}</h1>
-        <p className="mt-1 text-pretty text-muted-foreground">{copy.sub}</p>
+        <p className="mt-1 text-pretty text-muted-foreground">        {copy.sub}</p>
+        {reason ? (
+          <p className="mt-2 rounded-full bg-accent/10 px-3 py-1 text-[11px] font-bold text-accent">
+            {reason}
+          </p>
+        ) : null}
 
         {/* Digits */}
         <div className={cn('mt-10 flex gap-4', shake && 'animate-[piyes-shake_0.4s]', checking && 'opacity-60')}>
@@ -175,25 +191,28 @@ export function PinOverlay({
             Bliye kòd ou?
           </button>
         ) : null}
-
-        {onCancel ? (
-          <button
-            type="button"
-            onClick={onCancel}
-            className="absolute bottom-6 left-1/2 -translate-x-1/2 py-1 text-sm font-semibold text-muted-foreground hover:text-foreground"
-          >
-            Anile
-          </button>
-        ) : null}
       </div>
 
       {/* Keypad — verrouillé pendant le lockout */}
-      <div className={cn('px-6 pb-10', lockout > 0 && 'pointer-events-none opacity-40')}>
+      <div className={cn('px-6', lockout > 0 && 'pointer-events-none opacity-40')}>
         <Keypad
           onKey={(d) => !checking && lockout <= 0 && setPin((p) => (p.length < LENGTH ? p + d : p))}
           onDelete={() => setPin((p) => p.slice(0, -1))}
         />
       </div>
+
+      {/* Annule — dans le flux, sous le clavier, bien espacé */}
+      {onCancel ? (
+        <div className="no-print px-6 pb-6 pt-2">
+          <button
+            type="button"
+            onClick={onCancel}
+            className="w-full py-3 text-center text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground"
+          >
+            Anile
+          </button>
+        </div>
+      ) : null}
 
       {/* Lockout banner */}
       {lockout > 0 ? (

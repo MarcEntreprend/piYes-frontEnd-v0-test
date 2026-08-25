@@ -77,6 +77,9 @@ export function SecurePinSheet({
           <span className="flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
             <Lock className="size-6" strokeWidth={2.2} />
           </span>
+          <span className="absolute right-4 top-4 rounded-full bg-primary/8 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-primary">
+            Konfimasyon
+          </span>
           <h2 className="mt-3 text-lg font-extrabold">{title}</h2>
           <p className="mt-1 text-sm text-muted-foreground">{sub}</p>
           <div className={cn('mt-5 flex gap-4', shake && 'animate-[piyes-shake_0.4s]', checking && 'opacity-60')}>

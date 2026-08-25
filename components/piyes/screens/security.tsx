@@ -33,8 +33,9 @@ export function SecurityScreen() {
   // DELETE /user/delete — confirmation sheet.
   const [showDelete, setShowDelete] = useState(false);
   const [deleteArmed, setDeleteArmed] = useState(false);
-  // Changement PIN — PinOverlay mode setup (POST /user/pin mock).
-  const [showPinChange, setShowPinChange] = useState(false);
+  // Changement PIN — 3 étapes chaînées : vérifier actuel → créer nouveau → confirmer.
+  // Chaque étape est annulable indépendamment.
+  const [pinStage, setPinStage] = useState<"verify" | "setup" | null>(null);
   // Sessions appareils — GET /user/sessions (mock) avec suppression + persistance.
   const [sessionsOpen, setSessionsOpen] = useState(false);
   const [devices, setDevices] = useState<{ id: string; name: string; location: string; lastActive: string; current: boolean }[]>(() => {
@@ -82,7 +83,7 @@ export function SecurityScreen() {
     {
       icon: KeyRound,
       label: "Chanje kòd sekrè (PIN)",
-      onClick: () => setShowPinChange(true),
+      onClick: () => setPinStage('verify'),
       id: "security-changepin",
     },
     {
@@ -235,16 +236,27 @@ export function SecurityScreen() {
       ) : null}
 
       {/* Changement PIN — PinOverlay setup */}
-      {showPinChange ? (
+      {/* Étape 1 : vérifier le PIN actuel */}
+      {pinStage === "verify" ? (
+        <PinOverlay
+          mode="verify"
+          reason="Pou chanje kòd sekrè ou"
+          onSuccess={() => setPinStage("setup")}
+          onCancel={() => setPinStage(null)}
+        />
+      ) : null}
+
+      {/* Étape 2 : créer + confirmer le nouveau PIN */}
+      {pinStage === "setup" ? (
         <PinOverlay
           mode="setup"
           onSuccess={(newPin) => {
-            // POST /user/pin (mock) — le nouveau PIN est actif immédiatement.
+            // POST /user/pin (mock) - le nouveau PIN est actif immédiatement.
             setDemoPin(newPin);
-            setShowPinChange(false);
+            setPinStage(null);
             showToast("Kòd sekrè ou chanje!", "success");
           }}
-          onCancel={() => setShowPinChange(false)}
+          onCancel={() => setPinStage(null)}
         />
       ) : null}
 
