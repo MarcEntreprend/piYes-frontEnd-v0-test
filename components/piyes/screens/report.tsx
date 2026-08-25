@@ -1,3 +1,5 @@
+// components/piyes/screens/report.tsx
+
 'use client'
 
 import { useMemo, useState } from 'react'
@@ -55,8 +57,12 @@ export function ReportScreen() {
   }
 
   const txs = useMemo(
-    () => transactions.filter((t) => t.status !== 'failed' && inPeriod(t, periodStart(periods.find((p) => p.key === period)!.months))),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    () =>
+      transactions.filter(
+        (t) =>
+          t.status !== 'failed' &&
+          inPeriod(t, periodStart(periods.find((p) => p.key === period)!.months)),
+      ),
     [period],
   )
 
@@ -68,7 +74,6 @@ export function ReportScreen() {
         inPeriod(t, periodStart(months * 2)) &&
         !inPeriod(t, periodStart(months)),
     )
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [period])
 
   const stats = useMemo(() => {
@@ -95,7 +100,6 @@ export function ReportScreen() {
     }
   }, [txs, prevTxs])
 
-  // Top 5 payeurs (entrées d'argent).
   const topPayers = useMemo(() => {
     const map = new Map<string, { total: number; count: number }>()
     for (const t of txs) {
@@ -110,7 +114,6 @@ export function ReportScreen() {
     return { list: arr.map(([name, v]) => ({ name, ...v })), max }
   }, [txs])
 
-  // Heures de pointe (6h – 23h).
   const hours = useMemo(() => {
     const counts = new Array(24).fill(0) as number[]
     for (const t of txs) counts[new Date(t.dateISO).getHours()]++
@@ -119,7 +122,6 @@ export function ReportScreen() {
     return { counts: slice, max, peakHour: 6 + slice.indexOf(Math.max(...slice)) }
   }, [txs])
 
-  // Répartition par type (montants).
   const byType = useMemo(() => {
     const map = new Map<string, number>()
     for (const t of txs) {
@@ -131,13 +133,11 @@ export function ReportScreen() {
     return arr.map(([label, amount]) => ({ label, amount, pct: Math.round((amount / total) * 100) }))
   }, [txs])
 
-  // Économies simulées vs banques traditionnelles (v0).
   const savings = useMemo(() => {
     const bankFee = txs.reduce((a, t) => a + Math.round(t.amountHTG * 0.02) + 50, 0)
     return { paid: 0, saved: bankFee, count: txs.length }
   }, [txs])
 
-  // ------------------------------------------------------------- Export CSV
   const exportCsv = () => {
     const header = 'id;date;type;contrepartie;montant_htg;methode;reference;statut'
     const rows = txs.map((t) =>
@@ -173,174 +173,228 @@ export function ReportScreen() {
     )
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full min-h-0 flex-col">
       <StatusBar />
-      <ScreenHeader title="Rapò" subtitle={new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' }).format(now)} />
+      <ScreenHeader
+        title="Rapò"
+        subtitle={new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' }).format(now)}
+        onBack={back}
+      />
 
-      {/* Périodes */}
-      <div className="mx-6 grid grid-cols-4 gap-1.5 rounded-2xl bg-secondary p-1.5">
-        {periods.map((p) => (
-          <button
-            key={p.key}
-            type="button"
-            onClick={() => setPeriod(p.key)}
-            className={cn(
-              'rounded-xl py-2.5 text-xs font-bold transition-all',
-              period === p.key ? 'bg-card text-primary shadow-sm' : 'text-muted-foreground',
-            )}
-          >
-            {p.label}
-          </button>
-        ))}
-      </div>
-
-      <div className="no-scrollbar flex-1 overflow-y-auto px-6 pb-8">
-        {/* Hero solde net + tendance */}
-        <div className="mt-4 overflow-hidden rounded-3xl bg-primary p-5 text-primary-foreground shadow-xl shadow-primary/25">
-          <p className="text-sm text-primary-foreground/70">Solde nèt peryòd la</p>
-          <p className="mt-1 text-3xl font-extrabold tabular-nums">
-            {stats.net >= 0 ? '+' : '−'}
-            {formatShortHTG(Math.abs(stats.net))}
-          </p>
-          {stats.trend != null ? (
-            <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-bold">
-              {trendIcon}
-              {stats.trend >= 0 ? '+' : ''}
-              {stats.trend} % vs peryòd anvan
-            </p>
-          ) : null}
-        </div>
-
-        {/* 4 stat cards */}
-        <div className="mt-3 grid grid-cols-2 gap-3">
-          <StatCard tone="success" icon={<ArrowDownLeft className="size-4" strokeWidth={2.5} />} label="Antre" value={formatShortHTG(stats.totalIn)} sub={`${creditCount(txs)} tranzaksyon · mwayèn ${formatShortHTG(Math.round(stats.avgIn))}`} />
-          <StatCard tone="default" icon={<ArrowUpRight className="size-4" strokeWidth={2.5} />} label="Soti" value={formatShortHTG(stats.totalOut)} sub={`${txs.length - creditCount(txs)} tranzaksyon · mwayèn ${formatShortHTG(Math.round(stats.avgOut))}`} />
-          <StatCard tone="primary" icon={<TrendingUp className="size-4" strokeWidth={2.5} />} label="Total volim" value={formatShortHTG(stats.totalIn + stats.totalOut)} sub={`${stats.count} tranzaksyon`} />
-          <StatCard tone="accent" icon={<Clock className="size-4" strokeWidth={2.5} />} label="Mwayèn / tx" value={formatShortHTG(Math.round(stats.avgAll))} sub={`${stats.pending} an atant`} />
-        </div>
-
-        {/* Top payeurs */}
-        <h2 className="mb-2 mt-6 px-1 text-xs font-bold uppercase tracking-wide text-muted-foreground">
-          Top 5 moun k ap voye w lajan
-        </h2>
-        {topPayers.list.length === 0 ? (
-          <p className="rounded-2xl bg-card p-4 text-center text-sm text-muted-foreground ring-1 ring-border">
-            Pa gen antre nan peryòd sa a.
-          </p>
-        ) : (
-          <div className="space-y-2">
-            {topPayers.list.map((p, i) => (
-              <div key={p.name} className="rounded-2xl bg-card p-3.5 ring-1 ring-border">
-                <div className="flex items-center gap-3">
-                  <span
-                    className={cn(
-                      'flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-extrabold',
-                      i === 0 ? 'bg-[var(--chart-4)]/20 text-[var(--chart-4)]' : 'bg-secondary text-muted-foreground',
-                    )}
-                  >
-                    {i + 1}
-                  </span>
-                  <span className="min-w-0 flex-1 truncate font-semibold">{p.name}</span>
-                  <span className="font-extrabold tabular-nums">{formatShortHTG(p.total)}</span>
-                </div>
-                <div className="mt-2 flex items-center gap-2 pl-10">
-                  <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-secondary">
-                    <div
-                      className="h-full rounded-full bg-success"
-                      style={{ width: `${Math.round((p.total / topPayers.max) * 100)}%` }}
-                    />
-                  </div>
-                  <span className="shrink-0 text-[11px] font-medium text-muted-foreground">
-                    ×{p.count}
-                  </span>
-                </div>
-              </div>
+      <div className="min-h-0 flex-1 overflow-y-auto no-scrollbar px-5 pb-5">
+        <div className="mx-auto w-full max-w-md space-y-4 pt-2">
+          {/* Period tabs */}
+          <div className="grid grid-cols-4 gap-1.5 rounded-2xl bg-secondary/60 p-1.5">
+            {periods.map((p) => (
+              <button
+                key={p.key}
+                type="button"
+                onClick={() => setPeriod(p.key)}
+                className={cn(
+                  'rounded-xl py-2.5 text-xs font-bold transition-all active:scale-95',
+                  period === p.key
+                    ? 'bg-card text-primary shadow-sm ring-1 ring-primary/20'
+                    : 'text-muted-foreground hover:bg-muted',
+                )}
+              >
+                {p.label}
+              </button>
             ))}
           </div>
-        )}
 
-        {/* Heures de pointe */}
-        <h2 className="mb-2 mt-6 px-1 text-xs font-bold uppercase tracking-wide text-muted-foreground">
-          Èdtan ki gen plis aktivite
-        </h2>
-        <div className="rounded-2xl bg-card p-4 ring-1 ring-border">
-          <div className="flex h-28 items-end gap-1">
-            {hours.counts.map((c, i) => {
-              const h = 6 + i
-              const isPeak = h === hours.peakHour && c > 0
-              return (
-                <div key={i} className="group relative flex flex-1 flex-col items-center gap-1">
-                  <span
-                    className={cn(
-                      'w-full rounded-t-md transition-all',
-                      isPeak ? 'bg-accent' : 'bg-primary/40 group-hover:bg-primary/70',
-                    )}
-                    style={{ height: `${Math.max((c / hours.max) * 88, c > 0 ? 6 : 2)}px` }}
-                    title={`${h}h — ${c} tranzaksyon`}
-                  />
-                  {h % 4 === 2 ? (
-                    <span className="text-[9px] font-medium text-muted-foreground">{h}h</span>
-                  ) : (
-                    <span className="text-[9px] opacity-0">·</span>
-                  )}
-                </div>
-              )
-            })}
+          {/* Hero net balance */}
+          <div className="overflow-hidden rounded-3xl bg-primary p-5 text-primary-foreground shadow-lg shadow-primary/25">
+            <p className="text-sm text-primary-foreground/70">Solde nèt peryòd la</p>
+            <p className="mt-1 text-3xl font-extrabold tabular-nums">
+              {stats.net >= 0 ? '+' : '−'}
+              {formatShortHTG(Math.abs(stats.net))}
+            </p>
+            {stats.trend != null && (
+              <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-bold">
+                {trendIcon}
+                {stats.trend >= 0 ? '+' : ''}
+                {stats.trend} % vs peryòd anvan
+              </p>
+            )}
           </div>
-          <p className="mt-2 rounded-xl bg-accent/10 px-3 py-2 text-xs font-semibold text-accent">
-            Pik : <span className="tabular-nums">{hours.peakHour}h</span> — se moman ou pi aktif.
-          </p>
-        </div>
 
-        {/* Répartition par type */}
-        <h2 className="mb-2 mt-6 px-1 text-xs font-bold uppercase tracking-wide text-muted-foreground">
-          Repatisyon pa tip
-        </h2>
-        <div className="space-y-2.5 rounded-2xl bg-card p-4 ring-1 ring-border">
-          {byType.map((row) => (
-            <div key={row.label}>
-              <div className="flex items-center justify-between text-sm">
-                <span className="font-semibold">{row.label}</span>
-                <span className="font-bold tabular-nums">
-                  {formatShortHTG(row.amount)} · {row.pct}%
-                </span>
+          {/* 4 stat cards */}
+          <div className="grid grid-cols-2 gap-3">
+            <StatCard
+              tone="success"
+              icon={<ArrowDownLeft className="size-4" strokeWidth={2.5} />}
+              label="Antre"
+              value={formatShortHTG(stats.totalIn)}
+              sub={`${creditCount(txs)} tranzaksyon · mwayèn ${formatShortHTG(Math.round(stats.avgIn))}`}
+            />
+            <StatCard
+              tone="default"
+              icon={<ArrowUpRight className="size-4" strokeWidth={2.5} />}
+              label="Soti"
+              value={formatShortHTG(stats.totalOut)}
+              sub={`${txs.length - creditCount(txs)} tranzaksyon · mwayèn ${formatShortHTG(Math.round(stats.avgOut))}`}
+            />
+            <StatCard
+              tone="primary"
+              icon={<TrendingUp className="size-4" strokeWidth={2.5} />}
+              label="Total volim"
+              value={formatShortHTG(stats.totalIn + stats.totalOut)}
+              sub={`${stats.count} tranzaksyon`}
+            />
+            <StatCard
+              tone="accent"
+              icon={<Clock className="size-4" strokeWidth={2.5} />}
+              label="Mwayèn / tx"
+              value={formatShortHTG(Math.round(stats.avgAll))}
+              sub={`${stats.pending} an atant`}
+            />
+          </div>
+
+          {/* Top payeurs */}
+          {topPayers.list.length > 0 && (
+            <>
+              <p className="mb-1 px-1 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                Top 5 moun k ap voye w lajan
+              </p>
+              <div className="space-y-2">
+                {topPayers.list.map((p, i) => (
+                  <div
+                    key={p.name}
+                    className="rounded-2xl border border-border/70 bg-card p-3.5 shadow-sm"
+                  >
+                    <div className="flex items-center gap-3">
+                      <span
+                        className={cn(
+                          'flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-extrabold',
+                          i === 0
+                            ? 'bg-chart-4/20 text-chart-4'
+                            : 'bg-secondary text-muted-foreground',
+                        )}
+                      >
+                        {i + 1}
+                      </span>
+                      <span className="min-w-0 flex-1 truncate font-semibold">{p.name}</span>
+                      <span className="font-extrabold tabular-nums">{formatShortHTG(p.total)}</span>
+                    </div>
+                    <div className="mt-2 flex items-center gap-2 pl-10">
+                      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-secondary">
+                        <div
+                          className="h-full rounded-full bg-success"
+                          style={{ width: `${Math.round((p.total / topPayers.max) * 100)}%` }}
+                        />
+                      </div>
+                      <span className="shrink-0 text-[11px] font-medium text-muted-foreground">
+                        ×{p.count}
+                      </span>
+                    </div>
+                  </div>
+                ))}
               </div>
-              <div className="mt-1 h-2 overflow-hidden rounded-full bg-secondary">
-                <div className="h-full rounded-full bg-primary/70" style={{ width: `${row.pct}%` }} />
+            </>
+          )}
+
+          {/* Peak hours */}
+          <>
+            <p className="mb-1 px-1 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+              Èdtan ki gen plis aktivite
+            </p>
+            <div className="rounded-2xl border border-border/70 bg-card p-4 shadow-sm">
+              <div className="flex h-28 items-end gap-1">
+                {hours.counts.map((c, i) => {
+                  const h = 6 + i
+                  const isPeak = h === hours.peakHour && c > 0
+                  return (
+                    <div key={i} className="group relative flex flex-1 flex-col items-center gap-1">
+                      <span
+                        className={cn(
+                          'w-full rounded-t-md transition-all',
+                          isPeak ? 'bg-accent' : 'bg-primary/40 group-hover:bg-primary/70',
+                        )}
+                        style={{ height: `${Math.max((c / hours.max) * 88, c > 0 ? 6 : 2)}px` }}
+                        title={`${h}h — ${c} tranzaksyon`}
+                      />
+                      {h % 4 === 2 ? (
+                        <span className="text-[9px] font-medium text-muted-foreground">{h}h</span>
+                      ) : (
+                        <span className="text-[9px] opacity-0">·</span>
+                      )}
+                    </div>
+                  )
+                })}
               </div>
+              <p className="mt-2 rounded-xl bg-accent/10 px-3 py-2 text-xs font-semibold text-accent">
+                Pik : <span className="tabular-nums">{hours.peakHour}h</span> — se moman ou pi
+                aktif.
+              </p>
             </div>
-          ))}
-          {byType.length === 0 ? (
-            <p className="py-2 text-center text-sm text-muted-foreground">Pa gen done.</p>
-          ) : null}
+          </>
+
+          {/* Répartition par type */}
+          {byType.length > 0 && (
+            <>
+              <p className="mb-1 px-1 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                Repatisyon pa tip
+              </p>
+              <div className="space-y-2.5 rounded-2xl border border-border/70 bg-card p-4 shadow-sm">
+                {byType.map((row) => (
+                  <div key={row.label}>
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="font-semibold">{row.label}</span>
+                      <span className="font-bold tabular-nums">
+                        {formatShortHTG(row.amount)} · {row.pct}%
+                      </span>
+                    </div>
+                    <div className="mt-1 h-2 overflow-hidden rounded-full bg-secondary">
+                      <div
+                        className="h-full rounded-full bg-primary/70"
+                        style={{ width: `${row.pct}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+
+          {/* Économies */}
+          <>
+            <p className="mb-1 px-1 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+              Ekonomi ou
+            </p>
+            <div className="rounded-2xl border border-success/20 bg-success/10 p-4">
+              <p className="flex items-center gap-2 text-sm font-extrabold text-success">
+                <PiggyBank className="size-5" />
+                Ou ekonomize ~{formatShortHTG(savings.saved)}
+              </p>
+              <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+                Konpare ak frè tipik yon bank tradisyonèl (2 % + 50 HTG pa tranzaksyon) sou{' '}
+                {savings.count} tranzaksyon. Frè piYès peryòd sa a :{' '}
+                <span className="font-bold text-success">{formatShortHTG(savings.paid)}</span>.
+              </p>
+            </div>
+          </>
+
+          {/* Export button */}
+          <button
+            type="button"
+            onClick={() => setExportOpen(true)}
+            className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-border/70 py-4 text-sm font-semibold text-muted-foreground transition hover:border-primary/40 hover:text-primary active:scale-[0.98]"
+          >
+            <FileSpreadsheet className="size-4" />
+            Ekspòte relevo a
+          </button>
+
+          <button
+            onClick={back}
+            className="w-full py-2 text-center text-sm font-semibold text-primary hover:underline"
+          >
+            Retounen
+          </button>
         </div>
-
-        {/* Économies */}
-        <h2 className="mb-2 mt-6 px-1 text-xs font-bold uppercase tracking-wide text-muted-foreground">
-          Ekonomi ou
-        </h2>
-        <div className="rounded-2xl bg-success/10 p-4">
-          <p className="flex items-center gap-2 text-sm font-extrabold text-success">
-            <PiggyBank className="size-5" />
-            Ou ekonomize ~{formatShortHTG(savings.saved)}
-          </p>
-          <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-            Konpare ak frè tipik yon bank tradisyonèl (2 % + 50 HTG pa tranzaksyon) sou{' '}
-            {savings.count} tranzaksyon. Frè piYès peryòd sa a :{' '}
-            <span className="font-bold text-success">{formatShortHTG(savings.paid)}</span>.
-          </p>
-        </div>
-
-        {/* Export */}
-        <PrimaryExportButton onClick={() => setExportOpen(true)} />
-
-        <button onClick={back} className="mt-4 w-full py-2 text-center text-sm font-semibold text-primary hover:underline">
-          Retounen
-        </button>
       </div>
 
       {/* Export sheet */}
-      {exportOpen ? (
+      {exportOpen && (
         <div className="absolute inset-0 z-50 flex flex-col justify-end">
           <button
             type="button"
@@ -359,7 +413,7 @@ export function ReportScreen() {
             <button
               type="button"
               onClick={exportCsv}
-              className="mt-5 flex w-full items-center gap-3 rounded-2xl bg-secondary p-4 text-left transition active:scale-[0.98]"
+              className="mt-5 flex w-full items-center gap-3 rounded-2xl border border-border/70 bg-card p-4 text-left shadow-sm transition hover:bg-secondary active:scale-[0.98]"
             >
               <span className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
                 <Download className="size-5" strokeWidth={2.2} />
@@ -375,7 +429,7 @@ export function ReportScreen() {
                 setExportOpen(false)
                 window.print()
               }}
-              className="mt-2 flex w-full items-center gap-3 rounded-2xl bg-secondary p-4 text-left transition active:scale-[0.98]"
+              className="mt-2 flex w-full items-center gap-3 rounded-2xl border border-border/70 bg-card p-4 text-left shadow-sm transition hover:bg-secondary active:scale-[0.98]"
             >
               <span className="flex size-11 items-center justify-center rounded-xl bg-secondary text-foreground">
                 <Printer className="size-5" strokeWidth={2.2} />
@@ -387,7 +441,7 @@ export function ReportScreen() {
             </button>
           </div>
         </div>
-      ) : null}
+      )}
     </div>
   )
 }
@@ -410,10 +464,10 @@ function StatCard({
   sub: string
 }) {
   const tones = {
-    success: 'bg-success/10',
-    default: 'bg-secondary',
-    primary: 'bg-primary/8',
-    accent: 'bg-accent/8',
+    success: 'bg-success/10 border border-success/20',
+    default: 'bg-secondary/60 border border-border/70',
+    primary: 'bg-primary/8 border border-primary/10',
+    accent: 'bg-accent/8 border border-accent/20',
   }
   const icons = {
     success: 'bg-success/15 text-success',
@@ -430,18 +484,5 @@ function StatCard({
       <p className="text-base font-extrabold tabular-nums leading-tight">{value}</p>
       <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{sub}</p>
     </div>
-  )
-}
-
-function PrimaryExportButton({ onClick }: { onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-border py-4 text-sm font-semibold text-muted-foreground transition hover:border-primary/40 hover:text-primary active:scale-[0.98]"
-    >
-      <FileSpreadsheet className="size-4" />
-      Ekspòte relevo a
-    </button>
   )
 }
