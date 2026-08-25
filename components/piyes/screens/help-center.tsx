@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from 'react'
 import { MessageSquare, Phone, Mail, ChevronDown, Search, Bot } from 'lucide-react'
+
+import { useScrollRestore } from '@/lib/scroll-restore'
 import { StatusBar } from '../status-bar'
 import { ScreenHeader } from '../screen-header'
 import { useNav } from '../navigation'
@@ -64,7 +66,7 @@ export function HelpCenterScreen() {
       <StatusBar />
       <ScreenHeader title="Èd ak sipò" />
 
-      <div className="no-scrollbar flex-1 overflow-y-auto px-6 pb-8">
+      <div ref={useScrollRestore('help-center')} className="no-scrollbar flex-1 overflow-y-auto px-6 pb-8">
         {/* Search */}
         <span className="flex items-center gap-2.5 rounded-2xl border border-input bg-card px-4 focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/12">
           <Search className="size-5 shrink-0 text-muted-foreground" strokeWidth={2} />

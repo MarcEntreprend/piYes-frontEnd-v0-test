@@ -2,6 +2,8 @@
 
 import { useState } from 'react'
 import { TicketPercent, Copy, Check, Sparkles, Crown, ChevronRight } from 'lucide-react'
+
+import { useScrollRestore } from '@/lib/scroll-restore'
 import { StatusBar } from '../status-bar'
 import { ScreenHeader } from '../screen-header'
 import { useNav } from '../navigation'
@@ -30,7 +32,7 @@ export function PromotionsScreen() {
       <StatusBar />
       <ScreenHeader title="Pwomosyon" />
 
-      <div className="no-scrollbar flex-1 overflow-y-auto px-6 pb-8">
+      <div ref={useScrollRestore('promotions')} className="no-scrollbar flex-1 overflow-y-auto px-6 pb-8">
         {/* Club piYès — abonnements */}
         <button
           type="button"

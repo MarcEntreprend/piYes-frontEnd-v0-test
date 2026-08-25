@@ -33,6 +33,7 @@ import { ScreenHeader } from '../screen-header'
 import { useNav } from '../navigation'
 import { useToast } from '../toast'
 import { copyText } from '@/lib/clipboard'
+import { useScrollRestore } from '@/lib/scroll-restore'
 import { appConfig } from '@/lib/data/config'
 import { currentUser } from '@/lib/data/user'
 import {
@@ -121,7 +122,7 @@ export function SettingsScreen() {
       <StatusBar />
       <ScreenHeader title="Paramèt" />
 
-      <div className="no-scrollbar flex-1 overflow-y-auto px-6 pb-8">
+      <div ref={useScrollRestore('settings')} className="no-scrollbar flex-1 overflow-y-auto px-6 pb-8">
         <button
           onClick={() => push('profile-info')}
           className="flex w-full items-center gap-3 rounded-3xl bg-card p-4 ring-1 ring-border transition active:scale-[0.98]"

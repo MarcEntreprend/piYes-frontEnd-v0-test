@@ -10,6 +10,7 @@ import { currentUser } from '@/lib/data/user'
 import { formatShortHTG } from '@/lib/format'
 import { avatarBg } from '../tokens'
 import { cn } from '@/lib/utils'
+import { useScrollRestore } from '@/lib/scroll-restore'
 import type { LinkedAccount } from '@/lib/types'
 
 export function WalletScreen() {
@@ -19,7 +20,7 @@ export function WalletScreen() {
     <div className="flex h-full flex-col">
       <StatusBar />
 
-      <div className="no-scrollbar flex-1 overflow-y-auto px-6 pb-28 pt-2">
+      <div ref={useScrollRestore('wallet')} className="no-scrollbar flex-1 overflow-y-auto px-6 pb-28 pt-2">
         <h1 className="text-2xl font-extrabold tracking-tight">Bous mwen</h1>
 
         {/* piYès balance card */}

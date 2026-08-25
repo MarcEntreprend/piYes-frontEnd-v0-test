@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { useScrollRestore } from '@/lib/scroll-restore'
 
 const THRESHOLD = 60
 const MAX_PULL = 90
@@ -17,11 +18,15 @@ export function PullToRefresh({
   onRefresh,
   children,
   className,
+  restoreKey,
 }: {
   onRefresh?: () => void | Promise<void>
   children: React.ReactNode
   className?: string
+  /** Clé de restauration du scroll (useScrollRestore). */
+  restoreKey?: string
 }) {
+  const scrollRef = useScrollRestore(restoreKey ?? '__ptr__')
   const [pull, setPull] = useState(0)
   const [refreshing, setRefreshing] = useState(false)
   const startY = useRef<number | null>(null)
@@ -61,7 +66,10 @@ export function PullToRefresh({
 
   return (
     <div
-      ref={scrollerRef}
+      ref={(el) => {
+        scrollerRef.current = el
+        scrollRef.current = el
+      }}
       onTouchStart={onTouchStart}
       onTouchMove={onTouchMove}
       onTouchEnd={onTouchEnd}

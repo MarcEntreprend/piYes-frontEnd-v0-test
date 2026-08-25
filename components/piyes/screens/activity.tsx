@@ -17,6 +17,7 @@ import { txVisual } from '../transaction-row'
 import { transactions } from '@/lib/data/transactions'
 import { formatDayGroupFine, isCredit, formatShortHTG, formatHTG } from '@/lib/format'
 import { highlightElement } from '@/lib/search-utils'
+import { useScrollRestore } from '@/lib/scroll-restore'
 import { cn } from '@/lib/utils'
 import type { Transaction } from '@/lib/types'
 
@@ -267,6 +268,7 @@ export function ActivityScreen() {
 
       {/* Grouped list */}
       <div
+        ref={useScrollRestore('activity')}
         className="mt-2 flex-1 overflow-y-auto no-scrollbar px-5 pb-32"
         onTouchStart={(e) => (swipeX.current = e.touches[0].clientX)}
         onTouchEnd={onFilterSwipeEnd}

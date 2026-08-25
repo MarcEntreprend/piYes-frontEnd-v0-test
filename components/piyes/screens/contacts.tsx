@@ -16,6 +16,8 @@ import {
   Phone,
   Check,
 } from 'lucide-react'
+
+import { useScrollRestore } from '@/lib/scroll-restore'
 import { StatusBar } from '../status-bar'
 import { ScreenHeader } from '../screen-header'
 import { Avatar } from '../avatar'
@@ -198,7 +200,7 @@ export function ContactsScreen() {
         </span>
       </div>
 
-      <div className="no-scrollbar flex-1 overflow-y-auto px-5 pb-8 pt-3">
+      <div ref={useScrollRestore('contacts')} className="no-scrollbar flex-1 overflow-y-auto px-5 pb-8 pt-3">
         {favorites.length > 0 ? (
           <Section title="Favori">
             {favorites.map((c) => (
