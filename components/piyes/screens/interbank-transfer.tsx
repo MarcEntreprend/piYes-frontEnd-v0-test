@@ -1,3 +1,5 @@
+// components/piyes/screens/interbank-transfer.tsx
+
 'use client'
 
 import { useState } from 'react'
@@ -57,7 +59,6 @@ export function InterbankTransferScreen() {
   const dest = bankOptions.find((b) => b.id === destId)
   const value = Number(amount || '0')
 
-  // Frais 0,5 % uniquement sur sortie du bous piYès (règle v0).
   const { fee } =
     source.kind === 'wallet' ? calculateFees('interbank-out', value) : { fee: 0 }
   const total = value + fee
@@ -116,152 +117,200 @@ export function InterbankTransferScreen() {
     }, 1000)
   }
 
-  return (
-    <div className="flex h-full flex-col">
-      <StatusBar />
-      <ScreenHeader
-        title="Vireman bankè"
-        subtitle="Antre kont piYès ou ak yon bank"
-        onBack={step === 'review' ? () => setStep('form') : undefined}
-      />
+  // ============================================================ FORM
+  if (step === 'form') {
+    return (
+      <div className="flex h-full min-h-0 flex-col">
+        <StatusBar />
+        <ScreenHeader
+          title="Vireman bankè"
+          subtitle="Antre kont piYès ou ak yon bank"
+          onBack={back}
+        />
 
-      {step === 'form' ? (
-        <div className="no-scrollbar min-h-0 flex flex-1 flex-col overflow-y-auto px-6 pb-4">
-          {/* Source */}
-          <p className="text-sm font-semibold text-muted-foreground">Soti nan</p>
-          <div className="no-scrollbar mt-2 flex gap-2 overflow-x-auto pb-1">
-            {sources.map((s) => {
-              const on = sourceId === s.id
-              return (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => setSourceId(s.id)}
-                  className={cn(
-                    'flex shrink-0 flex-col items-start gap-0.5 rounded-2xl border-2 p-3 text-left transition-all active:scale-95',
-                    on ? 'border-primary bg-primary/6' : 'border-transparent bg-secondary',
-                  )}
-                >
-                  <span className="flex items-center gap-1.5 text-[13px] font-bold leading-tight">
-                    {s.kind === 'wallet' ? <Wallet className="size-3.5" /> : <Landmark className="size-3.5" />}
-                    {s.name}
-                  </span>
-                  <span className="text-xs font-semibold text-muted-foreground">{s.sub}</span>
-                </button>
-              )
-            })}
-          </div>
-
-          {/* Swap */}
-          <div className="my-3 flex justify-center">
-            <button
-              type="button"
-              onClick={swap}
-              aria-label="Envèrs"
-              className="flex size-10 items-center justify-center rounded-full bg-secondary text-primary transition-transform active:rotate-180 active:scale-90"
-            >
-              <RefreshCcw className="size-4.5" strokeWidth={2.2} />
-            </button>
-          </div>
-
-          {/* Destination — chips horizontales (gain de place, cohérent avec Soti nan) */}
-          <p className="mt-4 text-sm font-semibold text-muted-foreground">Vini nan</p>
-          <div className="no-scrollbar mt-2 flex gap-2 overflow-x-auto pb-1">
-            {bankOptions.map((b) => {
-              const on = destId === b.id
-              return (
-                <button
-                  key={b.id}
-                  type="button"
-                  onClick={() => setDestId(b.id)}
-                  className={cn(
-                    'flex shrink-0 items-center gap-2 rounded-full border-2 py-2 pl-2 pr-4 transition-all active:scale-95',
-                    on ? 'border-primary bg-primary/6' : 'border-transparent bg-secondary',
-                  )}
-                >
-                  <span
-                    className={cn(
-                      'flex size-7 items-center justify-center rounded-full text-[10px] font-extrabold',
-                      avatarBg[b.logoColor] ?? avatarBg.primary,
-                    )}
-                  >
-                    {b.shortName}
-                  </span>
-                  <span className="text-[13px] font-bold">{b.name}</span>
-                  {on ? (
-                    <span className="flex size-4 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                      <Check className="size-3" strokeWidth={3} />
-                    </span>
-                  ) : null}
-                </button>
-              )
-            })}
-          </div>
-
-          {dest ? (
-            <label className="mt-3 flex items-center gap-2 rounded-2xl bg-secondary px-4 py-3">
-              <input
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                placeholder="Nòt (opsyonèl)"
-                className="w-full bg-transparent text-sm font-medium outline-none placeholder:text-muted-foreground/70"
-              />
-            </label>
-          ) : null}
-
-          {/* Amount */}
-          <div className="flex flex-1 flex-col items-center justify-center py-3">
-            <p
-              className={cn(
-                'text-4xl font-extrabold tabular-nums transition-colors',
-                value === 0 ? 'text-muted-foreground/40' : insufficient ? 'text-destructive' : 'text-foreground',
-              )}
-            >
-              {value === 0 ? '0' : new Intl.NumberFormat('fr-FR').format(value)}
-              <span className="ml-2 text-xl font-bold text-muted-foreground">HTG</span>
-            </p>
-            {insufficient ? (
-              <p className="mt-2 text-sm font-semibold text-destructive">
-                Balans sours la pa sifi ({source.kind === 'wallet' ? formatShortHTG(currentUser.balanceHTG) : ''})
+        <div className="min-h-0 flex-1 overflow-y-auto no-scrollbar px-5 pb-5">
+          <div className="mx-auto w-full max-w-md space-y-5 pt-2">
+            {/* Source */}
+            <section>
+              <p className="mb-2 px-1 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                Soti nan
               </p>
-            ) : null}
-            {sameAccount ? (
-              <p className="mt-2 text-sm font-semibold text-destructive">
-                Sous ak destinasyon pa ka menm.
-              </p>
-            ) : null}
+              <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
+                {sources.map((s) => {
+                  const on = sourceId === s.id
+                  return (
+                    <button
+                      key={s.id}
+                      type="button"
+                      onClick={() => setSourceId(s.id)}
+                      className={cn(
+                        'flex min-w-36.25 shrink-0 flex-col items-start gap-0.5 rounded-2xl border p-3 text-left transition-all active:scale-[0.98]',
+                        on
+                          ? 'border-primary bg-primary/6 shadow-sm'
+                          : 'border-border/70 bg-card hover:bg-secondary',
+                      )}
+                    >
+                      <span className="flex items-center gap-1.5 text-[13px] font-bold leading-tight">
+                        {s.kind === 'wallet' ? (
+                          <Wallet className="size-3.5" />
+                        ) : (
+                          <Landmark className="size-3.5" />
+                        )}
+                        {s.name}
+                      </span>
+                      <span className="text-xs font-semibold text-muted-foreground">{s.sub}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            </section>
 
-            <div className="mt-4 flex flex-wrap justify-center gap-2">
-              {[5000, 10000, 25000, 50000].map((q) => (
-                <button
-                  key={q}
-                  type="button"
-                  onClick={() => setAmount(String(q))}
-                  className="rounded-full bg-secondary px-3.5 py-1.5 text-xs font-semibold transition-colors hover:bg-muted active:scale-95"
-                >
-                  {new Intl.NumberFormat('fr-FR').format(q)}
-                </button>
-              ))}
+            {/* Swap */}
+            <div className="flex justify-center">
+              <button
+                type="button"
+                onClick={swap}
+                aria-label="Envèrs"
+                className="flex size-10 items-center justify-center rounded-full bg-secondary text-primary transition-transform active:rotate-180 active:scale-90"
+              >
+                <RefreshCcw className="size-4.5" strokeWidth={2.2} />
+              </button>
             </div>
 
-            {value > 0 && source.kind === 'wallet' ? (
-              <p className="mt-3 text-xs font-semibold text-muted-foreground">
-                + Frè 0,5 % : {formatShortHTG(fee)} · Total {formatShortHTG(total)}
+            {/* Destination */}
+            <section>
+              <p className="mb-2 px-1 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                Vini nan
               </p>
-            ) : null}
-          </div>
+              <div className="no-scrollbar flex flex-wrap gap-2 pb-1">
+                {bankOptions.map((b) => {
+                  const on = destId === b.id
+                  return (
+                    <button
+                      key={b.id}
+                      type="button"
+                      onClick={() => setDestId(b.id)}
+                      className={cn(
+                        'flex shrink-0 items-center gap-2 rounded-full border py-1.5 pl-1.5 pr-3.5 transition-all active:scale-95',
+                        on
+                          ? 'border-primary bg-primary/6 shadow-sm'
+                          : 'border-border/70 bg-card hover:bg-secondary',
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          'flex size-7 items-center justify-center rounded-full text-[10px] font-extrabold',
+                          avatarBg[b.logoColor] ?? avatarBg.primary,
+                        )}
+                      >
+                        {b.shortName}
+                      </span>
+                      <span className="text-[13px] font-bold">{b.name}</span>
+                      {on ? (
+                        <span className="flex size-4 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                          <Check className="size-3" strokeWidth={3} />
+                        </span>
+                      ) : null}
+                    </button>
+                  )
+                })}
+              </div>
+            </section>
 
-          <div className="pb-4">
+            {/* Note */}
+            {dest && (
+              <label className="flex min-h-12 items-center gap-2.5 rounded-2xl border border-border/70 bg-card px-4 py-3 shadow-sm">
+                <span className="text-sm font-medium text-muted-foreground">📝</span>
+                <input
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  placeholder="Nòt (opsyonèl)"
+                  className="w-full bg-transparent text-sm font-medium outline-none placeholder:text-muted-foreground/70"
+                />
+              </label>
+            )}
+
+            {/* Amount */}
+            <section className="rounded-3xl bg-secondary/60 px-4 py-6">
+              <div className="text-center">
+                <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                  Konbyen?
+                </p>
+                <div className="mt-2">
+                  <AmountInput
+                    value={amount}
+                    onChange={setAmount}
+                    quickAmounts={[]}
+                    onQuickAmount={(q) => setAmount(String(q))}
+                    error={insufficient}
+                    hint={
+                      insufficient
+                        ? `Balans sous la pa sifi (${formatShortHTG(currentUser.balanceHTG)})`
+                        : undefined
+                    }
+                  />
+                </div>
+
+                {sameAccount && (
+                  <p className="mt-2 text-sm font-semibold text-destructive">
+                    Sous ak destinasyon pa ka menm.
+                  </p>
+                )}
+
+                {value > 0 && source.kind === 'wallet' && (
+                  <p className="mt-3 text-xs font-semibold text-muted-foreground">
+                    + Frè 0,5 % : {formatShortHTG(fee)} · Total {formatShortHTG(total)}
+                  </p>
+                )}
+
+                <div className="mt-4 flex flex-wrap justify-center gap-2">
+                  {[5000, 10000, 25000, 50000].map((q) => (
+                    <button
+                      key={q}
+                      type="button"
+                      onClick={() => setAmount(String(q))}
+                      className={cn(
+                        'rounded-full px-4 py-2 text-sm font-bold transition-all active:scale-95',
+                        Number(amount) === q
+                          ? 'bg-primary text-primary-foreground shadow-sm'
+                          : 'bg-card text-foreground shadow-sm ring-1 ring-border/70 hover:bg-muted',
+                      )}
+                    >
+                      {new Intl.NumberFormat('fr-FR').format(q)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        {/* Sticky action */}
+        <div className="shrink-0 border-t border-border/70 bg-background/95 px-5 pb-4 pt-3 backdrop-blur-md">
+          <div className="mx-auto max-w-md">
             <PrimaryButton disabled={!canReview} onClick={() => setStep('review')}>
               <ArrowRightLeft className="size-5" strokeWidth={2.2} />
               Revize
             </PrimaryButton>
           </div>
         </div>
-      ) : (
-        /* ------------------------------------------------------- Review */
-        <div className="no-scrollbar flex flex-1 flex-col overflow-y-auto px-6 pb-8">
-          <div className="mt-2 rounded-3xl bg-card p-5 ring-1 ring-border">
+      </div>
+    )
+  }
+
+  // ============================================================ REVIEW
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      <StatusBar />
+      <ScreenHeader
+        title="Vireman bankè"
+        subtitle="Konfime tranzaksyon an"
+        onBack={() => setStep('form')}
+      />
+
+      <div className="min-h-0 flex-1 overflow-y-auto no-scrollbar px-5 pb-5">
+        <div className="mx-auto w-full max-w-md space-y-5 pt-2">
+          <div className="rounded-3xl border border-border/70 bg-card p-5 shadow-sm">
             <div className="flex items-center justify-center gap-3">
               <span className="flex size-11 items-center justify-center rounded-xl bg-secondary">
                 {source.kind === 'wallet' ? (
@@ -280,7 +329,7 @@ export function InterbankTransferScreen() {
             </p>
           </div>
 
-          <div className="mt-4 divide-y divide-border overflow-hidden rounded-2xl bg-card ring-1 ring-border">
+          <div className="divide-y divide-border overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm">
             <Row label="Sous" value={source.name} />
             <Row label="Destinasyon" value={dest?.name ?? '—'} />
             {note ? <Row label="Nòt" value={note} /> : null}
@@ -288,23 +337,28 @@ export function InterbankTransferScreen() {
             <Row label="Total debite" value={formatShortHTG(total)} bold />
           </div>
 
-          <p className="mt-3 rounded-2xl bg-primary/6 p-3.5 text-xs leading-relaxed font-medium text-primary">
-            Vireman antre bank yo ka pran 1–2 jou ouvri. Ou pral wè yon tranzaksyon PENDING jiskaske li konfime.
-          </p>
-
-          <div className="mt-auto pt-4">
-            <PrimaryButton
-              disabled={processing}
-              onClick={() => {
-                if (source.kind === 'wallet') setShowPin(true)
-                else processTransfer()
-              }}
-            >
-              {processing ? 'N ap voye…' : `Konfime ${formatShortHTG(value)}`}
-            </PrimaryButton>
+          <div className="rounded-2xl border border-primary/20 bg-primary/6 p-4 text-primary">
+            <p className="text-xs leading-relaxed font-medium">
+              Vireman antre bank yo ka pran 1–2 jou ouvri. Ou pral wè yon tranzaksyon PENDING jiskaske li konfime.
+            </p>
           </div>
         </div>
-      )}
+      </div>
+
+      {/* Sticky action */}
+      <div className="shrink-0 border-t border-border/70 bg-background/95 px-5 pb-4 pt-3 backdrop-blur-md">
+        <div className="mx-auto max-w-md">
+          <PrimaryButton
+            disabled={processing}
+            onClick={() => {
+              if (source.kind === 'wallet') setShowPin(true)
+              else processTransfer()
+            }}
+          >
+            {processing ? 'N ap voye…' : `Konfime ${formatShortHTG(value)}`}
+          </PrimaryButton>
+        </div>
+      </div>
 
       {showPin ? (
         <SecurePinSheet
