@@ -56,6 +56,7 @@ export function ActivityScreen() {
   const [isSearchOpen, setIsSearchOpen] = useState(false) // ← Nouvel état
   const searchInputRef = useRef<HTMLInputElement>(null) // ← Ref pour le focus
   const swipeX = useRef<number | null>(null)
+  const activityScrollRef = useScrollRestore('activity')
   const sentinelRef = useRef<HTMLDivElement>(null)
 
   // Focus sur l'input quand la recherche s'ouvre
@@ -327,9 +328,16 @@ export function ActivityScreen() {
         ))}
       </div>
 
+      {/* Result count */}
+      {query.trim() ? (
+        <p className="mt-2 px-5 text-xs font-semibold text-muted-foreground">
+          {filtered.length} rezilta{filtered.length !== 1 ? ' yo' : ''} pou « {query.trim()} »
+        </p>
+      ) : null}
+
       {/* Grouped list */}
       <div
-        ref={useScrollRestore('activity')}
+        ref={activityScrollRef}
         className="mt-2 flex-1 overflow-y-auto no-scrollbar px-5 pb-32"
         onTouchStart={(e) => (swipeX.current = e.touches[0].clientX)}
         onTouchEnd={onFilterSwipeEnd}
