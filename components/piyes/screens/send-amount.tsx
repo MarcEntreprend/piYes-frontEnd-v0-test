@@ -284,7 +284,7 @@ export function SendAmountScreen() {
                     type="button"
                     onClick={() => setSourceId(s.id)}
                     className={cn(
-                      'flex min-w-[145px] shrink-0 items-center gap-2.5 rounded-2xl border p-3 text-left transition-all active:scale-[0.98]',
+                      'flex min-w-36.25 shrink-0 items-center gap-2.5 rounded-2xl border p-3 text-left transition-all active:scale-[0.98]',
                       sourceId === s.id
                         ? 'border-primary bg-primary/6 shadow-sm'
                         : 'border-border/70 bg-card hover:bg-secondary',
