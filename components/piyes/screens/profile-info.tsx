@@ -1,3 +1,5 @@
+// components/piyes/screens/profile-info.tsx
+
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
@@ -37,11 +39,9 @@ export function ProfileInfoScreen() {
   const [draft, setDraft] = useState<Draft>(snapshot())
   const [avatarOpen, setAvatarOpen] = useState(false)
 
-  // OTP inline (email / téléphone) — POST /auth/otp/request + /auth/otp/verify
   const [otpField, setOtpField] = useState<OtpField>(null)
   const [otpValue, setOtpValue] = useState('')
 
-  // Disponibilité du tag — debounce 500 ms.
   const [tagUi, setTagUi] = useState<'free' | 'taken' | 'short'>('short')
   useEffect(() => {
     if (!editing) return
@@ -79,14 +79,13 @@ export function ProfileInfoScreen() {
   const save = async () => {
     if (pendingOtp || !dirty) return
     if (editing && tagUi === 'taken') return
-    await new Promise((r) => setTimeout(r, 500)) // POST /user/profile
+    await new Promise((r) => setTimeout(r, 500))
     updateUserMock({ ...draft, tag: normalizeTag(draft.tag) })
     setDraft(snapshot())
     setEditing(false)
     showToast('Pwofil ou mete ajou!', 'success')
   }
 
-  // Un champ contact modifié → OTP requis avant enregistrement.
   const onDraftChange = (patch: Partial<Draft>) => {
     setDraft((d) => ({ ...d, ...patch }))
     if (patch.email !== undefined && patch.email !== currentUser.email) requestOtp('email', patch.email)
@@ -105,7 +104,6 @@ export function ProfileInfoScreen() {
 
   const verifyOtp = () => {
     if (otpValue.length !== 6 || !otpField) return
-    // Mock : tout kod 6 chif pase.
     updateUserMock(otpField === 'email' ? { email: draft.email } : { phone: draft.phone })
     setOtpField(null)
     setOtpValue('')
@@ -113,14 +111,12 @@ export function ProfileInfoScreen() {
   }
 
   const cancelOtp = () => {
-    // Rollback de la valeur du champ annulé.
     if (otpField === 'email') setDraft((d) => ({ ...d, email: currentUser.email }))
     if (otpField === 'phone') setDraft((d) => ({ ...d, phone: currentUser.phone }))
     setOtpField(null)
     setOtpValue('')
   }
 
-  // --------------------------------------------------------- Leave guard
   const [showLeave, setShowLeave] = useState(false)
   const handleBack = () => {
     if (dirty || pendingOtp) setShowLeave(true)
@@ -136,7 +132,7 @@ export function ProfileInfoScreen() {
   }
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full min-h-0 flex-col">
       <StatusBar />
       <ScreenHeader
         title="Enfòmasyon pèsonèl"
@@ -150,7 +146,7 @@ export function ProfileInfoScreen() {
                 disabled={pendingOtp || tagUi === 'taken'}
                 aria-label="Enrejistre"
                 className={cn(
-                  'flex size-10 items-center justify-center rounded-full bg-primary text-primary-foreground transition-all active:scale-90',
+                  'flex size-10 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm transition-all active:scale-90',
                   (pendingOtp || tagUi === 'taken') && 'opacity-40',
                 )}
               >
@@ -171,7 +167,7 @@ export function ProfileInfoScreen() {
               type="button"
               onClick={startEdit}
               aria-label="Modifye"
-              className="flex size-10 items-center justify-center rounded-full bg-primary text-primary-foreground transition-all active:scale-90"
+              className="flex size-10 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm transition-all active:scale-90"
             >
               <Pencil className="size-4.5" strokeWidth={2.2} />
             </button>
@@ -179,229 +175,236 @@ export function ProfileInfoScreen() {
         }
       />
 
-      <div className="no-scrollbar flex-1 overflow-y-auto px-6 pb-8">
-        {/* Identity header */}
-        <div className="flex flex-col items-center pt-4 text-center">
-          <button
-            type="button"
-            onClick={() => editing && setAvatarOpen(true)}
-            aria-label="Chanje foto pwofil"
-            className={cn(
-              'relative rounded-full transition-transform',
-              editing ? 'active:scale-95' : 'cursor-default',
-            )}
-          >
-            <Avatar initials={currentUser.initials} color={currentUser.avatarColor} src={currentUser.avatarUrl} size="xl" />
-            {editing ? (
-              <span className="absolute -bottom-1 -right-1 flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground ring-2 ring-card">
-                <Pencil className="size-3.5" />
-              </span>
-            ) : null}
-          </button>
-          <div className="mt-3 flex items-center gap-1.5">
-            <h1 className="text-xl font-extrabold leading-tight">{currentUser.fullName}</h1>
-            {currentUser.verified ? <BadgeCheck className="size-5 shrink-0 text-primary" /> : null}
-          </div>
-          <p className="text-sm font-semibold text-primary">{normalizeTag(draft.tag)}</p>
-          <p className="mt-0.5 text-sm text-muted-foreground">{draft.phone}</p>
-        </div>
-
-        {/* Verified banner */}
-        <div className="mt-5 flex items-center gap-2.5 rounded-2xl bg-success/10 px-4 py-3 text-success">
-          <ShieldCheck className="size-5 shrink-0" />
-          <p className="text-sm font-semibold">Idantite ou verifye</p>
-        </div>
-
-        {/* Account number */}
-        <button
-          onClick={copyAccount}
-          className="mt-4 flex w-full items-center justify-between gap-3 rounded-2xl bg-secondary px-4 py-3.5 transition active:scale-[0.98]"
-        >
-          <div className="text-left">
-            <p className="text-xs font-medium text-muted-foreground">Nimewo kont</p>
-            <p className="font-mono text-sm font-semibold">{currentUser.accountNumber ?? 'PY-0017-4421'}</p>
-          </div>
-          <span
-            className={cn(
-              'flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition-colors',
-              copied ? 'bg-success/15 text-success' : 'bg-primary/10 text-primary',
-            )}
-          >
-            {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
-            {copied ? 'Kopye' : 'Kopye'}
-          </span>
-        </button>
-
-        {/* Editable details */}
-        <div className="mt-6 overflow-hidden rounded-2xl bg-card ring-1 ring-border">
-          {editing ? (
-            <div className="divide-y divide-border">
-              <EditRow label="Non konplè">
-                <input
-                  value={draft.fullName}
-                  onChange={(e) => onDraftChange({ fullName: e.target.value })}
-                  className="w-full bg-transparent text-right text-[15px] font-semibold outline-none"
-                />
-              </EditRow>
-              <EditRow label="Tag">
-                <input
-                  value={draft.tag}
-                  onChange={(e) =>
-                    onDraftChange({
-                      tag: '@' + e.target.value.toLowerCase().replace(/[^a-z0-9_@]/g, ''),
-                    })
-                  }
-                  className={cn(
-                    'w-full bg-transparent text-right text-[15px] font-semibold outline-none',
-                    tagUi === 'taken' && 'text-destructive',
-                  )}
-                />
-              </EditRow>
-              {tagUi === 'taken' ? (
-                <p className="bg-destructive/8 px-4 py-2 text-right text-xs font-semibold text-destructive">
-                  Tag sa a deja pran.
-                </p>
-              ) : null}
-              <EditRow label="Telefòn" icon={<Smartphone className="size-3.5" />} pending={otpField === 'phone'}>
-                <input
-                  value={draft.phone}
-                  onChange={(e) => onDraftChange({ phone: e.target.value })}
-                  className="w-full bg-transparent text-right text-[15px] font-semibold outline-none"
-                />
-              </EditRow>
-              <EditRow label="Imèl" icon={<Mail className="size-3.5" />} pending={otpField === 'email'}>
-                <input
-                  type="email"
-                  value={draft.email}
-                  onChange={(e) => onDraftChange({ email: e.target.value })}
-                  className="w-full bg-transparent text-right text-[15px] font-semibold outline-none"
-                />
-              </EditRow>
-              <EditRow label="Adrès">
-                <input
-                  value={draft.address ?? ''}
-                  placeholder="Petyonvil, Ayiti"
-                  onChange={(e) => onDraftChange({ address: e.target.value })}
-                  className="w-full bg-transparent text-right text-[15px] font-semibold outline-none placeholder:text-muted-foreground/50"
-                />
-              </EditRow>
-              <EditRow label="Nasyonalite">
-                <input
-                  value={draft.nationality ?? ''}
-                  onChange={(e) => onDraftChange({ nationality: e.target.value })}
-                  className="w-full bg-transparent text-right text-[15px] font-semibold outline-none"
-                />
-              </EditRow>
-              <EditRow label="Dat nesans">
-                <input
-                  type="date"
-                  value={draft.dob ?? ''}
-                  onChange={(e) => onDraftChange({ dob: e.target.value })}
-                  className="w-full bg-transparent text-right text-[15px] font-semibold outline-none"
-                />
-              </EditRow>
-              <EditRow label="NIF">
-                <input
-                  value={draft.nif ?? ''}
-                  placeholder="00-0000-0"
-                  onChange={(e) => onDraftChange({ nif: e.target.value })}
-                  className="w-full bg-transparent text-right text-[15px] font-semibold outline-none placeholder:text-muted-foreground/50"
-                />
-              </EditRow>
+      <div className="min-h-0 flex-1 overflow-y-auto no-scrollbar px-5 pb-8">
+        <div className="mx-auto w-full max-w-md space-y-5 pt-2">
+          {/* Identity header */}
+          <div className="flex flex-col items-center text-center">
+            <button
+              type="button"
+              onClick={() => editing && setAvatarOpen(true)}
+              aria-label="Chanje foto pwofil"
+              className={cn(
+                'relative rounded-full transition-transform',
+                editing ? 'active:scale-95' : 'cursor-default',
+              )}
+            >
+              <Avatar
+                initials={currentUser.initials}
+                color={currentUser.avatarColor}
+                src={currentUser.avatarUrl}
+                size="xl"
+              />
+              {editing && (
+                <span className="absolute -bottom-1 -right-1 flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground ring-2 ring-card">
+                  <Pencil className="size-3.5" />
+                </span>
+              )}
+            </button>
+            <div className="mt-3 flex items-center gap-1.5">
+              <h1 className="text-xl font-extrabold leading-tight">{currentUser.fullName}</h1>
+              {currentUser.verified && <BadgeCheck className="size-5 shrink-0 text-primary" />}
             </div>
-          ) : (
-            <div className="divide-y divide-border">
-              <DetailRow label="Non konplè" value={currentUser.fullName} />
-              <DetailRow label="Tag" value={currentUser.tag} />
-              <DetailRow label="Telefòn" value={currentUser.phone} />
-              <DetailRow label="Imèl" value={currentUser.email} />
-              {currentUser.address ? <DetailRow label="Adrès" value={currentUser.address} /> : null}
-              <DetailRow label="Nasyonalite" value={currentUser.nationality ?? 'Ayityen'} />
+            <p className="text-sm font-semibold text-primary">{normalizeTag(draft.tag)}</p>
+            <p className="mt-0.5 text-sm text-muted-foreground">{draft.phone}</p>
+          </div>
+
+          {/* Verified banner */}
+          <div className="flex items-center gap-2.5 rounded-2xl border border-success/20 bg-success/10 px-4 py-3 text-success">
+            <ShieldCheck className="size-5 shrink-0" />
+            <p className="text-sm font-semibold">Idantite ou verifye</p>
+          </div>
+
+          {/* Account number */}
+          <button
+            onClick={copyAccount}
+            className="flex w-full items-center justify-between gap-3 rounded-2xl border border-border/70 bg-card px-4 py-3.5 shadow-sm transition hover:bg-secondary active:scale-[0.98]"
+          >
+            <div className="text-left">
+              <p className="text-xs font-medium text-muted-foreground">Nimewo kont</p>
+              <p className="font-mono text-sm font-semibold">{currentUser.accountNumber ?? 'PY-0017-4421'}</p>
+            </div>
+            <span
+              className={cn(
+                'flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition-colors',
+                copied ? 'bg-success/15 text-success' : 'bg-primary/10 text-primary',
+              )}
+            >
+              {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+              {copied ? 'Kopye' : 'Kopye'}
+            </span>
+          </button>
+
+          {/* Editable details */}
+          <div className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm">
+            {editing ? (
+              <div className="divide-y divide-border">
+                <EditRow label="Non konplè">
+                  <input
+                    value={draft.fullName}
+                    onChange={(e) => onDraftChange({ fullName: e.target.value })}
+                    className="w-full bg-transparent text-right text-[15px] font-semibold outline-none"
+                  />
+                </EditRow>
+                <EditRow label="Tag">
+                  <input
+                    value={draft.tag}
+                    onChange={(e) =>
+                      onDraftChange({
+                        tag: '@' + e.target.value.toLowerCase().replace(/[^a-z0-9_@]/g, ''),
+                      })
+                    }
+                    className={cn(
+                      'w-full bg-transparent text-right text-[15px] font-semibold outline-none',
+                      tagUi === 'taken' && 'text-destructive',
+                    )}
+                  />
+                </EditRow>
+                {tagUi === 'taken' && (
+                  <p className="bg-destructive/8 px-4 py-2 text-right text-xs font-semibold text-destructive">
+                    Tag sa a deja pran.
+                  </p>
+                )}
+                <EditRow label="Telefòn" icon={<Smartphone className="size-3.5" />} pending={otpField === 'phone'}>
+                  <input
+                    value={draft.phone}
+                    onChange={(e) => onDraftChange({ phone: e.target.value })}
+                    className="w-full bg-transparent text-right text-[15px] font-semibold outline-none"
+                  />
+                </EditRow>
+                <EditRow label="Imèl" icon={<Mail className="size-3.5" />} pending={otpField === 'email'}>
+                  <input
+                    type="email"
+                    value={draft.email}
+                    onChange={(e) => onDraftChange({ email: e.target.value })}
+                    className="w-full bg-transparent text-right text-[15px] font-semibold outline-none"
+                  />
+                </EditRow>
+                <EditRow label="Adrès">
+                  <input
+                    value={draft.address ?? ''}
+                    placeholder="Petyonvil, Ayiti"
+                    onChange={(e) => onDraftChange({ address: e.target.value })}
+                    className="w-full bg-transparent text-right text-[15px] font-semibold outline-none placeholder:text-muted-foreground/50"
+                  />
+                </EditRow>
+                <EditRow label="Nasyonalite">
+                  <input
+                    value={draft.nationality ?? ''}
+                    onChange={(e) => onDraftChange({ nationality: e.target.value })}
+                    className="w-full bg-transparent text-right text-[15px] font-semibold outline-none"
+                  />
+                </EditRow>
+                <EditRow label="Dat nesans">
+                  <input
+                    type="date"
+                    value={draft.dob ?? ''}
+                    onChange={(e) => onDraftChange({ dob: e.target.value })}
+                    className="w-full bg-transparent text-right text-[15px] font-semibold outline-none"
+                  />
+                </EditRow>
+                <EditRow label="NIF">
+                  <input
+                    value={draft.nif ?? ''}
+                    placeholder="00-0000-0"
+                    onChange={(e) => onDraftChange({ nif: e.target.value })}
+                    className="w-full bg-transparent text-right text-[15px] font-semibold outline-none placeholder:text-muted-foreground/50"
+                  />
+                </EditRow>
+              </div>
+            ) : (
+              <div className="divide-y divide-border">
+                <DetailRow label="Non konplè" value={currentUser.fullName} />
+                <DetailRow label="Tag" value={currentUser.tag} />
+                <DetailRow label="Telefòn" value={currentUser.phone} />
+                <DetailRow label="Imèl" value={currentUser.email} />
+                {currentUser.address && <DetailRow label="Adrès" value={currentUser.address} />}
+                <DetailRow label="Nasyonalite" value={currentUser.nationality ?? 'Ayityen'} />
+              </div>
+            )}
+          </div>
+
+          {/* Inline OTP banner */}
+          {otpField && (
+            <div className="rounded-2xl border border-primary/20 bg-primary/6 p-4">
+              <p className="text-sm font-bold text-primary">
+                Verifye {otpField === 'email' ? 'imèl ou' : 'telefòn ou'}
+              </p>
+              <p className="mt-0.5 break-all text-xs text-muted-foreground">
+                Nou voye yon kod 6 chif via {otpField === 'email' ? 'imèl' : 'SMS'} sou «{' '}
+                {otpField === 'email' ? draft.email : draft.phone} ».
+              </p>
+              <div className="mt-3 flex items-center gap-2">
+                <input
+                  inputMode="numeric"
+                  autoFocus
+                  value={otpValue}
+                  onChange={(e) => setOtpValue(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  className={cn(
+                    'h-12 flex-1 rounded-xl border border-border/70 bg-card text-center font-mono text-lg font-bold tracking-[0.35em] outline-none shadow-sm focus:border-primary focus:ring-4 focus:ring-primary/12',
+                  )}
+                  placeholder="······"
+                />
+                <button
+                  type="button"
+                  onClick={cancelOtp}
+                  aria-label="Anile OTP"
+                  className="flex size-12 shrink-0 items-center justify-center rounded-xl border border-border/70 bg-card text-muted-foreground shadow-sm transition hover:bg-secondary active:scale-90"
+                >
+                  <X className="size-4.5" />
+                </button>
+              </div>
+              <PrimaryButton
+                className="mt-3 h-11 text-sm"
+                disabled={otpValue.length !== 6}
+                onClick={verifyOtp}
+              >
+                Verifye
+              </PrimaryButton>
             </div>
           )}
-        </div>
 
-        {/* Inline OTP banner */}
-        {otpField ? (
-          <div className="mt-3 rounded-2xl bg-primary/6 p-4 ring-1 ring-primary/20">
-            <p className="text-sm font-bold text-primary">
-              Verifye {otpField === 'email' ? 'imèl ou' : 'telefòn ou'}
+          {editing && !pendingOtp && (
+            <p className="text-center text-xs text-muted-foreground">
+              Chanjman imèl oswa telefòn mande yon verifikasyon kod.
             </p>
-            <p className="mt-0.5 break-all text-xs text-muted-foreground">
-              Nou voye yon kod 6 chif via {otpField === 'email' ? 'imèl' : 'SMS'} sou «{' '}
-              {otpField === 'email' ? draft.email : draft.phone} ».
-            </p>
-            <div className="mt-3 flex items-center gap-2">
-              <input
-                inputMode="numeric"
-                autoFocus
-                value={otpValue}
-                onChange={(e) => setOtpValue(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                className={cn(
-                  'h-12 flex-1 rounded-xl border bg-card text-center font-mono text-lg font-bold tracking-[0.35em] outline-none focus:border-primary focus:ring-4 focus:ring-primary/12',
-                  'border-input',
-                )}
-                placeholder='······'
-              />
-              <button
-                type="button"
-                onClick={cancelOtp}
-                aria-label="Anile OTP"
-                className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-secondary text-muted-foreground transition active:scale-90"
-              >
-                <X className="size-4.5" />
-              </button>
+          )}
+
+          {/* Related actions */}
+          {!editing && (
+            <div className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm">
+              {[
+                { label: 'Verifye idantite', to: 'identity-verification' as const },
+                { label: 'Kòd QR mwen', to: 'receive' as const },
+                { label: 'Sekirite ak kòd sekrè', to: 'security' as const },
+              ].map((row, i) => (
+                <button
+                  key={row.label}
+                  onClick={() => push(row.to)}
+                  className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition hover:bg-secondary active:bg-muted"
+                  style={{ borderTop: i === 0 ? undefined : '1px solid var(--color-border)' }}
+                >
+                  <span className="flex-1 font-semibold">{row.label}</span>
+                  <ChevronRight className="size-4 text-muted-foreground" />
+                </button>
+              ))}
             </div>
-            <PrimaryButton
-              className="mt-3 h-11 text-sm"
-              disabled={otpValue.length !== 6}
-              onClick={() => {
-                verifyOtp()
-              }}
-            >
-              Verifye
-            </PrimaryButton>
-          </div>
-        ) : null}
+          )}
 
-        {editing && !pendingOtp ? (
-          <p className="mt-3 text-center text-xs text-muted-foreground">
-            Chanjman imèl oswa telefòn mande yon verifikasyon kod.
+          <button
+            onClick={handleBack}
+            className="w-full py-2 text-center text-sm font-semibold text-primary hover:underline"
+          >
+            Retounen
+          </button>
+
+          <p className="text-center text-xs text-muted-foreground">
+            {appConfig.appName} · vèsyon {appConfig.version}
           </p>
-        ) : null}
-
-        {/* Related actions */}
-        {!editing ? (
-          <div className="mt-6 overflow-hidden rounded-2xl bg-card ring-1 ring-border">
-            {[
-              { label: 'Verifye idantite', to: 'identity-verification' as const },
-              { label: 'Kòd QR mwen', to: 'receive' as const },
-              { label: 'Sekirite ak kòd sekrè', to: 'security' as const },
-            ].map((row, i) => (
-              <button
-                key={row.label}
-                onClick={() => push(row.to)}
-                className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition active:bg-secondary"
-                style={{ borderTop: i === 0 ? undefined : '1px solid var(--color-border)' }}
-              >
-                <span className="flex-1 font-semibold">{row.label}</span>
-                <ChevronRight className="size-4 text-muted-foreground" />
-              </button>
-            ))}
-          </div>
-        ) : null}
-
-        <button onClick={handleBack} className="mt-8 w-full py-2 text-center text-sm font-semibold text-primary hover:underline">
-          Retounen
-        </button>
-
-        <p className="mt-4 text-center text-xs text-muted-foreground">
-          {appConfig.appName} · vèsyon {appConfig.version}
-        </p>
+        </div>
       </div>
 
       {/* Avatar editor */}
-      {avatarOpen ? (
+      {avatarOpen && (
         <AvatarEditor
           currentSrc={currentUser.avatarUrl}
           initials={currentUser.initials}
@@ -416,10 +419,10 @@ export function ProfileInfoScreen() {
           }}
           onClose={() => setAvatarOpen(false)}
         />
-      ) : null}
+      )}
 
       {/* Leave warning */}
-      {showLeave ? (
+      {showLeave && (
         <div className="absolute inset-0 z-50 flex items-center justify-center p-8">
           <button
             type="button"
@@ -427,7 +430,7 @@ export function ProfileInfoScreen() {
             onClick={() => setShowLeave(false)}
             className="absolute inset-0 bg-foreground/40 backdrop-blur-sm animate-[piyes-rise_0.2s]"
           />
-          <div className="animate-pop relative w-full rounded-[2rem] bg-card p-6 shadow-2xl">
+          <div className="animate-pop relative w-full max-w-md rounded-[2rem] bg-card p-6 shadow-2xl">
             <div className="flex flex-col items-center pt-2 text-center">
               <span className="flex size-14 items-center justify-center rounded-3xl bg-accent/12 text-accent">
                 <Pencil className="size-7" />
@@ -437,7 +440,14 @@ export function ProfileInfoScreen() {
                 Ou gen chanjman ki poko anrejistre. Yo ap pèdi si ou soti.
               </p>
               <div className="mt-6 flex w-full flex-col gap-2">
-                <PrimaryButton variant="secondary" onClick={() => { cancelEdit(); setShowLeave(false); back() }}>
+                <PrimaryButton
+                  variant="secondary"
+                  onClick={() => {
+                    cancelEdit()
+                    setShowLeave(false)
+                    back()
+                  }}
+                >
                   Kite san sove
                 </PrimaryButton>
                 <PrimaryButton onClick={() => setShowLeave(false)}>Rete epi modifye</PrimaryButton>
@@ -445,7 +455,7 @@ export function ProfileInfoScreen() {
             </div>
           </div>
         </div>
-      ) : null}
+      )}
     </div>
   )
 }
@@ -482,11 +492,11 @@ function EditRow({
       <span className="flex min-w-24 items-center gap-1 text-sm font-medium text-muted-foreground">
         {icon}
         {label}
-        {pending ? (
+        {pending && (
           <span className="ml-1 rounded-full bg-accent/15 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-accent">
             OTP
           </span>
-        ) : null}
+        )}
       </span>
       <div className="min-w-0 flex-1">{children}</div>
     </div>
