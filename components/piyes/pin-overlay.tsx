@@ -134,7 +134,7 @@ export function PinOverlay({
   const copy = setupCopy ?? modeCopy[mode]
 
   return (
-    <div className="absolute inset-0 z-[80] flex flex-col bg-background">
+    <div className="absolute inset-0 z-80 flex flex-col bg-background">
       <div className="flex flex-1 flex-col items-center px-6 pt-16 text-center">
         <span className="flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
           <KeyRound className="size-7" strokeWidth={2} />
@@ -216,7 +216,7 @@ export function PinOverlay({
 
       {/* Lockout banner */}
       {lockout > 0 ? (
-        <div className="absolute inset-x-0 bottom-[19rem] mx-auto w-fit animate-rise rounded-full bg-destructive px-5 py-2.5 text-sm font-bold text-white shadow-xl">
+        <div className="absolute inset-x-0 bottom-76 mx-auto w-fit animate-rise rounded-full bg-destructive px-5 py-2.5 text-sm font-bold text-white shadow-xl">
           Twòp tantativ — reeseye nan {lockout}s
         </div>
       ) : null}
