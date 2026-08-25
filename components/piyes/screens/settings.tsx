@@ -2,7 +2,7 @@
 
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import {
   ChevronRight,
   Bell,
@@ -26,6 +26,7 @@ import {
   Check,
   Copy,
   X,
+  LogOut,
 } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { StatusBar } from '../status-bar'
@@ -58,14 +59,28 @@ type Row = {
 }
 
 export function SettingsScreen() {
-  const { push, back } = useNav()
+  const { push, back, reset } = useNav()
   const { showToast } = useToast()
   const [theme, setTheme] = useState<ThemeId>(getTheme())
   const [fontSize, setFontSize] = useState<FontSizeId>(getFontSize())
   const [showQr, setShowQr] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [logoutTarget, setLogoutTarget] = useState<"one" | "all" | null>(null)
+  const logoutAllRef = useRef(false)
 
   const payUrl = `https://piyes.ht/pay?to=${currentUser.tag}&type=tag`
+
+  // POST /auth/logout · /auth/logout-all (mock) — retour à l'accueil public.
+  const doLogout = () => {
+    setLogoutTarget(null)
+    showToast(
+      logoutAllRef.current
+        ? "Tout sesyon yo fèmen."
+        : "Ou dekonekte.",
+      "success",
+    )
+    reset("welcome")
+  }
 
   const shareQr = async () => {
     try {
@@ -197,7 +212,6 @@ export function SettingsScreen() {
                   )
                 })}
               </div>
-
               <p id="settings-fontsize" className="mb-3 mt-5 flex items-center gap-2 text-sm font-semibold">
                 <ALargeSmall className="size-4 text-muted-foreground" /> Gwosè tekswa
               </p>
@@ -268,40 +282,79 @@ export function SettingsScreen() {
             </section>
           ))}
 
-          {/* Logout + cache */}
-          <div className="space-y-3">
-            <button
-              type="button"
-              onClick={() => {
-                const keys = [
-                  'piyes-calc-history',
-                  'piyes-cards',
-                  'piyes-manual-contacts',
-                  'piyes-active-withdrawals',
-                  'piyes-intl-beneficiaries',
-                  'piyes-recent-searches',
-                ]
-                keys.forEach((k) => localStorage.removeItem(k))
-                showToast('Cache vide!', 'success')
-              }}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl border border-border/70 bg-card py-3.5 text-sm font-semibold text-muted-foreground shadow-sm transition hover:bg-secondary active:scale-[0.98]"
-            >
-              Vider le cache
-            </button>
-            <button
-              type="button"
-              onClick={() => push('profile')}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl border border-destructive/20 bg-destructive/8 py-3.5 font-bold text-destructive transition hover:bg-destructive/15 active:scale-[0.98]"
-            >
-              Dekonekte
-            </button>
-          </div>
+          {/* Logout */}
+          <button
+            id="settings-logout"
+            onClick={() => {
+              logoutAllRef.current = false
+              setLogoutTarget("one")
+            }}
+            className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-destructive/8 py-3.5 font-bold text-destructive transition active:scale-[0.98]"
+          >
+            <LogOut className="size-4" />
+            Dekonekte
+          </button>
+          <button
+            onClick={() => {
+              logoutAllRef.current = true
+              setLogoutTarget("all")
+            }}
+            className="mt-2 flex w-full items-center justify-center gap-2 rounded-2xl bg-secondary py-3.5 text-sm font-semibold text-muted-foreground transition active:scale-[0.98]"
+          >
+            <LogOut className="size-4" />
+            Dekonekte tout sesyon
+          </button>
 
-          <p className="text-center text-xs text-muted-foreground">
+          <p className="mt-6 text-center text-xs text-muted-foreground">
             {appConfig.appName} · vèsyon {appConfig.version}
           </p>
         </div>
       </div>
+
+      {/* Logout confirmation modal */}
+      {logoutTarget ? (
+        <div className="absolute inset-0 z-50 flex items-center justify-center p-8">
+          <button
+            type="button"
+            aria-label="Fèmen"
+            onClick={() => setLogoutTarget(null)}
+            className="absolute inset-0 bg-foreground/40 backdrop-blur-sm animate-[piyes-rise_0.2s]"
+          />
+          <div className="animate-pop relative w-full rounded-[2rem] bg-card p-6 shadow-2xl">
+            <div className="flex flex-col items-center pt-2 text-center">
+              <span className="flex size-14 items-center justify-center rounded-3xl bg-destructive/10 text-destructive">
+                <LogOut className="size-7" />
+              </span>
+              <h2 className="mt-4 text-lg font-extrabold">
+                {logoutTarget === "all"
+                  ? "Fèmen tout sesyon yo?"
+                  : "Dekonekte?"}
+              </h2>
+              <p className="mt-1 max-w-64 text-sm text-muted-foreground">
+                {logoutTarget === "all"
+                  ? "Ou ap dekonekte sou tout aparèy konesi kont ou a."
+                  : "Ou pral bezwen konekte ankò pou sèvi ak kont ou."}
+              </p>
+              <div className="mt-6 flex w-full flex-col gap-2">
+                <button
+                  type="button"
+                  onClick={doLogout}
+                  className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-destructive text-base font-bold text-white shadow-lg shadow-destructive/25 transition-all active:scale-[0.97]"
+                >
+                  Wi, {logoutTarget === "all" ? "fèmen tout" : "dekonekte"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLogoutTarget(null)}
+                  className="flex h-14 w-full items-center justify-center rounded-2xl bg-secondary text-base font-bold transition-all active:scale-[0.97]"
+                >
+                  Anile
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {/* QR modal */}
       {showQr && (
