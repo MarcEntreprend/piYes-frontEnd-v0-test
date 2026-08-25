@@ -18,6 +18,7 @@ import { useNav } from '../navigation'
 import { txVisual } from '../transaction-row'
 import { transactions } from '@/lib/data/transactions'
 import { formatDayGroupFine, isCredit, formatShortHTG, formatHTG } from '@/lib/format'
+import { appConfig } from '@/lib/data/config'
 import { highlightElement } from '@/lib/search-utils'
 import { useScrollRestore } from '@/lib/scroll-restore'
 import { cn } from '@/lib/utils'
@@ -77,7 +78,8 @@ export function ActivityScreen() {
   }, [isSearchOpen])
 
   const filtered = useMemo(() => {
-    const now = Date.now()
+    // Utilise la timeline mock (pas Date.now()) pour la cohérence avec les données.
+    const now = +new Date(appConfig.todayISO)
     const period = periods.find((p) => p.key === periodKey)!
     const minDate = period.days > 0 ? now - period.days * 86_400_000 : 0
     return transactions.filter((tx) => {
