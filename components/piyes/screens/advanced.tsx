@@ -1,7 +1,8 @@
 'use client'
 
-import { useState } from 'react'
-import { RefreshCcw, CheckCircle2, Terminal } from 'lucide-react'
+ import { useState } from 'react'
+ import { useToast } from '../toast'
+ import { RefreshCcw, CheckCircle2, Terminal } from 'lucide-react'
 import { StatusBar } from '../status-bar'
 import { ScreenHeader } from '../screen-header'
 import { PrimaryButton } from '../primary-button'
@@ -15,6 +16,7 @@ export function AdvancedScreen() {
   const [debugId, setDebugId] = useState('')
   const [debugResult, setDebugResult] = useState<string | null>(null)
   const [debugError, setDebugError] = useState(false)
+  const { showToast } = useToast()
 
   const health = appConfig.apiHealth
 
@@ -84,6 +86,25 @@ export function AdvancedScreen() {
             <span>{health.version}</span>
             <span>uptime {health.uptime}</span>
           </div>
+          {/* Vider le cache */}
+          <button
+            type="button"
+            onClick={() => {
+              const keys = [
+                'piyes-calc-history',
+                'piyes-cards',
+                'piyes-manual-contacts',
+                'piyes-active-withdrawals',
+                'piyes-intl-beneficiaries',
+                'piyes-recent-searches',
+              ]
+              keys.forEach((k) => localStorage.removeItem(k))
+              showToast('Cache vide!', 'success')
+            }}
+            className="mt-3 w-full rounded-2xl border border-border/70 bg-card py-2.5 text-sm font-medium text-primary transition hover:bg-secondary active:scale-95"
+          >
+            Vider le cache
+          </button>
         </div>
 
         {/* Debug */}
