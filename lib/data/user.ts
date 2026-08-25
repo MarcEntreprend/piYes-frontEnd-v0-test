@@ -32,6 +32,9 @@ const userState: User = {
   verified: mockAuthUser.verified ?? true,
   accountNumber: mockAuthUser.accountNumber,
   balanceHTG: mockAuthUser.balance,
+  // PIN hash — dérivé du flag hasPin duAuthUser mock.
+  // En production, ce hash vient du backend ; ici on simule par défaut.
+  pinHash: mockAuthUser.hasPin ? '1234' : undefined,
   address: mockUpdateProfileRequest.address,
   nationality: mockUpdateProfileRequest.nationality,
 }

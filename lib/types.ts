@@ -74,6 +74,7 @@ export type User = {
   verified: boolean
   accountNumber?: string
   balanceHTG: number
+  pinHash?: string // hash du PIN (null = pas encore créé)
   // Champs profil éditables (POST /user/profile)
   address?: string
   nationality?: string
