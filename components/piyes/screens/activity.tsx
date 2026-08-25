@@ -53,11 +53,28 @@ export function ActivityScreen() {
   const [selectMode, setSelectMode] = useState(false)
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [periodKey, setPeriodKey] = useState<Period>('all')
-  const [isSearchOpen, setIsSearchOpen] = useState(false) // ← Nouvel état
-  const searchInputRef = useRef<HTMLInputElement>(null) // ← Ref pour le focus
+  const [isSearchOpen, setIsSearchOpen] = useState(false)
+  const searchInputRef = useRef<HTMLInputElement>(null)
   const swipeX = useRef<number | null>(null)
   const activityScrollRef = useScrollRestore('activity')
   const sentinelRef = useRef<HTMLDivElement>(null)
+
+  // ── Auto‑refresh: rafraîchir immédiatement quand la période change
+  //    (simule un fetch réseau tous les fois que l'utilisateur change de période)
+  useEffect(() => {
+    const id = setTimeout(() => {
+      // Re‑calculate filtered avec la nouvelle période – pas de cache,
+      // les transactions mock sont lues fraîches à chaque render.
+      setVisibleCount(PAGE_SIZE)
+    }, 300)
+    return () => clearTimeout(id)
+  }, [periodKey])
+
+  // ── Au montage : simuler un premier fetch « frais » après un court délai
+  useEffect(() => {
+    const id = setTimeout(() => setVisibleCount(PAGE_SIZE), 200)
+    return () => clearTimeout(id)
+  }, [])
 
   // Focus sur l'input quand la recherche s'ouvre
   useEffect(() => {
