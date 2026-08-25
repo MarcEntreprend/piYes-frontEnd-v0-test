@@ -90,14 +90,16 @@ export function ActivityScreen() {
       if (filter === 'intl' && !tx.intl) return false
       if (minDate > 0 && +new Date(tx.dateISO) < minDate) return false
       const q = query.toLowerCase()
-      if (
-        q &&
-        !tx.title.toLowerCase().includes(q) &&
-        !(tx.subtitle ?? '').toLowerCase().includes(q) &&
-        !tx.reference.toLowerCase().includes(q) &&
-        !String(tx.amountHTG).includes(q.replace(/\D/g, ''))
-      )
-        return false
+      if (q) {
+        const qDigits = q.replace(/\D/g, '')
+        const matchesTitle = tx.title.toLowerCase().includes(q)
+        const matchesSubtitle = (tx.subtitle ?? '').toLowerCase().includes(q)
+        const matchesRef = tx.reference.toLowerCase().includes(q)
+        // Le montant ne matche que si la query contient des chiffres.
+        const matchesAmount = qDigits.length > 0 && String(tx.amountHTG).includes(qDigits)
+        if (!matchesTitle && !matchesSubtitle && !matchesRef && !matchesAmount)
+          return false
+      }
       return true
     })
   }, [filter, query, periodKey])
