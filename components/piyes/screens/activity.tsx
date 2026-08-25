@@ -1,3 +1,5 @@
+// components/piyes/screens/activity.tsx
+
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -47,19 +49,38 @@ export function ActivityScreen() {
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
   const [loadingMore, setLoadingMore] = useState(false)
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
-  // Mode sélection multi (long-press) — v0 History.
   const [selectMode, setSelectMode] = useState(false)
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [periodKey, setPeriodKey] = useState<Period>('all')
+  const [isSearchOpen, setIsSearchOpen] = useState(false) // ← Nouvel état
+  const searchInputRef = useRef<HTMLInputElement>(null) // ← Ref pour le focus
   const swipeX = useRef<number | null>(null)
   const sentinelRef = useRef<HTMLDivElement>(null)
+
+  // Focus sur l'input quand la recherche s'ouvre
+  useEffect(() => {
+    if (isSearchOpen && searchInputRef.current) {
+      setTimeout(() => searchInputRef.current?.focus(), 100)
+    }
+  }, [isSearchOpen])
+
+  // Fermer la recherche avec ESC
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && isSearchOpen) {
+        setIsSearchOpen(false)
+        setQuery('')
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [isSearchOpen])
 
   const filtered = useMemo(() => {
     const now = Date.now()
     const period = periods.find((p) => p.key === periodKey)!
     const minDate = period.days > 0 ? now - period.days * 86_400_000 : 0
     return transactions.filter((tx) => {
-      // Les échecs suivent leur direction naturelle (v0 les masquait sans raison).
       const credit = isCredit(tx.type)
       if (filter === 'in' && !credit) return false
       if (filter === 'out' && credit) return false
@@ -81,7 +102,7 @@ export function ActivityScreen() {
   const visible = filtered.slice(0, visibleCount)
   const hasMore = visibleCount < filtered.length
 
-  // Pagination infinie — IntersectionObserver sur la sentinelle.
+  // Pagination infinie
   useEffect(() => {
     const el = sentinelRef.current
     if (!el) return
@@ -102,8 +123,7 @@ export function ActivityScreen() {
     setVisibleCount(PAGE_SIZE)
   }, [filter, query, periodKey])
 
-  // Deep-highlight : si une notif/search cible une tx précise,
-  // expand la pagination pour la inclure puis surligne.
+  // Deep-highlight
   useEffect(() => {
     const targetId = payload.highlightTxId
     if (!targetId) return
@@ -112,7 +132,6 @@ export function ActivityScreen() {
       setVisibleCount(Math.ceil((idx + 1) / PAGE_SIZE) * PAGE_SIZE)
     }
     setTimeout(() => highlightElement(`tx-${targetId}`, 600), 600)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [payload.highlightTxId])
 
   const totals = useMemo(() => {
@@ -136,7 +155,6 @@ export function ActivityScreen() {
     return Array.from(map.entries())
   }, [visible])
 
-  // Statistiques de la sélection multi (v0 barre flottante).
   const selectionStats = useMemo(() => {
     const items = transactions.filter((t) => selected.has(t.id))
     if (items.length === 0) return null
@@ -169,26 +187,81 @@ export function ActivityScreen() {
     swipeX.current = null
   }
 
+  // Fermer la recherche
+  const closeSearch = () => {
+    setIsSearchOpen(false)
+    setQuery('')
+  }
+
   return (
     <div className="flex h-full flex-col">
       <StatusBar />
 
+      {/* ===== HEADER ===== */}
       <div className="px-5 py-2">
         <div className="flex items-center justify-between">
           <h1 className="text-2xl font-extrabold">Aktivite</h1>
-          <button
-            type="button"
-            onClick={() => push('report')}
-            aria-label="Rapò"
-            className="flex size-10 items-center justify-center rounded-full bg-secondary text-secondary-foreground transition-all active:scale-90"
-          >
-            <BarChart3 className="size-5" strokeWidth={2.2} />
-          </button>
+          <div className="flex items-center gap-2">
+            {/* Bouton recherche */}
+            <button
+              type="button"
+              onClick={() => setIsSearchOpen(true)}
+              aria-label="Chèche"
+              className="flex size-10 items-center justify-center rounded-full bg-secondary text-secondary-foreground transition-all active:scale-90 hover:bg-muted"
+            >
+              <Search className="size-5" strokeWidth={2.2} />
+            </button>
+            {/* Bouton rapport */}
+            <button
+              type="button"
+              onClick={() => push('report')}
+              aria-label="Rapò"
+              className="flex size-10 items-center justify-center rounded-full bg-secondary text-secondary-foreground transition-all active:scale-90 hover:bg-muted"
+            >
+              <BarChart3 className="size-5" strokeWidth={2.2} />
+            </button>
+          </div>
         </div>
       </div>
 
+      {/* ===== BARRE DE RECHERCHE (affichée quand isSearchOpen = true) ===== */}
+      {isSearchOpen && (
+        <div className="animate-rise px-5 pb-2">
+          <div className="flex items-center gap-2 rounded-2xl border border-input bg-card px-4 focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/12">
+            <Search className="size-5 text-muted-foreground" strokeWidth={2} />
+            <input
+              ref={searchInputRef}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Chèche yon tranzaksyon"
+              className="h-12 w-full bg-transparent text-[15px] font-medium outline-none placeholder:text-muted-foreground/70"
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => setQuery('')}
+                aria-label="Efase tèks"
+                className="flex size-7 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary active:scale-90"
+              >
+                <X className="size-4" strokeWidth={2.5} />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={closeSearch}
+              aria-label="Fèmen rechèch"
+              className="flex h-8 shrink-0 items-center justify-center rounded-full px-3 text-sm font-semibold text-muted-foreground hover:bg-secondary active:scale-90"
+            >
+              Fèmen
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ===== RESTE DU CONTENU (inchangé) ===== */}
+
       {/* In / Out summary */}
-      {!selectMode ? (
+      {!selectMode && (
         <div className="grid grid-cols-2 gap-3 px-5">
           <div className="rounded-2xl bg-success/10 p-4">
             <span className="flex size-8 items-center justify-center rounded-full bg-success/15 text-success">
@@ -209,23 +282,9 @@ export function ActivityScreen() {
             </p>
           </div>
         </div>
-      ) : null}
-
-      {/* Search */}
-      <div className="px-5 pt-4">
-        <span className="flex items-center gap-2.5 rounded-2xl border border-input bg-card px-4 focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/12">
-          <Search className="size-5 text-muted-foreground" strokeWidth={2} />
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Chèche yon tranzaksyon"
-            className="h-12 w-full bg-transparent text-[15px] font-medium outline-none placeholder:text-muted-foreground/70"
-          />
-        </span>
-      </div>
+      )}
 
       {/* Filters — swipe horizontal */}
-      {/* Period filter */}
       <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto px-5">
         {periods.map((p) => (
           <button
@@ -297,29 +356,29 @@ export function ActivityScreen() {
                 </button>
                 {!isCollapsed ? (
                   <div className="rounded-3xl bg-card p-2 shadow-sm ring-1 ring-border">
-                    {items                .map((tx, i) => (
+                    {items.map((tx, i) => (
                       <div key={tx.id} id={`tx-${tx.id}`}>
-                      <SelectableRow
-                        tx={tx}
-                        selectMode={selectMode}
-                        selected={selected.has(tx.id)}
-                        onSelectToggle={() =>
-                          setSelected((s) => {
-                            const next = new Set(s)
-                            if (next.has(tx.id)) next.delete(tx.id)
-                            else next.add(tx.id)
-                            if (next.size === 0) setSelectMode(false)
-                            return next
-                          })
-                        }
-                        onEnterSelect={() => {
-                          setSelectMode(true)
-                          setSelected(new Set([tx.id]))
-                        }}
-                        onOpen={() => push('transaction', { transactionId: tx.id })}
-                      >
-                        {i < items.length - 1 ? <div className="mx-4 h-px bg-border/70" /> : null}
-                      </SelectableRow>
+                        <SelectableRow
+                          tx={tx}
+                          selectMode={selectMode}
+                          selected={selected.has(tx.id)}
+                          onSelectToggle={() =>
+                            setSelected((s) => {
+                              const next = new Set(s)
+                              if (next.has(tx.id)) next.delete(tx.id)
+                              else next.add(tx.id)
+                              if (next.size === 0) setSelectMode(false)
+                              return next
+                            })
+                          }
+                          onEnterSelect={() => {
+                            setSelectMode(true)
+                            setSelected(new Set([tx.id]))
+                          }}
+                          onOpen={() => push('transaction', { transactionId: tx.id })}
+                        >
+                          {i < items.length - 1 ? <div className="mx-4 h-px bg-border/70" /> : null}
+                        </SelectableRow>
                       </div>
                     ))}
                   </div>
@@ -329,7 +388,7 @@ export function ActivityScreen() {
           })
         )}
 
-        {/* Sentinelle pagination + fin d'historique */}
+        {/* Sentinelle pagination */}
         <div ref={sentinelRef} className="h-1" />
         {loadingMore ? (
           <div className="flex justify-center py-4">
@@ -343,7 +402,7 @@ export function ActivityScreen() {
         ) : null}
       </div>
 
-      {/* Floating selection stats bar (v0) */}
+      {/* Floating selection stats bar */}
       {selectMode && selectionStats ? (
         <div className="absolute inset-x-4 bottom-24 z-40 animate-rise rounded-3xl bg-neutral-900/95 p-4 text-white shadow-2xl backdrop-blur-xl">
           <div className="flex items-center justify-between">
@@ -383,10 +442,6 @@ function Stat({ label, value }: { label: string; value: string }) {
   )
 }
 
-/**
- * Rangée avec long-press 500 ms → mode sélection multi (v0 History),
- * sinon navigation vers l'écran transaction.
- */
 function SelectableRow({
   tx,
   selectMode,
