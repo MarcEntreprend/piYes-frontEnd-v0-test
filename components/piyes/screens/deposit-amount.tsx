@@ -11,6 +11,9 @@ import {
   RefreshCcw,
   AlertTriangle,
   Info,
+  MapPin,
+  Store,
+  Search,
 } from "lucide-react";
 import { StatusBar } from "../status-bar";
 import { ScreenHeader } from "../screen-header";
@@ -20,7 +23,7 @@ import { SecurePinSheet } from "../secure-pin-sheet";
 import { OperationResult } from "../operation-result";
 import { useNav } from "../navigation";
 import { useToast } from "../toast";
-import { linkedAccounts } from "@/lib/data/banks";
+import { linkedAccounts, withdrawAgents } from "@/lib/data/banks";
 import { recordTransaction } from "@/lib/data/transactions";
 import { currentUser, updateUserMock } from "@/lib/data/user";
 import { appConfig } from "@/lib/data/config";
@@ -50,9 +53,22 @@ export function DepositAmountScreen() {
   const [checking, setChecking] = useState(false);
   const [showLimitAlert, setShowLimitAlert] = useState(false);
 
+  // ── Flux Ajan / ATM (port v0 DepositFlow) ──
+  const [sourceKind, setSourceKind] = useState<"account" | "agent">("account");
+  const [agentQuery, setAgentQuery] = useState("");
+  const [agentId, setAgentId] = useState<string | null>(null);
+  const selectedAgent =
+    withdrawAgents.find((ag) => ag.id === agentId) ?? null;
+  const filteredAgents = withdrawAgents.filter((ag) =>
+    (ag.name + " " + (ag.kind === "atm" ? "atm" : "ajans"))
+      .toLowerCase()
+      .includes(agentQuery.trim().toLowerCase()),
+  );
+
   const value = Number(amount || "0");
   const exceedsLimit = value > MAX_DEPOSIT;
-  const canContinue = value > 0 && !exceedsLimit;
+  const sourceReady = sourceKind === "account" ? true : !!selectedAgent;
+  const canContinue = value > 0 && !exceedsLimit && sourceReady;
 
   const [failed, setFailed] = useState<string | null>(null);
   const [txId, setTxId] = useState<string | null>(null);
@@ -70,6 +86,25 @@ export function DepositAmountScreen() {
   //  Fonction pour gérer le dépassement de limite
   const handleLimitExceeded = () => {
     setShowLimitAlert(true);
+  };
+
+  const completeAgentDeposit = () => {
+    if (!selectedAgent) return;
+    const tx = recordTransaction({
+      id: `live_${Date.now()}`,
+      type: "deposit",
+      status: "completed",
+      amountHTG: value,
+      title: selectedAgent.name,
+      subtitle: `Depo kach · ${selectedAgent.kind === "atm" ? "ATM" : "Ajan"}`,
+      method: "piyes",
+      accountId: `agent_${selectedAgent.id}`,
+      dateISO: appConfig.todayISO,
+      reference: `PY-DP-A${Math.floor(Math.random() * 9000 + 1000)}`,
+    });
+    updateUserMock({ balanceHTG: currentUser.balanceHTG + value });
+    setTxId(tx.id);
+    setStage("done");
   };
 
   const completeDeposit = () => {
@@ -117,7 +152,13 @@ export function DepositAmountScreen() {
         amountSign={failed ? "none" : "+"}
         reason={failed ?? undefined}
         recipientName={
-          !failed ? (isMoncash ? "Depo MonCash" : "Depo banke") : undefined
+          !failed
+            ? sourceKind === "agent"
+              ? "Depo Ajan / ATM piYès"
+              : isMoncash
+                ? "Depo MonCash"
+                : "Depo banke"
+            : undefined
         }
         reference={!failed && !isMoncash ? `PY-DP` : undefined}
         txId={!failed ? (txId ?? undefined) : undefined}
@@ -274,38 +315,171 @@ export function DepositAmountScreen() {
 
       <div className="min-h-0 flex-1 overflow-y-auto no-scrollbar px-5 pb-5">
         <div className="mx-auto w-full max-w-md space-y-5 pt-2">
-          {/* Source account */}
+          {/* Source type — Kont liye oswa Ajan/ATM (port v0 DepositFlow) */}
           <section>
-            <p className="mb-2 px-1 text-xs font-bold uppercase tracking-wide text-muted-foreground">
-              Soti nan
-            </p>
-            <div className="flex items-center gap-3 rounded-2xl border border-border/70 bg-card p-4 shadow-sm">
-              <span
+            <div className="mb-3 grid grid-cols-2 gap-1.5 rounded-2xl bg-secondary/60 p-1.5">
+              <button
+                type="button"
+                onClick={() => setSourceKind("account")}
                 className={cn(
-                  "flex size-11 shrink-0 items-center justify-center rounded-xl",
-                  isMoncash
-                    ? "bg-accent/15 text-accent"
-                    : "bg-primary/10 text-primary",
+                  "flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition-all active:scale-95",
+                  sourceKind === "account"
+                    ? "bg-card text-primary shadow-sm ring-1 ring-primary/20"
+                    : "text-muted-foreground hover:bg-muted",
                 )}
               >
-                {isMoncash ? (
-                  <Smartphone className="size-5" strokeWidth={2.2} />
-                ) : (
-                  <Landmark className="size-5" strokeWidth={2.2} />
+                <Landmark className="size-3.5" />
+                Kont liye
+              </button>
+              <button
+                type="button"
+                onClick={() => setSourceKind("agent")}
+                className={cn(
+                  "flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition-all active:scale-95",
+                  sourceKind === "agent"
+                    ? "bg-card text-primary shadow-sm ring-1 ring-primary/20"
+                    : "text-muted-foreground hover:bg-muted",
                 )}
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-[15px] font-bold leading-tight">
-                  {account.name}
-                </p>
-                <p className="truncate text-sm text-muted-foreground">
-                  {account.masked}
-                </p>
-              </div>
-              <span className="shrink-0 rounded-full bg-success/12 px-2.5 py-1 text-xs font-semibold text-success">
-                {isMoncash ? "MonCash" : "Bank"}
-              </span>
+              >
+                <Store className="size-3.5" />
+                Ajan / ATM
+              </button>
             </div>
+
+            {sourceKind === "account" ? (
+              <>
+                <p className="mb-2 px-1 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                  Soti nan
+                </p>
+                <div className="flex items-center gap-3 rounded-2xl border border-border/70 bg-card p-4 shadow-sm">
+                  <span
+                    className={cn(
+                      "flex size-11 shrink-0 items-center justify-center rounded-xl",
+                      isMoncash
+                        ? "bg-accent/15 text-accent"
+                        : "bg-primary/10 text-primary",
+                    )}
+                  >
+                    {isMoncash ? (
+                      <Smartphone className="size-5" strokeWidth={2.2} />
+                    ) : (
+                      <Landmark className="size-5" strokeWidth={2.2} />
+                    )}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[15px] font-bold leading-tight">
+                      {account.name}
+                    </p>
+                    <p className="truncate text-sm text-muted-foreground">
+                      {account.masked}
+                    </p>
+                  </div>
+                  <span className="shrink-0 rounded-full bg-success/12 px-2.5 py-1 text-xs font-semibold text-success">
+                    {isMoncash ? "MonCash" : "Bank"}
+                  </span>
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="mb-2 px-1 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                  Depo kach — chwazi yon pwen piYès
+                </p>
+                {selectedAgent ? (
+                  <div className="flex items-center gap-3 rounded-2xl border border-primary/40 bg-primary/5 p-4">
+                    <span
+                      className={cn(
+                        "flex size-11 shrink-0 items-center justify-center rounded-xl",
+                        selectedAgent.kind === "atm"
+                          ? "bg-primary/10 text-primary"
+                          : "bg-accent/15 text-accent",
+                      )}
+                    >
+                      {selectedAgent.kind === "atm" ? (
+                        <Landmark className="size-5" strokeWidth={2.2} />
+                      ) : (
+                        <Store className="size-5" strokeWidth={2.2} />
+                      )}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[15px] font-bold leading-tight">
+                        {selectedAgent.name}
+                      </p>
+                      <p className="flex items-center gap-1 text-sm text-muted-foreground">
+                        <MapPin className="size-3 shrink-0" /> {selectedAgent.distanceKm} km ·{" "}
+                        <span
+                          className={
+                            selectedAgent.open ? "text-success" : "text-destructive"
+                          }
+                        >
+                          {selectedAgent.open ? "Louvri" : "Fèmen"}
+                        </span>
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setAgentId(null)}
+                      className="shrink-0 rounded-full bg-secondary px-3 py-1.5 text-xs font-bold transition active:scale-95"
+                    >
+                      Chanje
+                    </button>
+                  </div>
+                ) : (
+                  <div className="rounded-2xl border border-border/70 bg-card shadow-sm">
+                    <label className="flex items-center gap-2.5 border-b border-border px-4 py-3">
+                      <Search className="size-4.5 shrink-0 text-muted-foreground" />
+                      <input
+                        value={agentQuery}
+                        onChange={(e) => setAgentQuery(e.target.value)}
+                        placeholder="Chèche ajan oswa ATM…"
+                        className="h-9 w-full bg-transparent text-sm font-medium outline-none placeholder:text-muted-foreground/70"
+                      />
+                    </label>
+                    <div className="max-h-56 divide-y divide-border overflow-y-auto">
+                      {filteredAgents.map((ag) => (
+                        <button
+                          key={ag.id}
+                          type="button"
+                          disabled={!ag.open}
+                          onClick={() => setAgentId(ag.id)}
+                          className="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-secondary disabled:opacity-40"
+                        >
+                          <span
+                            className={cn(
+                              "flex size-9 shrink-0 items-center justify-center rounded-xl",
+                              ag.kind === "atm"
+                                ? "bg-primary/10 text-primary"
+                                : "bg-accent/15 text-accent",
+                            )}
+                          >
+                            {ag.kind === "atm" ? (
+                              <Landmark className="size-4" strokeWidth={2.2} />
+                            ) : (
+                              <Store className="size-4" strokeWidth={2.2} />
+                            )}
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-bold leading-tight">
+                              {ag.name}
+                            </p>
+                            <p className="flex items-center gap-1 text-xs text-muted-foreground">
+                              <MapPin className="size-3 shrink-0" /> {ag.distanceKm} km ·{" "}
+                              <span className={ag.open ? "text-success" : "text-destructive"}>
+                                {ag.open ? "Louvri" : "Fèmen"}
+                              </span>
+                            </p>
+                          </div>
+                        </button>
+                      ))}
+                      {filteredAgents.length === 0 ? (
+                        <p className="py-6 text-center text-xs text-muted-foreground">
+                          Pa gen rezilta.
+                        </p>
+                      ) : null}
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
           </section>
 
           {/* Amount */}
@@ -365,7 +539,9 @@ export function DepositAmountScreen() {
           sub={`Pou konfime depozit ${formatShortHTG(value)}`}
           onSuccess={() => {
             setShowPin(false);
-            if (isMoncash) {
+            if (sourceKind === "agent") {
+              completeAgentDeposit();
+            } else if (isMoncash) {
               setStage("confirm");
             } else {
               updateUserMock({ balanceHTG: currentUser.balanceHTG + value });

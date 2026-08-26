@@ -39,6 +39,7 @@ export function InternationalTransferScreen() {
   const [method, setMethod] = useState('bank')
   const [name, setName] = useState('')
   const [detail, setDetail] = useState('')
+  const [message, setMessage] = useState('')
   const [amount, setAmount] = useState('')
   const [showCountries, setShowCountries] = useState(false)
   const [search, setSearch] = useState('')
@@ -74,7 +75,9 @@ export function InternationalTransferScreen() {
   const received = (value - fee) * country.ratePerHTG
   const insufficient = value > currentUser.balanceHTG
   const nameOk = name.trim().length >= 3
-  const canReview = nameOk && value > 0 && !insufficient
+  // Port v0 : methodInfo (compte banque / numéro mobile / ville) obligatoire.
+  const detailOk = detail.trim().length >= 4
+  const canReview = nameOk && value > 0 && !insufficient && detailOk
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
@@ -107,7 +110,9 @@ export function InternationalTransferScreen() {
         status: 'completed',
         amountHTG: value,
         title: name.trim(),
-        subtitle: `Vireman ${country.name} - ${methodInfo.label}`,
+        subtitle: message.trim()
+          ? `Vireman ${country.name} - ${methodInfo.label} · « ${message.trim()} »`
+          : `Vireman ${country.name} - ${methodInfo.label}`,
         method: 'bank',
         dateISO: appConfig.todayISO,
         reference: `PY-INTL-${Math.floor(Math.random() * 9000 + 1000)}`,
@@ -117,7 +122,7 @@ export function InternationalTransferScreen() {
         outcome: 'success',
         amount: value,
         transactionId: tx.id,
-        note: `Vireman ${country.name} - ${methodInfo.label}`,
+        note: message.trim() || `Vireman ${country.name} - ${methodInfo.label}`,
         authCode: Math.random().toString(36).slice(2, 8).toUpperCase(),
       })
     }, 1100)
@@ -146,7 +151,8 @@ export function InternationalTransferScreen() {
               <Row label="Benefisyè" value={name} />
               <Row label="Peyi" value={`${country.flag} ${country.name}`} />
               <Row label="Metòd" value={methodInfo.label} />
-              {detail ? <Row label={methodInfo.info.split(' — ')[0]} value={detail} /> : null}
+              {detail ? <Row label={methodInfo.info.split(' - ')[0]} value={detail} /> : null}
+              {message.trim() ? <Row label="Mesaj" value={message.trim()} /> : null}
               <Row label="Frè (1 %)" value={formatShortHTG(fee)} />
               <Row label="Taux" value={`1 HTG = ${country.ratePerHTG} ${country.currency}`} />
               <Row label="Total debite" value={formatShortHTG(value)} bold />
@@ -260,11 +266,31 @@ export function InternationalTransferScreen() {
 
             <section>
               <Field
-                label={methodInfo.info.split(' — ')[0]}
-                placeholder={method === 'bank' ? 'HT59 BXXX…' : method === 'mobile' ? '+1 …' : 'Vil, peyi'}
+                label={methodInfo.info.split(' - ')[0]}
+                placeholder={method === 'bank' ? 'HT59 BXXX.' : method === 'mobile' ? '+1 .' : 'Vil, peyi'}
                 value={detail}
                 onChange={(e) => setDetail(e.target.value)}
               />
+              {!detailOk && (name.trim().length > 0 || value > 0) ? (
+                <p className="mt-1.5 px-1 text-xs font-semibold text-accent">
+                  Enfòmasyon sa a obligatwa (min 4 karaktè).
+                </p>
+              ) : null}
+            </section>
+
+            {/* Message / note du transfert (port v0) */}
+            <section>
+              <label className="flex min-h-20 items-start gap-2.5 rounded-2xl border border-border/70 bg-card px-4 py-3 shadow-sm focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/12">
+                <span className="pt-0.5 text-sm">💬</span>
+                <textarea
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                  rows={2}
+                  maxLength={140}
+                  placeholder="Mesaj pou benefisyè a (opsyonèl)"
+                  className="w-full resize-none bg-transparent text-sm font-medium outline-none placeholder:text-muted-foreground/70"
+                />
+              </label>
             </section>
 
             {/* Amount with AmountInput */}

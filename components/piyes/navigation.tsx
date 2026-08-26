@@ -102,6 +102,8 @@ export type NavPayload = {
   expiry?: string
   /** Mode d'un flux réutilisé (interbank deposit/withdraw…) */
   mode?: 'deposit' | 'withdraw' | 'pay'
+  /** Préselection d'un compte lié (deep-link v0 ?bank=) */
+  bankId?: string
 }
 
 export type Tab = 'home' | 'activity' | 'wallet' | 'settings'

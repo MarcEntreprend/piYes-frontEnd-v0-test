@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import { useEffect, useRef, useState } from 'react'
 import {
@@ -20,11 +20,13 @@ import {
   X,
 } from 'lucide-react'
 import { StatusBar } from '../status-bar'
+import { PasteLinkSheet } from '../paste-link-sheet'
+import { useToast } from '../toast'
+import type { ScreenName } from '../navigation'
 import { ScreenHeader } from '../screen-header'
 import { PrimaryButton } from '../primary-button'
 import { AiSupportChat } from '../ai-support-chat'
 import { useNav } from '../navigation'
-import { useToast } from '../toast'
 import { copyText } from '@/lib/clipboard'
 import { appConfig } from '@/lib/data/config'
 import { secondaryKeys } from '@/lib/data/user'
@@ -52,6 +54,7 @@ function randomKey() {
 export function KeysManagementScreen() {
   const { push, back } = useNav()
   const { showToast } = useToast()
+  const [pasteOpen, setPasteOpen] = useState(false)
 
   // ------------------------------------------------------- AI text flow
   const [message, setMessage] = useState('')
@@ -235,6 +238,48 @@ export function KeysManagementScreen() {
           </button>
         }
       />
+
+      {/* ── Raccourcis d'action 3×3 (port v0 KeysManagement) ── */}
+      <div className="no-scrollbar overflow-x-auto px-5 pt-4">
+        <div className="grid grid-cols-3 gap-2">
+          {(
+            [
+              { key: 'send', label: 'Voye', screen: 'send' as ScreenName },
+              { key: 'intl', label: 'Entènasyonal', screen: 'international-providers' as ScreenName },
+              { key: 'scan', label: 'Li QR', screen: 'scan' as ScreenName },
+              { key: 'paste', label: 'Kole lyen', action: 'paste' as const },
+              { key: 'receive', label: 'Resevwa', screen: 'my-qr-code' as ScreenName },
+              { key: 'deposit', label: 'Depo', screen: 'deposit' as ScreenName },
+              {
+                key: 'voice',
+                label: 'Vwa',
+                action: 'voice' as const,
+              },
+              { key: 'plan', label: 'Planifye', screen: 'scheduler-create' as ScreenName },
+              {
+                key: 'proximity',
+                label: 'Pwoksimite',
+                action: 'proximity' as const,
+              },
+            ] as { key: string; label: string; screen?: ScreenName; action?: 'paste' | 'voice' | 'proximity' }[]
+          ).map((a) => (
+            <button
+              key={a.key}
+              type="button"
+              onClick={() => {
+                if (a.screen) return push(a.screen)
+                if (a.action === 'paste') return setPasteOpen(true)
+                if (a.action === 'voice')
+                  return showToast('Kòmand vwa — bientò disponib (demo).', 'info')
+                showToast('N ap chèche itilizatè pre ou… (demo)', 'info')
+              }}
+              className="flex flex-col items-center gap-1.5 rounded-2xl bg-secondary py-3 transition hover:bg-primary/10 active:scale-95"
+            >
+              <span className="text-[11px] font-bold text-foreground">{a.label}</span>
+            </button>
+          ))}
+        </div>
+      </div>
 
       <div className="no-scrollbar flex-1 overflow-y-auto px-6 pb-8">
         <p className="text-sm leading-relaxed text-muted-foreground">
@@ -439,6 +484,9 @@ export function KeysManagementScreen() {
 
       {/* ---------------------------------------------------- Support chat */}
       {supportOpen ? <AiSupportChat context="Kle peman" onClose={() => setSupportOpen(false)} /> : null}
+
+      {/* Coller un lien piYès (port v0 — réutilise le parser du scan) */}
+      {pasteOpen ? <PasteLinkSheet onClose={() => setPasteOpen(false)} /> : null}
 
       {/* ------------------------------------------------------ Add key sheet */}
       {addOpen ? (

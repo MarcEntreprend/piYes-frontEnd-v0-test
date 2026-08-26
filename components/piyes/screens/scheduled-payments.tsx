@@ -1,13 +1,15 @@
-// components/piyes/screens/scheduled-payments.tsx
+﻿// components/piyes/screens/scheduled-payments.tsx
 
 'use client'
 
-import { useMemo, useState } from 'react'
-import { CalendarClock, Plus, ChevronRight, Repeat, ArrowDownLeft, ArrowUpRight } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { CalendarClock, Plus, ChevronRight, Repeat, ArrowDownLeft, ArrowUpRight, Search, Trash2, X, Check, CheckSquare } from 'lucide-react'
 import { StatusBar } from '../status-bar'
 import { ScreenHeader } from '../screen-header'
 import { useNav } from '../navigation'
-import { scheduledPayments } from '@/lib/data/scheduler'
+import { useToast } from '../toast'
+import { scheduledPayments, removeScheduledPayment, updateScheduledPaymentStatus } from '@/lib/data/scheduler'
+import { onDataChange } from '@/lib/sync'
 import { formatShortHTG } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
@@ -29,7 +31,23 @@ type Tab = 'outgoing' | 'incoming'
 
 export function ScheduledPaymentsScreen() {
   const { push, back } = useNav()
+  const { showToast } = useToast()
   const [tab, setTab] = useState<Tab>('outgoing')
+  const [query, setQuery] = useState('')
+  // Multi-sélection batch delete (port v0)
+  const [selectMode, setSelectMode] = useState(false)
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [, bump] = useState(0)
+
+  // Sync-service : détection pending → CONFIRMED (port v0 polling)
+  useEffect(() => {
+    return onDataChange((e) => {
+      if (e.kind !== 'scheduled:confirmed') return
+      updateScheduledPaymentStatus(e.id, 'CONFIRMED')
+      bump((n) => n + 1)
+      showToast(`Peman konfime: ${String(e.meta?.title ?? '')}`, 'success')
+    })
+  }, [showToast])
 
   const counts = useMemo(
     () => ({
@@ -43,8 +61,14 @@ export function ScheduledPaymentsScreen() {
     () =>
       scheduledPayments
         .filter((s) => s.type === tab)
+        .filter(
+          (s) =>
+            !query.trim() ||
+            s.title.toLowerCase().includes(query.trim().toLowerCase()) ||
+            s.counterparty.toLowerCase().includes(query.trim().toLowerCase()),
+        )
         .sort((a, b) => +new Date(a.dueDate) - +new Date(b.dueDate)),
-    [tab, scheduledPayments.length],
+    [tab, scheduledPayments.length, query],
   )
 
   const totals = useMemo(() => {
@@ -67,14 +91,30 @@ export function ScheduledPaymentsScreen() {
         title="Peman pwograme"
         onBack={back}
         right={
-          <button
-            type="button"
-            onClick={() => push('scheduler-create')}
-            aria-label="Nouvo peman pwograme"
-            className="flex size-10 items-center justify-center rounded-full bg-primary text-primary-foreground transition-all active:scale-90 shadow-sm"
-          >
-            <Plus className="size-6" strokeWidth={2.4} />
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setSelectMode((m) => !m)
+                setSelected(new Set())
+              }}
+              aria-label="Seleksyon"
+              className={cn(
+                'flex size-10 items-center justify-center rounded-full transition-all active:scale-90',
+                selectMode ? 'bg-destructive text-white' : 'bg-secondary hover:bg-muted',
+              )}
+            >
+              <Trash2 className="size-5" strokeWidth={2.2} />
+            </button>
+            <button
+              type="button"
+              onClick={() => push('scheduler-create')}
+              aria-label="Nouvo peman pwograme"
+              className="flex size-10 items-center justify-center rounded-full bg-primary text-primary-foreground transition-all active:scale-90 shadow-sm"
+            >
+              <Plus className="size-6" strokeWidth={2.4} />
+            </button>
+          </div>
         }
       />
 
@@ -104,6 +144,27 @@ export function ScheduledPaymentsScreen() {
             ))}
           </div>
 
+          {/* Recherche (port v0) */}
+          <div className="flex items-center gap-2.5 rounded-2xl border border-border/70 bg-card px-4 shadow-sm focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/12">
+            <Search className="size-5 shrink-0 text-muted-foreground" strokeWidth={2} />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Chèche peman oswa moun…"
+              className="h-12 w-full bg-transparent text-[15px] font-medium outline-none placeholder:text-muted-foreground/70"
+            />
+            {query ? (
+              <button
+                type="button"
+                onClick={() => setQuery('')}
+                aria-label="Efase"
+                className="flex size-7 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary active:scale-90"
+              >
+                <X className="size-4" />
+              </button>
+            ) : null}
+          </div>
+
           {/* Stats card */}
           {list.length > 0 && (
             <div className="rounded-3xl bg-primary p-4 text-primary-foreground shadow-lg shadow-primary/20">
@@ -122,14 +183,68 @@ export function ScheduledPaymentsScreen() {
 
           {/* List */}
           <div className="space-y-3">
+            {list.length === 0 ? (
+              <p className="py-10 text-center text-sm text-muted-foreground">
+                {query ? 'Pa gen rezilta pou rechèch sa a.' : 'Pa gen peman pwograme.'}
+              </p>
+            ) : null}
             {list.map((s) => {
               const meta = statusMeta[s.status] ?? statusMeta.DRAFT
+              const isSelected = selected.has(s.id)
               return (
-                <button
+                <div
                   key={s.id}
-                  onClick={() => push('scheduler-detail', { scheduledPaymentId: s.id })}
-                  className="flex w-full items-center gap-3 rounded-2xl border border-border/70 bg-card p-4 text-left shadow-sm transition hover:bg-secondary active:scale-[0.98]"
+                  data-highlight-id={s.id}
+                  className={cn(
+                    'flex items-center gap-2 rounded-2xl border transition',
+                    selectMode && isSelected
+                      ? 'border-primary bg-primary/8'
+                      : 'border-border/70 bg-card shadow-sm',
+                  )}
                 >
+                  {/* Checkbox en mode sélection (port v0) */}
+                  {selectMode ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSelected((prev) => {
+                          const next = new Set(prev)
+                          if (next.has(s.id)) next.delete(s.id)
+                          else next.add(s.id)
+                          return next
+                        })
+                      }
+                      aria-label="Chwazi"
+                      className={cn(
+                        'ml-3 flex size-6 shrink-0 items-center justify-center rounded-md border-2 transition-all',
+                        isSelected
+                          ? 'border-primary bg-primary text-primary-foreground'
+                          : 'border-input',
+                      )}
+                    >
+                      {isSelected ? <Check className="size-3.5" strokeWidth={3} /> : null}
+                    </button>
+                  ) : null}
+                  <button
+                    onClick={() =>
+                      selectMode
+                        ? setSelected((prev) => {
+                            const next = new Set(prev)
+                            if (next.has(s.id)) next.delete(s.id)
+                            else next.add(s.id)
+                            return next
+                          })
+                        : push('scheduler-detail', {
+                            scheduledPaymentId: s.id,
+                            highlightId: undefined,
+                          })
+                    }
+                    onContextMenu={(e) => e.preventDefault()}
+                    className={cn(
+                      'min-w-0 flex-1 p-4 text-left transition hover:bg-secondary active:scale-[0.98]',
+                      (selectMode ? '' : 'rounded-2xl'),
+                    )}
+                  >
                   <span
                     className={cn(
                       'flex size-11 shrink-0 items-center justify-center rounded-xl',
@@ -168,7 +283,8 @@ export function ScheduledPaymentsScreen() {
                     </span>
                   </span>
                   <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
-                </button>
+                  </button>
+                </div>
               )
             })}
           </div>
@@ -179,10 +295,44 @@ export function ScheduledPaymentsScreen() {
             className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-border/70 py-4 text-sm font-semibold text-muted-foreground transition hover:border-primary/40 hover:text-primary active:scale-[0.98]"
           >
             <Plus className="size-4" />
-            Planifye yon peman
+            Nouvo peman pwograme
           </button>
         </div>
       </div>
+
+      {/* Barre batch — suppression multiple (port v0) */}
+      {selectMode && selected.size > 0 ? (
+        <div className="absolute inset-x-4 bottom-6 z-40 animate-rise rounded-3xl bg-neutral-900/95 p-4 text-white shadow-2xl backdrop-blur-xl">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                setSelectMode(false)
+                setSelected(new Set())
+              }}
+              aria-label="Anile"
+              className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/10 active:scale-90"
+            >
+              <X className="size-4" />
+            </button>
+            <p className="flex-1 text-sm font-extrabold">{selected.size} chwazi</p>
+            <button
+              type="button"
+              onClick={() => {
+                selected.forEach((id) => removeScheduledPayment(id))
+                showToast(`${selected.size} peman efase.`, 'success')
+                setSelected(new Set())
+                setSelectMode(false)
+                bump((n) => n + 1)
+              }}
+              className="flex items-center gap-1.5 rounded-full bg-destructive px-4 py-2.5 text-xs font-bold active:scale-95"
+            >
+              <Trash2 className="size-3.5" />
+              Efase yo
+            </button>
+          </div>
+        </div>
+      ) : null}
     </div>
   )
 }

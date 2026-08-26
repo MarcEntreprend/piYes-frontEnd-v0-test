@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import { useMemo, useState } from 'react'
 import {
@@ -23,6 +23,7 @@ import { mockScheduledQrRegenerated } from '@/data'
 import { formatShortHTG } from '@/lib/format'
 import type { ScheduledPaymentView } from '@/lib/types'
 import { cn } from '@/lib/utils'
+import { useHighlight } from '@/lib/highlight'
 
 const freqLabel: Record<string, string> = {
   once: 'Yon fwa',
@@ -39,7 +40,8 @@ const channelLabel: Record<string, string> = {
 const dayOptions = [1, 2, 3, 5, 7]
 
 export function SchedulerDetailScreen() {
-  const { payload, back } = useNav()
+  const { payload, push, back } = useNav()
+  useHighlight(payload.highlightId)
   const initial = useMemo(
     () => scheduledPayments.find((s) => s.id === payload.scheduledPaymentId),
     [payload.scheduledPaymentId],
@@ -74,7 +76,7 @@ export function SchedulerDetailScreen() {
 
       <div className="no-scrollbar flex-1 overflow-y-auto px-6 pb-8">
         {/* Amount hero */}
-        <div className="mt-2 flex flex-col items-center rounded-3xl bg-card p-6 text-center ring-1 ring-border">
+        <div data-highlight-id={payment.id} className="mt-2 flex flex-col items-center rounded-3xl bg-card p-6 text-center ring-1 ring-border">
           <span
             className={cn(
               'flex size-14 items-center justify-center rounded-full',
@@ -244,12 +246,38 @@ export function SchedulerDetailScreen() {
           {canConfirm ? (
             <PrimaryButton
               onClick={() => {
-                setPayment((p) => (p ? { ...p, status: 'CONFIRMED' } : p))
-                setTimeout(back, 600)
+                if (!payment) return
+                // Port v0 : le payeur passe par le flux de transfert avec montant
+                // verrouillé, puis revient ici via sourceScreen=scheduler-detail.
+                const slug = payment.counterparty
+                  .toLowerCase()
+                  .replace(/[^a-z0-9]+/g, '')
+                  .slice(0, 12)
+                push('send-amount', {
+                  contact: {
+                    id: `sch_${payment.id}`,
+                    name: payment.counterparty,
+                    tag: `@${slug || 'benefisyè'}`,
+                    phone: '',
+                    initials: payment.counterparty
+                      .split(' ')
+                      .map((w) => w[0])
+                      .slice(0, 2)
+                      .join('')
+                      .toUpperCase(),
+                    avatarColor: 'primary',
+                    favorite: false,
+                  },
+                  amount: payment.amountHTG,
+                  lockedAmount: true,
+                  note: payment.title,
+                  scheduledPaymentId: payment.id,
+                  sourceScreen: 'scheduler-detail',
+                })
               }}
             >
               <Check className="size-5" strokeWidth={2.5} />
-              Konfime peman an
+              Peye kounye a
             </PrimaryButton>
           ) : null}
           {payment.status !== 'CANCELLED' && payment.status !== 'EXECUTED' ? (

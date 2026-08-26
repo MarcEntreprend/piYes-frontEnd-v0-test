@@ -24,12 +24,14 @@ export function AmountInput({
   maxValue,
   onLimitExceeded, //  Nouvelle prop pour notifier le dépassement
   className,
+  locked, // montant verrouillé (QR pay, rappel planifié…) — lecture seule
 }: {
   value: string; // raw string avec point décimal (ex. "12500.50")
   onChange: (raw: string) => void;
   size?: "lg" | "md";
   quickAmounts?: number[];
   onQuickAmount?: (v: number) => void;
+  locked?: boolean;
   error?: boolean;
   hint?: string;
   maxValue?: number;
@@ -98,6 +100,7 @@ export function AmountInput({
           autoComplete="off"
           value={display}
           onChange={handleChange}
+          readOnly={locked}
           onFocus={() => {
             // Scroll au centre quand le clavier natif s'ouvre (mobile).
             setTimeout(

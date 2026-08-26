@@ -1,4 +1,4 @@
-// components\piyes\screens\send-amount.tsx
+﻿// components\piyes\screens\send-amount.tsx
 
 'use client'
 
@@ -232,6 +232,7 @@ export function SendAmountScreen() {
                   <AmountInput
                     value={amount}
                     onChange={setAmount}
+                    locked={payload.lockedAmount}
                     quickAmounts={[]}
                     onQuickAmount={(q) => setAmount(String(q))}
                     error={tooMuch}

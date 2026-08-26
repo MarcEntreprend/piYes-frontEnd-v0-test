@@ -10,6 +10,7 @@
 import { transactions, recordTransaction } from './data/transactions'
 import { currentUser, updateUserMock } from './data/user'
 import { appConfig } from './data/config'
+import { scheduledPayments } from './data/scheduler'
 
 export type DataChangeKind =
   | 'transaction:new'
@@ -51,8 +52,20 @@ const SENDERS = [
   { name: 'Jonas Alcindor', tag: '@jonas' },
 ]
 
-/** Un tick = possibilité d'une transaction entrante simulée. */
+/** Un tick = possibilité d'une transaction entrante + confirmation d'un rappel. */
 function tick() {
+  // ── Rappel planifié confirmé par le payeur (port v0 polling scheduler) ──
+  if (Math.random() < 0.3) {
+    const pending = scheduledPayments.find((s) => s.status === 'PENDING')
+    if (pending) {
+      emit({
+        kind: 'scheduled:confirmed',
+        id: pending.id,
+        meta: { title: pending.title },
+      })
+    }
+  }
+
   if (Math.random() > INCOMING_PROBABILITY) return
 
   const sender = SENDERS[Math.floor(Math.random() * SENDERS.length)]

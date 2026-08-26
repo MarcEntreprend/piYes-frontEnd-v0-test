@@ -21,8 +21,8 @@ import { avatarBg } from '../tokens'
 import { cn } from '@/lib/utils'
 
 type Source =
-  | { kind: 'wallet'; id: 'wallet'; name: string; sub: string }
-  | { kind: 'bank'; id: string; name: string; sub: string }
+  | { kind: 'wallet'; id: 'wallet'; name: string; sub: string; masked?: string }
+  | { kind: 'bank'; id: string; name: string; sub: string; masked?: string }
 
 const sources: Source[] = [
   {
@@ -39,6 +39,7 @@ const sources: Source[] = [
         id: a.id,
         name: a.name,
         sub: a.balanceHTG != null ? formatShortHTG(a.balanceHTG) : a.masked,
+        masked: a.masked,
       }),
     ),
 ]
@@ -46,8 +47,13 @@ const sources: Source[] = [
 export function InterbankTransferScreen() {
   const { push, back } = useNav()
   const { showToast } = useToast()
+  // Deep-links v0 : payload.bankId préselectionne la source, mode affiche le sens.
+  const { payload } = useNav()
+  const initialBank = linkedAccounts.find((a) => a.id === payload.bankId)
 
-  const [sourceId, setSourceId] = useState('wallet')
+  const [sourceId, setSourceId] = useState(
+    initialBank && initialBank.kind === 'bank' ? initialBank.id : 'wallet',
+  )
   const [destId, setDestId] = useState<string | null>(null)
   const [amount, setAmount] = useState('')
   const [note, setNote] = useState('')
@@ -57,7 +63,11 @@ export function InterbankTransferScreen() {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false)
 
   const source = sources.find((s) => s.id === sourceId) ?? sources[0]
-  const dest = bankOptions.find((b) => b.id === destId)
+  // Destination : banque externe (bankOptions) OU MonCash lié (port v0).
+  const destBank = bankOptions.find((b) => b.id === destId)
+  const destLinked = linkedAccounts.find((a) => a.id === destId && a.kind === 'moncash')
+  const dest =
+    destBank ?? (destLinked ? { name: destLinked.name, masked: destLinked.masked } : undefined)
   const value = Number(amount || '0')
 
   const { fee } =
@@ -200,10 +210,11 @@ export function InterbankTransferScreen() {
                         <span
                           className={cn(
                             'flex size-8 items-center justify-center rounded-full text-[10px] font-extrabold',
-                            avatarBg[dest.logoColor] ?? avatarBg.primary,
+                            avatarBg[destBank?.logoColor ?? 'primary'] ??
+                              avatarBg.primary,
                           )}
                         >
-                          {dest.shortName}
+                          {destBank?.shortName ?? destLinked?.shortName ?? 'MC'}
                         </span>
                         <span className="font-bold">{dest.name}</span>
                       </>
@@ -222,6 +233,47 @@ export function InterbankTransferScreen() {
                 {/* Dropdown */}
                 {isDropdownOpen && (
                   <div className="absolute left-0 right-0 top-[calc(100%+4px)] z-50 max-h-48 overflow-y-auto rounded-2xl border border-border/70 bg-card p-1 shadow-xl animate-rise">
+                    {/* MonCash lié — destination possible (port v0) */}
+                    {linkedAccounts
+                      .filter((a) => a.kind === 'moncash')
+                      .map((a) => {
+                        const selected = destId === a.id
+                        return (
+                          <button
+                            key={a.id}
+                            type="button"
+                            onClick={() => {
+                              setDestId(a.id)
+                              setIsDropdownOpen(false)
+                            }}
+                            className={cn(
+                              'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-secondary',
+                              selected && 'bg-primary/6',
+                            )}
+                          >
+                            <span
+                              className={cn(
+                                'flex size-8 items-center justify-center rounded-full text-[10px] font-extrabold',
+                                avatarBg[a.logoColor] ?? avatarBg.accent,
+                              )}
+                            >
+                              MC
+                            </span>
+                            <span className="flex-1 font-medium">
+                              {a.name}{' '}
+                              <span className="text-xs text-muted-foreground">{a.masked}</span>
+                            </span>
+                            {selected && (
+                              <Check className="size-4 text-primary" strokeWidth={3} />
+                            )}
+                          </button>
+                        )
+                      })}
+                    {linkedAccounts.some((a) => a.kind === 'moncash') ? (
+                      <p className="px-3 pb-1 pt-2 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+                        Bank yo
+                      </p>
+                    ) : null}
                     {bankOptions.map((b) => {
                       const selected = destId === b.id
                       return (
@@ -361,7 +413,7 @@ export function InterbankTransferScreen() {
               </span>
               <ArrowRightLeft className="size-4 text-muted-foreground" />
               <span className="flex size-11 items-center justify-center rounded-xl bg-secondary text-xs font-extrabold">
-                {dest?.shortName}
+                {destBank?.shortName ?? destLinked?.shortName ?? 'MC'}
               </span>
             </div>
             <p className="mt-4 text-center text-3xl font-extrabold tabular-nums">
@@ -371,7 +423,11 @@ export function InterbankTransferScreen() {
 
           <div className="divide-y divide-border overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm">
             <Row label="Sous" value={source.name} />
-            <Row label="Destinasyon" value={dest?.name ?? '—'} />
+            {source.masked ? <Row label="Kont sous" value={source.masked} /> : null}
+            <Row label="Destinasyon" value={dest?.name ?? '-'} />
+            {destLinked ? (
+              <Row label="Kont destinasyon" value={destLinked.masked} />
+            ) : null}
             {note ? <Row label="Nòt" value={note} /> : null}
             <Row label="Frè" value={fee === 0 ? 'Zew' : formatShortHTG(fee)} />
             <Row label="Total debite" value={formatShortHTG(total)} bold />

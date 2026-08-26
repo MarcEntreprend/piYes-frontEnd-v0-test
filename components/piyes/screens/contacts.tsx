@@ -17,6 +17,8 @@ import {
   Mail,
   Phone,
   Check,
+  Star,
+  MessageSquare,
 } from 'lucide-react'
 
 import { useScrollRestore } from '@/lib/scroll-restore'
@@ -74,6 +76,12 @@ export function ContactsScreen() {
 
   const favorites = filtered.filter((c) => c.favorite)
   const others = filtered.filter((c) => !c.favorite)
+  // Section « Resan » (port v0) — tri par dernier montant envoyé connu.
+  const recents = [...filtered]
+    .filter((c) => (c.lastSentHTG ?? 0) > 0)
+    .sort((a, b) => (b.lastSentHTG ?? 0) - (a.lastSentHTG ?? 0))
+    .slice(0, 6)
+  const recentIds = new Set(recents.map((c) => c.id))
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -198,18 +206,45 @@ export function ContactsScreen() {
           </div>
 
           {/* Lists */}
-          {favorites.length > 0 && (
-            <Section title="Favori">
-              {favorites.map((c) => (
-                <ContactRow key={c.id} contact={c} onClick={() => setQuickContact(c)} />
+          {recents.length > 0 ? (
+            <Section title="Resan">
+              {recents.map((c) => (
+                <ContactRow
+                  key={c.id}
+                  contact={c}
+                  onClick={() => setQuickContact(c)}
+                  onToggleFav={() => {
+                    toggleFavorite(c.id)
+                    bump((n) => n + 1)
+                  }}
+                />
               ))}
+            </Section>
+          ) : null}
+
+          {favorites.filter((c) => !recentIds.has(c.id)).length > 0 && (
+            <Section title="Favori">
+              {favorites
+                .filter((c) => !recentIds.has(c.id))
+                .map((c) => (
+                  <ContactRow key={c.id} contact={c} onClick={() => setQuickContact(c)} />
+                ))}
             </Section>
           )}
 
           {others.length > 0 && (
             <Section title="Tout kontak">
               {others.map((c) => (
-                <ContactRow key={c.id} contact={c} onClick={() => setQuickContact(c)} />
+                <ContactRow
+                  key={c.id}
+                  contact={c}
+                  hideFav={recentIds.has(c.id)}
+                  onClick={() => setQuickContact(c)}
+                  onToggleFav={() => {
+                    toggleFavorite(c.id)
+                    bump((n) => n + 1)
+                  }}
+                />
               ))}
             </Section>
           )}
@@ -460,9 +495,21 @@ function CreateContactSheet({
         <p className="mt-2 text-xs font-semibold text-success">Kont piYès jwenn!</p>
       )}
       {checkState === 'not_found' && (
-        <p className="mt-2 text-xs font-semibold text-destructive">
-          Pa se yon itilizatè piYès — ou ka anrejistre l kanmèm pou voye ba li pita.
-        </p>
+        <>
+          <p className="mt-2 text-xs font-semibold text-destructive">
+            Pa se yon itilizatè piYès — ou ka anrejistre l kanmèm pou voye ba li pita.
+          </p>
+          {/* Invitation SMS (port v0 — fallback web sms:) */}
+          <a
+            href={`sms:${kind === 'phone' ? keyValue : ''}?body=${encodeURIComponent(
+              `Konekte sou piYès! Ou ka resevwa lajan ak tag @${name.trim().split(' ')[0].toLowerCase()} — https://piyes.ht`,
+            )}`}
+            className="mt-2 flex w-full items-center justify-center gap-2 rounded-2xl bg-secondary py-2.5 text-xs font-bold text-primary transition active:scale-[0.98]"
+          >
+            <MessageSquare className="size-3.5" />
+            Envite l via SMS
+          </a>
+        </>
       )}
 
       <div className="pt-5">
@@ -489,20 +536,49 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 // ============================================================ CONTACT ROW
-function ContactRow({ contact, onClick }: { contact: Contact; onClick: () => void }) {
+function ContactRow({
+  contact,
+  onClick,
+  onToggleFav,
+  hideFav,
+}: {
+  contact: Contact
+  onClick: () => void
+  onToggleFav?: () => void
+  hideFav?: boolean
+}) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="flex w-full items-center gap-3 rounded-2xl px-2 py-2.5 text-left transition-colors hover:bg-secondary active:bg-muted"
-    >
-      <Avatar initials={contact.initials} color={contact.avatarColor} src={contact.avatarUrl} size="md" />
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-[15px] font-bold leading-tight">{contact.name}</span>
-        <span className="block truncate text-sm text-muted-foreground">{contact.tag}</span>
-      </span>
-      <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
-    </button>
+    <div className="flex w-full items-center">
+      <button
+        type="button"
+        onClick={onClick}
+        className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl px-2 py-2.5 text-left transition-colors hover:bg-secondary active:bg-muted"
+      >
+        <Avatar initials={contact.initials} color={contact.avatarColor} src={contact.avatarUrl} size="md" />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[15px] font-bold leading-tight">{contact.name}</span>
+          <span className="block truncate text-sm text-muted-foreground">{contact.tag}</span>
+        </span>
+        <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
+      </button>
+      {/* Favori inline (port v0 toggle par ligne) */}
+      {onToggleFav && !hideFav ? (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation()
+            onToggleFav()
+          }}
+          aria-label={contact.favorite ? 'Retire favori' : 'Ajoute favori'}
+          className={cn(
+            'mr-1 flex size-9 shrink-0 items-center justify-center rounded-full transition active:scale-90',
+            contact.favorite ? 'text-accent' : 'text-muted-foreground/40 hover:text-accent',
+          )}
+        >
+          <Star className={cn('size-4.5', contact.favorite && 'fill-accent')} strokeWidth={2} />
+        </button>
+      ) : null}
+    </div>
   )
 }
 

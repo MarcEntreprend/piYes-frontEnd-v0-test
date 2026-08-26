@@ -372,7 +372,14 @@ export function HomeScreen() {
                   key={a.key}
                   type="button"
                   onClick={() =>
-                    push(a.screen, a.withAccount ? { accountId } : {})
+                    push(
+                      a.screen,
+                      a.withAccount
+                        ? a.screen === 'interbank-transfer'
+                          ? { bankId: accountId }
+                          : { accountId }
+                        : {},
+                    )
                   }
                   className="flex flex-col items-center gap-1.5 rounded-2xl bg-white/10 py-3 transition hover:bg-white/20 active:scale-95"
                 >
