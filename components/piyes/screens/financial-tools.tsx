@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   Clock,
   Delete,
@@ -9,7 +9,11 @@ import {
   ArrowLeftRight,
   FileText,
   GraduationCap,
+  Divide,
   X,
+  Minus,
+  Plus,
+  Equal,
 } from 'lucide-react'
 import { StatusBar } from '../status-bar'
 import { ScreenHeader } from '../screen-header'
@@ -21,6 +25,7 @@ import { cn } from '@/lib/utils'
 type HistoryEntry = { formula: string; result: string }
 
 const HISTORY_KEY = 'piyes-calc-history'
+const MAX_HISTORY = 3
 
 const tools = [
   { key: 'analysis', label: 'Analiz', icon: BarChart3, screen: 'report' as const },
@@ -28,50 +33,66 @@ const tools = [
   { key: 'credit', label: 'Kredi', icon: GraduationCap, screen: 'help-center' as const },
 ]
 
-// ------------------------------------------ parseur sûr (sans eval/new Function)
+// ============================================================ Logique calcul (portée de la v0)
+
+const OPERATORS = ['+', '-', '*', '/', '%']
+
+/** Dernier caractère est-il un opérateur ? */
+const isLastCharOperator = (expr: string): boolean =>
+  !!expr && OPERATORS.includes(expr.slice(-1))
 
 /**
- * Recursive descent parser — gère +, -, *, /, %, parenthèses, décimaux.
- * Aucun eval / new Function : compatible CSP stricte.
+ * Recursive descent parser — gère +, -, *, /, %, parenthèses, décimaux,
+ * minus unaire. Aucun eval / new Function : compatible CSP stricte.
  */
-function evaluateExpression(expr: string): number | null {
-  const tokens = expr.replace(/\s/g, '').match(/(\d+\.?\d*|[+\-*/()%])/g)
-  if (!tokens) return null
-  const tk: string[] = tokens // capture non-null pour les closures
+function evaluateExpression(input: string): number | null {
+  // Normalisation (comme la v0)
+  let expr = input
+    .replace(/×/g, '*')
+    .replace(/÷/g, '/')
+    .replace(/,/g, '.')
+    .replace(/%/g, '/100')
+
+  // Nettoyer les doubles opérateurs (8--2 → 8+2, 5**3 → 5*3)
+  expr = expr
+    .replace(/--/g, '+')
+    .replace(/\+\+/g, '+')
+    .replace(/\*{2,}/g, '*')
+    .replace(/\/{2,}/g, '/')
+
+  // Opérateur final orphelin (« 5+ » → « 5 »)
+  while (expr.length > 1 && isLastCharOperator(expr)) expr = expr.slice(0, -1)
+
+  if (!expr || !/^[0-9+\-*/().\s]+$/.test(expr)) return null
+
+  const tk = expr.replace(/\s/g, '').match(/(\d+\.?\d*|[+\-*/()])/g)
+  if (!tk) return null
   let pos = 0
 
-  function peek(): string | undefined {
-    return tk[pos]
-  }
-
-  function consume(): string {
-    return tk[pos++]
-  }
+  const peek = () => tk[pos]
+  const consume = () => tk[pos++]
 
   function parseExpression(): number | null {
-    const left = parseTerm()
+    let left = parseTerm()
     if (left === null) return null
     while (peek() === '+' || peek() === '-') {
       const op = consume()
       const right = parseTerm()
       if (right === null) return null
-      if (op === '+') left === left // no-op, result below
-      return op === '+' ? left + right : left - right
+      left = op === '+' ? left + right : left - right
     }
     return left
   }
 
   function parseTerm(): number | null {
-    const left = parseFactor()
+    let left = parseFactor()
     if (left === null) return null
-    while (peek() === '*' || peek() === '/' || peek() === '%') {
+    while (peek() === '*' || peek() === '/') {
       const op = consume()
       const right = parseFactor()
       if (right === null) return null
-      if (op === '*' && right === 0) return left * 0
       if (op === '/' && right === 0) return null // division par zéro
-      if (op === '%') return left % right
-      return op === '*' ? left * right : left / right
+      left = op === '*' ? left * right : left / right
     }
     return left
   }
@@ -81,10 +102,10 @@ function evaluateExpression(expr: string): number | null {
     if (!token) return null
 
     if (token === '(') {
-      consume() // (
+      consume()
       const inner = parseExpression()
       if (inner === null || peek() !== ')') return null
-      consume() // )
+      consume()
       return inner
     }
 
@@ -103,12 +124,12 @@ function evaluateExpression(expr: string): number | null {
   }
 
   const result = parseExpression()
-  if (pos < tokens.length) return null // tokens restants = formule invalide
+  if (pos < tk.length) return null
   return result !== null && Number.isFinite(result) ? result : null
 }
 
 function formatCalcResult(value: number): string {
-  return new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 4 }).format(value)
+  return String(parseFloat(value.toFixed(6)))
 }
 
 function loadHistory(): HistoryEntry[] {
@@ -120,9 +141,14 @@ function loadHistory(): HistoryEntry[] {
   }
 }
 
+// ============================================================ Écran
+
 export function FinancialToolsScreen() {
   const { push } = useNav()
   const [formula, setFormula] = useState('')
+  const [result, setResult] = useState<string | null>(null)
+  const [hasError, setHasError] = useState(false)
+  const [isEvaluated, setIsEvaluated] = useState(false)
   const [history, setHistory] = useState<HistoryEntry[]>(loadHistory)
   const [showTools, setShowTools] = useState(false)
   const [showHistory, setShowHistory] = useState(false)
@@ -131,45 +157,216 @@ export function FinancialToolsScreen() {
   const [convFrom, setConvFrom] = useState(intlCountries[0])
   const [convAmount, setConvAmount] = useState('1000')
 
-  const result = useMemo(() => {
-    const n = evaluateExpression(formula.replace(/,/g, '.').replace(/%/g, '/100*'))
-    return n !== null ? formatCalcResult(n) : null
+  // Restaurer l'état au retour depuis request-payment (comme la v0)
+  useEffect(() => {
+    try {
+      const savedFormula = sessionStorage.getItem('calc_formula')
+      const savedResult = sessionStorage.getItem('calc_result')
+      if (savedFormula !== null && savedResult !== null) {
+        setFormula(savedFormula)
+        setResult(savedResult || null)
+        setIsEvaluated(true)
+        sessionStorage.removeItem('calc_formula')
+        sessionStorage.removeItem('calc_result')
+      }
+    } catch {
+      /* noop */
+    }
+  }, [])
+
+  // Calcul live à chaque changement de formule
+  useEffect(() => {
+    if (!formula) {
+      setResult(null)
+      setHasError(false)
+      return
+    }
+    const n = evaluateExpression(formula)
+    if (n !== null) {
+      setResult(formatCalcResult(n))
+      setHasError(false)
+    }
+    // formule incomplète pendant la saisie : on garde l'ancien résultat affiché
   }, [formula])
 
-  const pressKey = (key: string) => {
-    setFormula((f) => f + key)
+  /** Saisie d'un chiffre / point / opérateur — validations v0 */
+  const handleInput = (val: string) => {
+    const isOperator = OPERATORS.includes(val)
+
+    // Deux opérateurs consécutifs : remplacer le dernier
+    if (isOperator && isLastCharOperator(formula)) {
+      setFormula((prev) => prev.slice(0, -1) + val)
+      return
+    }
+
+    // Pas d'opérateur au début (sauf « - » pour les négatifs)
+    if (!formula && isOperator && val !== '-') return
+
+    if (isEvaluated) {
+      // Chiffre / ( / point → nouvelle formule ; opérateur → continuer sur le résultat
+      if (!isOperator) {
+        setFormula(val === '.' ? '0.' : val)
+      } else {
+        setFormula((result ?? '0') + val)
+      }
+      setIsEvaluated(false)
+      return
+    }
+
+    // Point décimal : un seul par nombre courant
+    if (val === '.') {
+      const currentNumber = formula.split(/[+\-*/()%]/).pop() ?? ''
+      if (currentNumber.includes('.')) return
+      if (!currentNumber) {
+        setFormula((f) => f + '0.')
+        return
+      }
+    }
+
+    setFormula((f) => f + val)
   }
 
-  const equals = () => {
-    if (!result) return
-    const entry = { formula, result }
-    const next = [entry, ...history].slice(0, 5)
-    setHistory(next)
-    localStorage.setItem(HISTORY_KEY, JSON.stringify(next))
-    setFormula(result.replace(/\s/g, ''))
+  /** Parenthèse intelligente (v0) : ferme si possible, sinon ouvre */
+  const handleParenthesis = () => {
+    if (isEvaluated) {
+      setFormula(`(${result ?? '0'}`)
+      setIsEvaluated(false)
+      return
+    }
+    const openCount = (formula.match(/\(/g) ?? []).length
+    const closeCount = (formula.match(/\)/g) ?? []).length
+    const lastChar = formula.slice(-1)
+    if (openCount > closeCount && (/\d|\)/.test(lastChar) || formula === '')) {
+      handleInput(')')
+    } else {
+      // « ( » après un chiffre → multiplication implicite impossible dans notre
+      // parser : on insère « *( » pour rester mathématiquement correct.
+      if (/\d|\)/.test(lastChar)) setFormula((f) => f + '*(')
+      else setFormula((f) => f + '(')
+    }
   }
-  const keys = [
-    ['C', '(', ')', '%'],
-    ['7', '8', '9', '*'],
-    ['4', '5', '6', '-'],
-    ['1', '2', '3', '+'],
-    ['N', '0', ',', '='],
+
+  /** ± (v0 amélioré) : bascule le signe du dernier nombre */
+  const handlePlusMinus = () => {
+    if (isEvaluated) {
+      const r = result ?? ''
+      const flipped = r.startsWith('-') ? r.slice(1) : `-${r}`
+      setFormula(flipped)
+      setResult(flipped)
+      setIsEvaluated(false)
+      return
+    }
+    if (formula.endsWith('*-1')) {
+      // toggle retour
+      setFormula((f) => f.slice(0, -3))
+      return
+    }
+    if (formula.endsWith('-') || !formula) {
+      setFormula((f) => `${f}-`)
+      return
+    }
+    setFormula((f) => `${f}*-1`)
+  }
+
+  const handleClear = () => {
+    setFormula('')
+    setResult(null)
+    setHasError(false)
+    setIsEvaluated(false)
+  }
+
+  const handleBackspace = () => {
+    if (isEvaluated) {
+      setIsEvaluated(false)
+      return
+    }
+    setFormula((f) => f.slice(0, -1))
+  }
+
+  /** = (v0) : évalue, historise, passe en mode « évalué » */
+  const equals = () => {
+    if (!formula) return
+    const n = evaluateExpression(formula)
+    if (n === null) {
+      setHasError(true)
+      return
+    }
+    const resStr = formatCalcResult(n)
+    setResult(resStr)
+    setIsEvaluated(true)
+
+    const entry = { formula, result: resStr }
+    const next = [entry, ...history].slice(0, MAX_HISTORY)
+    setHistory(next)
+    try {
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(next))
+    } catch {
+      /* noop */
+    }
+  }
+
+  // ------------------------------------------------------------- Affichage clavier
+  const prettyFormula = formula
+    .replace(/\*/g, '×')
+    .replace(/\//g, '÷')
+    .replace(/-/g, '−')
+
+  type KeyDef =
+    | { kind: 'char'; value: string; label: React.ReactNode; variant: 'number' | 'operator' | 'clear' }
+    | { kind: 'paren'; variant: 'operator' }
+    | { kind: 'plusminus'; variant: 'number' }
+    | { kind: 'equals'; variant: 'primary' }
+
+  const keypad: KeyDef[] = [
+    { kind: 'char', value: 'C', label: 'C', variant: 'clear' },
+    { kind: 'paren', variant: 'operator' },
+    { kind: 'char', value: '%', label: '%', variant: 'operator' },
+    { kind: 'char', value: '/', label: <Divide className="size-5" strokeWidth={2.4} />, variant: 'operator' },
+
+    { kind: 'char', value: '7', label: '7', variant: 'number' },
+    { kind: 'char', value: '8', label: '8', variant: 'number' },
+    { kind: 'char', value: '9', label: '9', variant: 'number' },
+    { kind: 'char', value: '*', label: <X className="size-5" strokeWidth={2.4} />, variant: 'operator' },
+
+    { kind: 'char', value: '4', label: '4', variant: 'number' },
+    { kind: 'char', value: '5', label: '5', variant: 'number' },
+    { kind: 'char', value: '6', label: '6', variant: 'number' },
+    { kind: 'char', value: '-', label: <Minus className="size-5" strokeWidth={2.4} />, variant: 'operator' },
+
+    { kind: 'char', value: '1', label: '1', variant: 'number' },
+    { kind: 'char', value: '2', label: '2', variant: 'number' },
+    { kind: 'char', value: '3', label: '3', variant: 'number' },
+    { kind: 'char', value: '+', label: <Plus className="size-5" strokeWidth={2.4} />, variant: 'operator' },
+
+    { kind: 'plusminus', variant: 'number' },
+    { kind: 'char', value: '0', label: '0', variant: 'number' },
+    { kind: 'char', value: '.', label: ',', variant: 'number' },
+    { kind: 'equals', variant: 'primary' },
   ]
 
-  const keyValue = (key: string) => {
-    if (key === 'C') return setFormula('')
-    if (key === 'N')
-      return setFormula((f) => (f.startsWith('-') ? f.slice(1) : `-${f}`))
-    if (key === '=') return equals()
-    pressKey(key === '*' ? '*' : key)
+  const pressKey = (k: KeyDef) => {
+    switch (k.kind) {
+      case 'char':
+        if (k.value === 'C') return handleClear()
+        return handleInput(k.value)
+      case 'paren':
+        return handleParenthesis()
+      case 'plusminus':
+        return handlePlusMinus()
+      case 'equals':
+        return equals()
+    }
   }
 
-  const keyLabel = (key: string) =>
-    key === '*' ? '×' : key === '/' ? '÷' : key === '-' ? '−' : key === 'N' ? '±' : key
+  const keyAria = (k: KeyDef): string => {
+    if (k.kind === 'paren') return 'Parentez'
+    if (k.kind === 'plusminus') return 'Pli-mwen'
+    if (k.kind === 'equals') return 'Egal'
+    if (k.value === 'C') return 'Efase tout'
+    return typeof k.label === 'string' ? k.label : 'Operatè'
+  }
 
-  const numericValue = result
-    ? Number(result.replace(/[^\d.,+-]/g, '').replace(/,/g, '.'))
-    : 0
+  const numericValue = result ? Number(result) || 0 : 0
 
   const converted = convAmount
     ? (Number(convAmount.replace(/[^\d.]/g, '')) || 0) * convFrom.ratePerHTG
@@ -194,19 +391,39 @@ export function FinancialToolsScreen() {
 
       {/* Display */}
       <div className="px-6 pt-4 text-right">
-        <p className="min-h-6 break-all font-mono text-sm text-muted-foreground">
-          {formula.replace(/\*/g, '×').replace(/\//g, '÷').replace(/-/g, '−') || '\u00A0'}
+        <p
+          className={cn(
+            'min-h-6 break-all font-mono transition-all',
+            isEvaluated
+              ? 'text-sm font-semibold text-muted-foreground'
+              : 'text-sm text-muted-foreground',
+          )}
+        >
+          {(prettyFormula || '0') + '\u00A0'}
         </p>
-        <p className="mt-1 truncate text-4xl font-extrabold tabular-nums">{result ?? '—'}</p>
+        <p
+          className={cn(
+            'mt-1 truncate text-4xl font-extrabold tabular-nums transition-all duration-300',
+            isEvaluated && 'text-primary',
+            hasError && 'text-destructive',
+          )}
+        >
+          {hasError ? 'Erè' : result !== null ? new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 4 }).format(Number(result)) : '—'}
+        </p>
       </div>
 
       {/* History + backspace bar */}
-      <div className="mt-3 flex items-center justify-between px-6">
+      <div className="mt-3 flex items-center justify-between border-b border-border px-6 pb-3">
         <button
           type="button"
           onClick={() => setShowHistory(true)}
           aria-label="Istwa"
-          className="flex items-center gap-2 rounded-full bg-secondary px-3 py-1.5 text-xs font-semibold text-muted-foreground transition active:scale-95"
+          className={cn(
+            'flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold transition active:scale-95',
+            history.length > 0
+              ? 'bg-secondary text-muted-foreground hover:text-primary'
+              : 'bg-secondary/60 text-muted-foreground/40',
+          )}
         >
           <Clock className="size-3.5" />
           {history.length > 0
@@ -215,9 +432,9 @@ export function FinancialToolsScreen() {
         </button>
         <button
           type="button"
-          onClick={() => setFormula((f) => f.slice(0, -1))}
+          onClick={handleBackspace}
           aria-label="Efase"
-          className="flex size-9 items-center justify-center rounded-full bg-secondary text-destructive transition active:scale-90"
+          className="flex size-9 items-center justify-center rounded-full bg-secondary text-muted-foreground transition-all hover:text-destructive active:scale-90"
         >
           <Delete className="size-4.5" />
         </button>
@@ -226,29 +443,48 @@ export function FinancialToolsScreen() {
       {/* Keypad */}
       <div className="mt-auto px-4 pb-4">
         <div className="grid grid-cols-4 gap-2">
-          {keys.flat().map((key) => {
-            const isOp = ['C', '(', ')', '%', '*', '-', '+', '=', 'N'].includes(key)
-            return (
-              <button
-                key={key}
-                type="button"
-                onClick={() => keyValue(key)}
-                aria-label={key === '=' ? 'Egal' : keyLabel(key)}
-                className={cn(
-                  'flex h-14 items-center justify-center rounded-2xl text-lg font-bold transition-all active:scale-95',
-                  key === '=' && 'bg-primary text-primary-foreground shadow-lg shadow-primary/25',
-                  isOp && key !== '=' && 'bg-secondary text-primary',
-                  !isOp && key !== '=' && 'bg-card ring-1 ring-border',
-                )}
-              >
-                {keyLabel(key)}
-              </button>
-            )
-          })}
+          {keypad.map((k, i) => (
+            <button
+              key={i}
+              type="button"
+              onClick={() => pressKey(k)}
+              aria-label={keyAria(k)}
+              className={cn(
+                'flex h-14 select-none items-center justify-center rounded-2xl text-lg font-bold transition-all active:scale-95',
+                k.variant === 'primary' &&
+                  'bg-primary text-primary-foreground shadow-lg shadow-primary/25',
+                k.variant === 'operator' && 'bg-secondary text-primary',
+                k.variant === 'clear' && 'bg-destructive/10 text-destructive',
+                k.variant === 'number' && 'bg-card ring-1 ring-border',
+              )}
+            >
+              {k.kind === 'equals' ? (
+                <Equal className="size-6" strokeWidth={2.4} />
+              ) : k.kind === 'paren' ? (
+                '( )'
+              ) : k.kind === 'plusminus' ? (
+                '±'
+              ) : (
+                k.label
+              )}
+            </button>
+          ))}
         </div>
 
         <div className="mt-4">
-          <PrimaryButton disabled={!result} onClick={() => push('request-payment', { amount: numericValue })}>
+          <PrimaryButton
+            disabled={!result || numericValue <= 0}
+            onClick={() => {
+              try {
+                // Sauvegarde pr restaurer au retour (flux v0)
+                sessionStorage.setItem('calc_formula', formula)
+                sessionStorage.setItem('calc_result', result ?? '')
+              } catch {
+                /* noop */
+              }
+              push('request-payment', { amount: numericValue })
+            }}
+          >
             Enkase lajan an
           </PrimaryButton>
         </div>
@@ -273,7 +509,7 @@ export function FinancialToolsScreen() {
               </button>
             ))}
 
-            {/* Konvètisè devises — inline (plus de lien vers debug) */}
+            {/* Konvètisè devises — inline */}
             <button
               type="button"
               onClick={() => setShowConverter(true)}
@@ -347,7 +583,7 @@ export function FinancialToolsScreen() {
       {showHistory ? (
         <Sheet onClose={() => setShowHistory(false)}>
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-extrabold">Istwa kalkil</h2>
+            <h2 className="text-lg font-extrabold">Istwa kalkil ({MAX_HISTORY})</h2>
             <button
               type="button"
               onClick={() => {
@@ -369,7 +605,10 @@ export function FinancialToolsScreen() {
                   key={`${h.formula}-${i}`}
                   type="button"
                   onClick={() => {
-                    setFormula(h.result.replace(/\s/g, ''))
+                    // Restaurer l'opération sélectionnée (v0)
+                    setFormula(h.formula)
+                    setResult(h.result)
+                    setIsEvaluated(true)
                     setShowHistory(false)
                   }}
                   className="flex items-center justify-between rounded-2xl bg-secondary px-4 py-3 text-left transition active:scale-[0.98]"
