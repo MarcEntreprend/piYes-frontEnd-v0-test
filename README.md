@@ -1,6 +1,6 @@
 # piYès — Frontend v1
 
-Wallet mobile haïtien. Next.js 16 + Tailwind v4 + shadcn. Design premium, données mockées dans `/data` (miroir OpenAPI).
+Wallet mobile haïtien. Next.js 16 + Tailwind v4 + shadcn. Design premium, données mockées dans `/data` (miroir OpenAPI) .
 
 ## Dev
 
