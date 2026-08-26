@@ -17,7 +17,7 @@ import {
   Users,
   BarChart3,
   Link2,
-  Landmark, // ← AJOUTÉ pour l'icône Retrè
+  Calculator
 } from 'lucide-react'
 import { useState } from 'react'
 import { StatusBar } from '../status-bar'
@@ -37,16 +37,25 @@ type HubItem = Action | (Action & { onPaste: () => void })
 
 // Hub actions — every piYès flow reachable from one place, like KeysManagement.
 const actions: Action[] = [
+  // 🔥 Quotidien (plusieurs fois par jour)
   { id: 'send', label: 'Voye lajan', hint: 'Kontak oswa tag', icon: ArrowUpRight, screen: 'send' },
   { id: 'receive', label: 'Resevwa', hint: 'QR kòd ou', icon: ArrowDownLeft, screen: 'my-qr-code' },
   { id: 'scan', label: 'Peye QR', hint: 'Eskane yon kòd', icon: QrCode, screen: 'scan' },
-  { id: 'recharge', label: 'Rechaj', hint: 'Minit telefòn', icon: Smartphone, screen: 'mobile-recharge' },
-  { id: 'deposit', label: 'Depoze', hint: 'Mete lajan', icon: Plus, screen: 'deposit' },
   { id: 'withdraw', label: 'Retire', hint: 'Bank oswa MonCash', icon: ArrowUpFromLine, screen: 'withdraw' },
-  { id: 'bank', label: 'Antre bank', hint: 'Vireman bankè', icon: ArrowLeftRight, screen: 'interbank-transfer' },
-  { id: 'intl', label: 'Entènasyonal', hint: 'Aletranje', icon: Globe, screen: 'international-transfer' },
+
+  // 📱 Hebdomadaire (1-3× par semaine)
+  { id: 'recharge', label: 'Rechaj', hint: 'Minit telefòn', icon: Smartphone, screen: 'mobile-recharge' },
   { id: 'request', label: 'Mande lajan', hint: 'Yon kontak peye w', icon: ArrowDownToLine, screen: 'request-payment' },
+  { id: 'intl', label: 'Entènasyonal', hint: 'Aletranje', icon: Globe, screen: 'international-transfer' },
+
+  // 🏦 Mensuel (quelques fois par mois)
+  { id: 'bank', label: 'Antre bank', hint: 'Vireman bankè', icon: ArrowLeftRight, screen: 'interbank-transfer' },
+  { id: 'deposit', label: 'Depoze', hint: 'Mete lajan', icon: Plus, screen: 'deposit' },
+  { id: 'tools', label: 'Zouti finansye', hint: 'Kalkilatris, konvètisè', icon: Calculator, screen: 'financial-tools' },
   { id: 'plan', label: 'Planifye', hint: 'Peman pwograme', icon: CalendarClock, screen: 'scheduled-payments' },
+
+
+  // 👤 Occasionnel (quand besoin)
   { id: 'promo', label: 'Pwomosyon', hint: 'Ofr ak bonis', icon: TicketPercent, screen: 'promotions' },
   { id: 'contacts', label: 'Kontak', hint: 'Jere kontak ou', icon: Users, screen: 'contacts' },
   { id: 'report', label: 'Rapò', hint: 'Statistik mwa a', icon: BarChart3, screen: 'report' },
