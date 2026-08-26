@@ -224,6 +224,25 @@ html[data-font-size='xl'] {
   animation: piyes-scanline 2s ease-in-out infinite;
 }
 
+/* Ring de surlignage temporaire des deep-links (useHighlight) */
+.piyes-highlight-ring {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+  border-radius: 1rem;
+  animation: piyes-highlight-fade 2.6s ease-out;
+}
+
+@keyframes piyes-highlight-fade {
+  0%,
+  60% {
+    background-color: color-mix(in srgb, var(--color-primary) 8%, transparent);
+  }
+
+  100% {
+    background-color: transparent;
+  }
+}
+
 @keyframes piyes-scanline {
   0% {
     top: 6%;

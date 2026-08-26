@@ -1,7 +1,7 @@
 ﻿// components/piyes/screens/home.tsx
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Bell,
   Eye,
@@ -17,6 +17,8 @@ import {
   ArrowLeftRight,
   ArrowDownToLine,
   ScanLine,
+  BarChart3,
+  PhoneCall,
   Link2,
   Mic,
   Smartphone,
@@ -34,6 +36,7 @@ import { GlobalSearchPanel } from '../global-search'
 import { PasteLinkSheet } from '../paste-link-sheet'
 import { VoiceActionModal } from '../voice-action-modal'
 import { useNav } from '../navigation'
+import type { ScreenName } from '../navigation'
 import { useToast } from '../toast'
 import { PullToRefresh } from '../pull-to-refresh'
 import { currentUser } from '@/lib/data/user'
@@ -44,17 +47,42 @@ import { linkedAccounts } from '@/lib/data/banks'
 import { promotions } from '@/lib/data/promotions'
 import { formatShortHTG } from '@/lib/format'
 import { AutoScaleText } from '../auto-scale-text'
+import { onDataChange } from '@/lib/sync'
 import { cn } from '@/lib/utils'
 
-type AccountView = { id: string; name: string; balance: number }
+type AccountKind = 'piyes' | 'moncash' | 'bank'
+type AccountView = { id: string; name: string; balance: number; kind: AccountKind }
 
-// === ACTIONS RAPIDES ===
-const quickActions = [
-  { key: 'send', label: 'Voye', icon: ArrowUpRight, screen: 'send' as const },
-  { key: 'request', label: 'Mande', icon: ArrowDownLeft, screen: 'request-payment' as const },
-  { key: 'deposit', label: 'Depo', icon: Plus, screen: 'deposit' as const },
-  { key: 'services', label: 'Sèvis', icon: Store, screen: 'services-market' as const },
-]
+// === ACTIONS RAPIDES — dynamiques selon le compte sélectionné (port v0) ===
+type QuickAction = {
+  key: string
+  label: string
+  icon: typeof ArrowUpRight
+  screen: ScreenName
+  /** Payload additionnel (accountId du compte lié concerné) */
+  withAccount?: boolean
+}
+
+const quickActionsByKind: Record<AccountKind, QuickAction[]> = {
+  piyes: [
+    { key: 'send', label: 'Voye', icon: ArrowUpRight, screen: 'send' },
+    { key: 'request', label: 'Mande', icon: ArrowDownLeft, screen: 'request-payment' },
+    { key: 'deposit', label: 'Depo', icon: Plus, screen: 'deposit' },
+    { key: 'services', label: 'Sèvis', icon: Store, screen: 'services-market' },
+  ],
+  moncash: [
+    { key: 'history', label: 'Istwa', icon: BarChart3, screen: 'bank-history', withAccount: true },
+    { key: 'recharge', label: 'Rechaj', icon: Sparkles, screen: 'mobile-recharge', withAccount: true },
+    { key: 'interbank', label: 'Entèbank', icon: ArrowLeftRight, screen: 'interbank-transfer', withAccount: true },
+    { key: 'deposit', label: 'Depo', icon: Plus, screen: 'deposit', withAccount: true },
+  ],
+  bank: [
+    { key: 'history', label: 'Istwa', icon: BarChart3, screen: 'bank-history', withAccount: true },
+    { key: 'interbank', label: 'Vireman', icon: ArrowLeftRight, screen: 'interbank-transfer', withAccount: true },
+    { key: 'recharge', label: 'Rechaj', icon: Sparkles, screen: 'mobile-recharge', withAccount: true },
+    { key: 'deposit', label: 'Depo', icon: Plus, screen: 'deposit', withAccount: true },
+  ],
+}
 
 const services = [
   { key: 'send2', label: 'Voye', icon: ArrowUpRight, screen: 'send' as const },
@@ -82,18 +110,38 @@ export function HomeScreen() {
     bump((n) => n + 1)
     showToast('Done yo aktualize!', 'success')
   }
-  const [hidden, setHidden] = useState(false)
+  const [hidden, setHidden] = useState(
+    () => localStorage.getItem('piyes-hide-balance') === '1',
+  )
+  const toggleHidden = () =>
+    setHidden((h) => {
+      localStorage.setItem('piyes-hide-balance', h ? '0' : '1')
+      return !h
+    })
   const [pasteOpen, setPasteOpen] = useState(false)
   const [voiceOpen, setVoiceOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
 
+  // ── Sync-service : refresh auto + toast discret (une fois par minute max) ──
+  const lastSyncToastRef = useRef(0)
+  useEffect(() => {
+    return onDataChange((e) => {
+      bump((n) => n + 1)
+      if (e.kind === 'transaction:completed' && Date.now() - lastSyncToastRef.current > 60_000) {
+        lastSyncToastRef.current = Date.now()
+        showToast(`Nouvo lajan: +${formatShortHTG(Number(e.meta?.amountHTG ?? 0))}`, 'success')
+      }
+    })
+  }, [showToast])
+
   // === COMPTES (Tout, piYès, MC, UNI, SGB) ===
   const accounts: AccountView[] = [
-    { id: 'wallet', name: 'piYès', balance: currentUser.balanceHTG },
+    { id: 'wallet', name: 'piYès', balance: currentUser.balanceHTG, kind: 'piyes' as const },
     ...linkedAccounts.map((a) => ({
       id: a.id,
       name: a.shortName,
       balance: a.balanceHTG ?? 0,
+      kind: a.kind,
     })),
   ]
   const [accountId, setAccountId] = useState('wallet')
@@ -139,6 +187,8 @@ export function HomeScreen() {
     if (s.action === 'proximity')
       return showToast('N ap chèche itilizatè piYès pre ou… (pa disponib nan vèsyon demo a)', 'info')
   }
+
+  const selectedKind: AccountKind = accounts.find((a) => a.id === accountId)?.kind ?? 'piyes'
 
   // Nom du compte sélectionné
   const selectedAccountName =
@@ -204,7 +254,9 @@ export function HomeScreen() {
                 >
                   <Bell className="size-5" strokeWidth={2.2} />
                   {unread > 0 && (
-                    <span className="absolute -top-0.5 right-0.5 size-2.5 rounded-full bg-accent ring-2 ring-primary" />
+                    <span className="absolute -top-1 right-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[9px] font-extrabold text-white ring-2 ring-primary">
+                      {unread > 9 ? '9+' : unread}
+                    </span>
                   )}
                 </button>
               </div>
@@ -235,18 +287,34 @@ export function HomeScreen() {
                 {accountId === 'all' ? 'Balans tout kont yo' : `Balans ${selectedAccountName}`}
               </p>
               <div className="flex items-center gap-2">
-                <span className="text-4xl font-bold tabular-nums">
-                  {hidden ? (
-                    '••••••••'
-                  ) : (
-                    <AutoScaleText maxFontSize={36} minFontSize={18}>
-                      {formatShortHTG(shownBalance)}
-                    </AutoScaleText>
-                  )}
-                </span>
+                {selectedKind === 'moncash' && !hidden ? (
+                  // Cas spécial MonCash (port v0) : solde privé → USSD
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-base font-semibold text-primary-foreground/80">
+                      Balans prive pa disponib
+                    </span>
+                    <a
+                      href="tel:*202#"
+                      className="flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-xs font-bold transition active:scale-95"
+                    >
+                      <PhoneCall className="size-3.5" />
+                      Konsilte via *202#
+                    </a>
+                  </div>
+                ) : (
+                  <span className="text-4xl font-bold tabular-nums">
+                    {hidden ? (
+                      ''
+                    ) : (
+                      <AutoScaleText maxFontSize={36} minFontSize={18}>
+                        {formatShortHTG(shownBalance)}
+                      </AutoScaleText>
+                    )}
+                  </span>
+                )}
                 <button
                   type="button"
-                  onClick={() => setHidden((h) => !h)}
+                  onClick={toggleHidden}
                   aria-label={hidden ? 'Montre' : 'Kache'}
                   className="ml-1 flex size-7 items-center justify-center rounded-full bg-white/15 transition active:scale-90"
                 >
@@ -295,13 +363,17 @@ export function HomeScreen() {
               </div>
             )}
 
-            {/* ===== ACTIONS RAPIDES (Voye, Resevwa, Depo, Sèvis) ===== */}
+            {/* ===== ACTIONS RAPIDES — selon le compte sélectionné ===== */}
             <div className="mt-5 grid grid-cols-4 gap-3">
-              {quickActions.map((a) => (
+              {(quickActionsByKind[
+                accounts.find((a) => a.id === accountId)?.kind ?? 'piyes'
+              ] ?? quickActionsByKind.piyes).map((a) => (
                 <button
                   key={a.key}
                   type="button"
-                  onClick={() => push(a.screen)}
+                  onClick={() =>
+                    push(a.screen, a.withAccount ? { accountId } : {})
+                  }
                   className="flex flex-col items-center gap-1.5 rounded-2xl bg-white/10 py-3 transition hover:bg-white/20 active:scale-95"
                 >
                   <a.icon className="size-5" strokeWidth={2.2} />

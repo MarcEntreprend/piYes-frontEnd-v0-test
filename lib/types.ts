@@ -99,6 +99,9 @@ export type Transaction = {
   reference: string
   intl?: boolean // virement international (filtre History)
   accountId?: string // compte lié concerné (BankHistory)
+  // Miroir BDD : Transaction.balance_before / balance_after (resi enrichi)
+  balanceBefore?: number
+  balanceAfter?: number
 }
 
 export type Contact = {

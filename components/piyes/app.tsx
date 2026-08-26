@@ -1,4 +1,4 @@
-// components\piyes\app.tsx
+﻿// components\piyes\app.tsx
 
 "use client";
 
@@ -17,6 +17,7 @@ import { ToastProvider, useToast } from "./toast";
 import { PinOverlay } from "./pin-overlay";
 import { TabBar } from "./tab-bar";
 import { initAppearance } from "@/lib/appearance";
+import { startSyncService } from "@/lib/sync";
 
 import { WelcomeScreen } from "./screens/welcome";
 import { LoginScreen } from "./screens/login";
@@ -221,6 +222,7 @@ function PiyesShell() {
   // ThÃ¨me + taille de police persistÃ©s (avant premier rendu utile).
   useEffect(() => {
     initAppearance();
+    startSyncService();
   }, []);
 
   // Deep-link externe â€” piyes.ht/pay?to=&amount= Â· /schedule?token=

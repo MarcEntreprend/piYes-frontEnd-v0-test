@@ -2,6 +2,7 @@ import type { Transaction } from '@/lib/types'
 import { mockTransactions, mockGeneratedTransactions } from '@/data'
 import { pushNotification } from '@/lib/data/notifications'
 import { formatShortHTG } from '@/lib/format'
+import { currentUser } from '@/lib/data/user'
 
 // Maps OpenAPI transaction types + role to the UI transaction type.
 // Centimes HTG → gourdes HTG (amount / 100).
@@ -61,6 +62,15 @@ export const transactions: Transaction[] = [...mockTransactions, ...mockGenerate
 // enregistre une transaction ici : elle apparaît dans Aktivite et le
 // reçu /transactions/receipts/{id} devient consultable.
 export function recordTransaction(tx: Transaction): Transaction {
+  // Miroir BDD : si les soldes avant/après ne sont pas fournis par le flux,
+  // on capture l'état actuel du wallet piYès (backend enverra ses valeurs).
+  if (tx.balanceBefore === undefined) tx.balanceBefore = currentUser.balanceHTG
+  if (tx.balanceAfter === undefined && tx.status !== 'pending') {
+    const credit = tx.type === 'receive' || tx.type === 'deposit'
+    tx.balanceAfter = credit
+      ? tx.balanceBefore + tx.amountHTG
+      : tx.balanceBefore - tx.amountHTG
+  }
   transactions.unshift(tx)
   // Auto-notify : pousse une notification correspondante.
   const credit = tx.type === 'receive' || tx.type === 'deposit'

@@ -91,6 +91,17 @@ export type NavPayload = {
   destination?: string
   // Deep-highlight d'une transaction dans Aktivite
   highlightTxId?: string
+  // ── Deep-links génériques (port v0 URL params) ──
+  /** Surligner l'élément portant data-highlight-id="<id>" à l'arrivée */
+  highlightId?: string
+  /** Écran d'origine — pour un retour contextuel (scheduler → send → scheduler) */
+  sourceScreen?: ScreenName
+  /** Montant verrouillé (QR pay, lien, rappel) — non éditable */
+  lockedAmount?: boolean
+  /** Expiration ISO (QR code expiré…) */
+  expiry?: string
+  /** Mode d'un flux réutilisé (interbank deposit/withdraw…) */
+  mode?: 'deposit' | 'withdraw' | 'pay'
 }
 
 export type Tab = 'home' | 'activity' | 'wallet' | 'settings'
