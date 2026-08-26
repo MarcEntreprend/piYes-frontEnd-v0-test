@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useCallback, useContext, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -29,11 +29,20 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     timerRef.current = window.setTimeout(() => setToast(null), 3500)
   }, [])
 
+  useEffect(() => {
+    return () => { if (timerRef.current) clearTimeout(timerRef.current) }
+  }, [])
+
   return (
     <ToastContext.Provider value={{ showToast }}>
       {children}
       {toast ? (
-        <div className="pointer-events-none absolute inset-x-4 top-12 z-[90] animate-[piyes-rise_0.3s]">
+        <div
+          role={toast.type === 'error' ? 'alert' : 'status'}
+          aria-live={toast.type === 'error' ? 'assertive' : 'polite'}
+          aria-atomic="true"
+          className="pointer-events-none absolute inset-x-4 top-12 z-[90] animate-[piyes-rise_0.3s]"
+        >
           <div className="pointer-events-auto mx-auto flex max-w-88 items-center gap-3 rounded-2xl bg-neutral-900/90 p-3.5 text-white shadow-2xl ring-1 ring-white/10 backdrop-blur-xl">
             <span
               className={cn(

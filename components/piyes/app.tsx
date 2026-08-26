@@ -16,6 +16,7 @@ import { Splash } from "./splash";
 import { ToastProvider, useToast } from "./toast";
 import { PinOverlay } from "./pin-overlay";
 import { TabBar } from "./tab-bar";
+import { ErrorBoundary } from "./error-boundary";
 import { initAppearance } from "@/lib/appearance";
 import { startSyncService } from "@/lib/sync";
 
@@ -139,9 +140,11 @@ const INACTIVITY_LOCK_MS = 5 * 60 * 1000;
 
 export function PiyesApp() {
   return (
-    <ToastProvider>
-      <PiyesShell />
-    </ToastProvider>
+    <ErrorBoundary>
+      <ToastProvider>
+        <PiyesShell />
+      </ToastProvider>
+    </ErrorBoundary>
   );
 }
 
@@ -279,6 +282,7 @@ function PiyesShell() {
   const [online, setOnline] = useState(true);
   const [backOnlineBar, setBackOnlineBar] = useState(false);
   const wasOfflineRef = useRef(false);
+  const backOnlineTimerRef = useRef<number | null>(null)
 
   useEffect(() => {
     const handleOnline = () => {
@@ -287,7 +291,8 @@ function PiyesShell() {
         wasOfflineRef.current = false;
         setBackOnlineBar(true);
         showToast("Koneksyon retabli!", "success");
-        setTimeout(() => setBackOnlineBar(false), 3000);
+        if (backOnlineTimerRef.current) clearTimeout(backOnlineTimerRef.current)
+        backOnlineTimerRef.current = window.setTimeout(() => setBackOnlineBar(false), 3000);
       }
     };
     const handleOffline = () => {
@@ -300,6 +305,7 @@ function PiyesShell() {
     return () => {
       window.removeEventListener("online", handleOnline);
       window.removeEventListener("offline", handleOffline);
+      if (backOnlineTimerRef.current) clearTimeout(backOnlineTimerRef.current)
     };
   }, [showToast]);
 

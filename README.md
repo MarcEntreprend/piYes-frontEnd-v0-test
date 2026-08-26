@@ -25,33 +25,6 @@ npm run dev        # serveur dev (localhost:3000)
 
 ## 🔴 TODO — Avant la fusion DB
 
-### P0 — Incohérences store/UI
-
-- [ ] **Add-bank** : le bouton « Konekte » fait seulement `back()` — doit ajouter le compte à `linkedAccounts` (mutation + persistance localStorage)
-- [ ] **Paiements planifiés créés** : persistés en mémoire uniquement — ajouter localStorage (comme cartes/contacts/favoris)
-
-### P1 — Robustesse
-
-- [ ] **Error Boundary global** : composant React qui catch les crashes render (actuellement = cadre blanc)
-- [ ] **États loading/empty génériques** : composants skeleton partagés, prêts pour les appels réseau réels
-- [ ] **`alert()` restants** : remplacer par toasts (keys-management erreur IA)
-- [ ] **Timeouts non nettoyés** : plusieurs `setTimeout` sans cleanup au démontage (send-amount, deposit, mobile-recharge)
-- [ ] **Toasts aria-live** : ajouter `role="status"` au composant Toast
-
-### P2 — Polish
-
-- [ ] **Composant liste partagé** History/BankHistory (DRY — les deux divergent déjà)
-- [ ] **Splash court en session connue** (1,6 s systématique même après première visite)
-
-### Contrats backend attendus (à la fusion)
-
-- [ ] Taux de change FX réels (actuellement codés dans `/data/international`)
-- [ ] Code de retrait généré et signé **côté serveur** (actuellement `Math.random()` client)
-- [ ] Matching serveur des demandes de paiement (actuellement polling de solde → faux positifs possibles)
-- [ ] RedirectUrl bancaire : retour depuis la banque externe (interbank)
-- [ ] MFA/TOTP : activation, QR secret, vérification (v0 avait, v1 pas encore)
-- [ ] KYC Persona : simulation à remplacer par le SDK réel
-
 ### WITH BACKEND : LOCK / PIN AND DATA
 
 ```
@@ -87,7 +60,5 @@ npm run dev        # serveur dev (localhost:3000)
 
 ---
 
-- capture caméra avatar (désactivé web), re-crop photo existante, viewer plein écran zoomable,
-- identity-verification : choix type document, vraies captures recto/verso/selfie (V1 = taps simulés), ne bascule jamais `verified: true`
 - forgot-password : canal SMS, OTP 6-box avec erreur réelle, auto-login token
 - activity : filtres Dépôts/Retraits séparés, badge « Intl vérifié », spinner pending

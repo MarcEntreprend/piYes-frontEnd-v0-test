@@ -76,7 +76,7 @@ export function KeysManagementScreen() {
     const result = await parseAiMessage(message)
     setParsed(result)
     if (result.type === 'error') {
-      window.alert(result.rephrased)
+      showToast(result.rephrased, 'error')
       setAiStep('idle')
     } else {
       setEdited(result.rephrased)
@@ -721,10 +721,11 @@ function OtpSheet({
         return () => clearTimeout(t)
       }
       setOtpError(true)
-      setTimeout(() => {
+      const t2 = window.setTimeout(() => {
         setOtpError(false)
         setCode('')
       }, 900)
+      return () => clearTimeout(t2)
     }
   }, [code, onVerified])
 

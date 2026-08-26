@@ -6,14 +6,34 @@ import { StatusBar } from '../status-bar'
 import { ScreenHeader } from '../screen-header'
 import { PrimaryButton } from '../primary-button'
 import { useNav } from '../navigation'
-import { bankOptions } from '@/lib/data/banks'
+import { useToast } from '../toast'
+import { bankOptions, addLinkedAccount } from '@/lib/data/banks'
 import { avatarBg } from '../tokens'
 import { cn } from '@/lib/utils'
 
 export function AddBankScreen() {
   const { back } = useNav()
+  const { showToast } = useToast()
   const [tab, setTab] = useState<'moncash' | 'bank'>('moncash')
   const [selected, setSelected] = useState<string | null>(null)
+  const [moncashPhone, setMoncashPhone] = useState('')
+
+  const handleConnect = () => {
+    if (tab === 'moncash') {
+      const digits = moncashPhone.replace(/\D/g, '').slice(-8)
+      if (digits.length < 8) { showToast('Nimewo MonCash la dwe gen 8 chif.', 'error'); return }
+      const acc = addLinkedAccount({ kind: 'moncash', phone: digits })
+      if (!acc) { showToast('Kont sa a deja konekte.', 'error'); return }
+      showToast('MonCash konekte!', 'success')
+      back()
+      return
+    }
+    if (!selected) return
+    const acc = addLinkedAccount({ kind: 'bank', bankId: selected })
+    if (!acc) { showToast('Bank sa a deja konekte.', 'error'); return }
+    showToast(`${acc.name} konekte!`, 'success')
+    back()
+  }
 
   return (
     <div className="flex h-full flex-col">
@@ -57,6 +77,8 @@ export function AddBankScreen() {
               <span className="text-sm font-bold text-muted-foreground">+509</span>
               <input
                 inputMode="tel"
+                value={moncashPhone}
+                onChange={(e) => setMoncashPhone(e.target.value.replace(/\D/g, '').slice(0, 8))}
                 placeholder="3 44 00 00"
                 className="w-full bg-transparent text-base font-semibold outline-none placeholder:text-muted-foreground/60"
               />
@@ -109,8 +131,8 @@ export function AddBankScreen() {
             Koneksyon sekirize ak chifman
           </div>
           <PrimaryButton
-            disabled={tab === 'bank' && !selected}
-            onClick={back}
+            disabled={tab === 'bank' ? !selected : moncashPhone.replace(/\D/g, '').length < 8}
+            onClick={handleConnect}
           >
             Konekte
           </PrimaryButton>

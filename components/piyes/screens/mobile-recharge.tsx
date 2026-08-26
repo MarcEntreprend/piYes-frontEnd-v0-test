@@ -2,7 +2,7 @@
 
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Smartphone, Check, Landmark, AlertTriangle, Search, User, X } from 'lucide-react'
 import { StatusBar } from '../status-bar'
 import { ScreenHeader } from '../screen-header'
@@ -38,6 +38,8 @@ export function MobileRechargeScreen() {
   const [receiptTxId, setReceiptTxId] = useState<string | null>(null)
   const [showPicker, setShowPicker] = useState(false)
   const [pickerQuery, setPickerQuery] = useState('')
+  const rechargeTimerRef = useRef<number | null>(null)
+  useEffect(() => { return () => { if (rechargeTimerRef.current) clearTimeout(rechargeTimerRef.current) } }, [])
 
   const digits = phone.replace(/\D/g, '').slice(-8)
   const prefix = digits.slice(0, 2)
@@ -59,7 +61,7 @@ export function MobileRechargeScreen() {
   const processRecharge = () => {
     setShowPin(false)
     setProcessing(true)
-    setTimeout(() => {
+    rechargeTimerRef.current = window.setTimeout(() => {
       setProcessing(false)
       if (Math.random() < appConfig.mockFailureRates.recharge) {
         setFailed('Rechaj la pa pase. Operatè a reponn yon erè — ou pa te debite.')

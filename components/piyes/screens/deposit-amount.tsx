@@ -2,7 +2,7 @@
 
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   Smartphone,
   Landmark,
@@ -72,6 +72,8 @@ export function DepositAmountScreen() {
 
   const [failed, setFailed] = useState<string | null>(null);
   const [txId, setTxId] = useState<string | null>(null);
+  const checkTimerRef = useRef<number | null>(null)
+  useEffect(() => { return () => { if (checkTimerRef.current) clearTimeout(checkTimerRef.current) } }, [])
 
   // Timer pour effacer l'alerte après 3 secondes
   useEffect(() => {
@@ -129,7 +131,7 @@ export function DepositAmountScreen() {
 
   const checkStatus = () => {
     setChecking(true);
-    setTimeout(() => {
+    checkTimerRef.current = window.setTimeout(() => {
       setChecking(false);
       if (Math.random() < appConfig.mockFailureRates.transfer) {
         setFailed(

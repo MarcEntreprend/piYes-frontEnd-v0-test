@@ -17,9 +17,22 @@ export const bankOptions: BankOption[] = mockBanksAvailable.map((b) => ({
 
 // Accounts the current user has already linked.
 // Centimes HTG → gourdes HTG for the displayed balance.
-export const linkedAccounts: LinkedAccount[] = mockLinkedAccounts.map((a) => ({
+const LINKED_KEY = 'piyes-linked-accounts'
+
+function loadLinked(): LinkedAccount[] | null {
+  try {
+    const raw = localStorage.getItem(LINKED_KEY)
+    if (raw) return JSON.parse(raw) as LinkedAccount[]
+  } catch { /* noop */ }
+  return null
+}
+function persistLinked() {
+  try { localStorage.setItem(LINKED_KEY, JSON.stringify(linkedAccounts)) } catch { /* noop */ }
+}
+
+const initialLinked = mockLinkedAccounts.map((a) => ({
   id: a.id,
-  kind: a.kind,
+  kind: a.kind as LinkedAccount['kind'],
   name: a.name,
   shortName: a.shortName,
   masked: a.masked,
@@ -27,6 +40,57 @@ export const linkedAccounts: LinkedAccount[] = mockLinkedAccounts.map((a) => ({
   primary: a.primary,
   logoColor: a.logoColor ?? 'primary',
 }))
+
+export const linkedAccounts: LinkedAccount[] = (() => {
+  if (typeof window !== 'undefined') {
+    const saved = loadLinked()
+    if (saved && saved.length > 0) return saved
+  }
+  return initialLinked
+})()
+
+export function addLinkedAccount(opts: { kind: 'moncash' | 'bank'; bankId?: string; phone?: string }): LinkedAccount | null {
+  if (opts.kind === 'moncash') {
+    const digits = (opts.phone ?? '').replace(/\D/g, '').slice(-8)
+    if (digits.length < 8) return null
+    const masked = `+509 ${digits.slice(0, 4)} ${digits.slice(4)}`
+    if (linkedAccounts.some((a) => a.masked === masked)) return null
+    const acc: LinkedAccount = {
+      id: `acct_${Date.now()}`,
+      kind: 'moncash',
+      name: 'MonCash',
+      shortName: 'MonCash',
+      masked,
+      balanceHTG: 0,
+      primary: linkedAccounts.length === 0,
+      logoColor: 'chart-3',
+    }
+    linkedAccounts.push(acc)
+    persistLinked()
+    return acc
+  }
+  const opt = bankOptions.find((b) => b.id === opts.bankId)
+  if (!opt) return null
+  if (linkedAccounts.some((a) => a.shortName === opt.shortName)) return null
+  const acc: LinkedAccount = {
+    id: `acct_${Date.now()}`,
+    kind: 'bank',
+    name: opt.name,
+    shortName: opt.shortName,
+    masked: `•••• ${String(Math.floor(1000 + Math.random()*9000))}`,
+    balanceHTG: 0,
+    primary: linkedAccounts.length === 0,
+    logoColor: opt.logoColor,
+  }
+  linkedAccounts.push(acc)
+  persistLinked()
+  return acc
+}
+
+export function removeLinkedAccount(id: string) {
+  const i = linkedAccounts.findIndex((a) => a.id === id)
+  if (i >= 0) { linkedAccounts.splice(i, 1); persistLinked() }
+}
 
 // Agents / ATM pour le retrait cash — sourced exclusively from /data.
 export const withdrawAgents = mockWithdrawAgents

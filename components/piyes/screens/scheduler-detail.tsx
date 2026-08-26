@@ -18,7 +18,7 @@ import { ScreenHeader } from '../screen-header'
 import { PrimaryButton } from '../primary-button'
 import { useNav } from '../navigation'
 import { copyText } from '@/lib/clipboard'
-import { scheduledPayments, removeScheduledPayment, updateScheduledPaymentStatus } from '@/lib/data/scheduler'
+import { scheduledPayments, removeScheduledPayment, updateScheduledPaymentStatus, updateScheduledPaymentReminders } from '@/lib/data/scheduler'
 import { mockScheduledQrRegenerated } from '@/data'
 import { formatShortHTG } from '@/lib/format'
 import type { ScheduledPaymentView } from '@/lib/types'
@@ -224,6 +224,7 @@ export function SchedulerDetailScreen() {
           <PrimaryButton
             className="mt-4 h-12 text-sm"
             onClick={() => {
+              if (payment) updateScheduledPaymentReminders(payment.id, { daysBefore: days, channel })
               setPayment((p) =>
                 p ? { ...p, reminders: { daysBefore: days, channel } } : p,
               )

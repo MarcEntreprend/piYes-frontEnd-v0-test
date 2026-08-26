@@ -2,7 +2,7 @@
 
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Pencil, AlertTriangle, ShieldAlert } from 'lucide-react'
 import { StatusBar } from '../status-bar'
 import { ScreenHeader } from '../screen-header'
@@ -71,6 +71,8 @@ export function SendAmountScreen() {
   const [note, setNote] = useState('')
   const [showPin, setShowPin] = useState(false)
   const [processing, setProcessing] = useState(false)
+  const timerRef = useRef<number | null>(null)
+  useEffect(() => { return () => { if (timerRef.current) clearTimeout(timerRef.current) } }, [])
   // Choix du compte source (v0 manquant) — bous piYès ou comptes liés.
   const [sourceId, setSourceId] = useState('wallet')
 
@@ -88,7 +90,7 @@ export function SendAmountScreen() {
     setProcessing(true)
     // Confirmation haptique pour les gros montants (seuil 10 000 HTG).
     if (value >= 10000 && navigator.vibrate) navigator.vibrate(60)
-    setTimeout(() => {
+    timerRef.current = window.setTimeout(() => {
       setProcessing(false)
       // Cible de test déterministe (voir /data/contacts.ts) :
       // tout envoi vers @steevens échoue toujours.
