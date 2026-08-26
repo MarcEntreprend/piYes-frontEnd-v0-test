@@ -1,54 +1,65 @@
 // components/piyes/screens/my-qr-code.tsx
 
-'use client'
+"use client";
 
-import { useState } from 'react'
-import { Copy, Check, Share2, QrCode } from 'lucide-react'
-import { StatusBar } from '../status-bar'
-import { ScreenHeader } from '../screen-header'
-import { Avatar } from '../avatar'
-import { PrimaryButton } from '../primary-button'
-import { currentUser } from '@/lib/data/user'
-import { copyText } from '@/lib/clipboard'
-import { useToast } from '../toast'
-import { useNav } from '../navigation'
-import { cn } from '@/lib/utils'
+import { useState } from "react";
+import { Copy, Check, Share2, QrCode } from "lucide-react";
+import { QRCodeSVG } from "qrcode.react";
+import { StatusBar } from "../status-bar";
+import { ScreenHeader } from "../screen-header";
+import { Avatar } from "../avatar";
+import { PrimaryButton } from "../primary-button";
+import { currentUser } from "@/lib/data/user";
+import { copyText } from "@/lib/clipboard";
+import { useToast } from "../toast";
+import { useNav } from "../navigation";
+import { cn } from "@/lib/utils";
 
 export function MyQRCodeScreen() {
-  const { back } = useNav()
-  const { showToast } = useToast()
-  const [copied, setCopied] = useState(false)
+  const { back } = useNav();
+  const { showToast } = useToast();
+  const [copied, setCopied] = useState(false);
+
+  // Construction du lien pour le QR Code
+  const qrValue = JSON.stringify({
+    type: "pay",
+    to: currentUser.tag,
+    name: currentUser.fullName,
+  });
 
   const copyTag = async () => {
     const ok = await copyText(
       `https://piyes.ht/pay?to=${currentUser.tag}&type=tag`,
-    )
-    setCopied(ok)
-    showToast(ok ? 'Tag ou kopye!' : 'Kopi pa reyisi.', ok ? 'success' : 'error')
-    setTimeout(() => setCopied(false), 1600)
-  }
+    );
+    setCopied(ok);
+    showToast(
+      ok ? "Tag ou kopye!" : "Kopi pa reyisi.",
+      ok ? "success" : "error",
+    );
+    setTimeout(() => setCopied(false), 1600);
+  };
 
   const shareTag = async () => {
     try {
       if (navigator.share) {
         await navigator.share({
-          title: 'Peye m sou piYès',
+          title: "Peye m sou piYès",
           text: `Voye m lajan sou piYès via ${currentUser.tag}`,
           url: `https://piyes.ht/pay?to=${currentUser.tag}&type=tag`,
-        })
-        return
+        });
+        return;
       }
-      throw new Error('no-share')
+      throw new Error("no-share");
     } catch {
       const ok = await copyText(
         `https://piyes.ht/pay?to=${currentUser.tag}&type=tag`,
-      )
+      );
       showToast(
-        ok ? 'Lyen an kopye! W ka pataje l kounye a.' : 'Pa p pataje kounye a.',
-        ok ? 'success' : 'error',
-      )
+        ok ? "Lyen an kopye! W ka pataje l kounye a." : "Pa p pataje kounye a.",
+        ok ? "success" : "error",
+      );
     }
-  }
+  };
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -72,16 +83,28 @@ export function MyQRCodeScreen() {
                   ✓
                 </span>
               </div>
-              <p className="mt-3 text-lg font-extrabold">{currentUser.fullName}</p>
+              <p className="mt-3 text-lg font-extrabold">
+                {currentUser.fullName}
+              </p>
               <p className="text-sm font-semibold text-primary">
                 {currentUser.tag}
               </p>
             </section>
 
-            {/* QR card */}
+            {/* QR code avec le même cadre que request-payment */}
             <section className="rounded-3xl bg-card p-5 shadow-sm ring-1 ring-border/70">
-              <div className="relative aspect-square w-[85%] mx-auto">
-                <QrPlaceholder />
+              <div className="relative mx-auto w-[85%] aspect-square">
+                {/* ✅ Cadre blanc exactement comme dans request-payment */}
+                <div className="rounded-2xl bg-white p-3">
+                  <QRCodeSVG
+                    value={qrValue}
+                    size={300}
+                    fgColor="#1e2430"
+                    level="M"
+                    className="w-full h-auto"
+                  />
+                </div>
+                {/* Logo au centre */}
                 <div className="absolute left-1/2 top-1/2 flex size-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg">
                   <QrCode className="size-6" strokeWidth={2.2} />
                 </div>
@@ -108,10 +131,10 @@ export function MyQRCodeScreen() {
                 </div>
                 <span
                   className={cn(
-                    'flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition-colors',
+                    "flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition-colors",
                     copied
-                      ? 'bg-success/15 text-success'
-                      : 'bg-secondary text-foreground',
+                      ? "bg-success/15 text-success"
+                      : "bg-secondary text-foreground",
                   )}
                 >
                   {copied ? (
@@ -119,7 +142,7 @@ export function MyQRCodeScreen() {
                   ) : (
                     <Copy className="size-3.5" />
                   )}
-                  {copied ? 'Kopye!' : 'Kopye'}
+                  {copied ? "Kopye!" : "Kopye"}
                 </span>
               </button>
             </section>
@@ -144,47 +167,5 @@ export function MyQRCodeScreen() {
         </div>
       </div>
     </div>
-  )
-}
-
-function QrPlaceholder() {
-  // Deterministic decorative QR-like grid (not a real code).
-  const cells = 21
-  const pattern = Array.from({ length: cells * cells }, (_, i) => {
-    const x = i % cells
-    const y = Math.floor(i / cells)
-    const finder =
-      (x < 7 && y < 7) ||
-      (x >= cells - 7 && y < 7) ||
-      (x < 7 && y >= cells - 7)
-    if (finder) {
-      const lx = x % (cells - 7 || 1)
-      return x === 0 ||
-        x === 6 ||
-        y === 0 ||
-        y === 6 ||
-        (x >= 2 && x <= 4 && y >= 2 && y <= 4) ||
-        lx === 0
-        ? 1
-        : 0
-    }
-    return (x * 13 + y * 7 + x * y) % 3 === 0 ? 1 : 0
-  })
-  return (
-    <div
-      className="grid h-full w-full gap-0.5"
-      style={{ gridTemplateColumns: `repeat(${cells}, 1fr)` }}
-      aria-hidden="true"
-    >
-      {pattern.map((on, i) => (
-        <span
-          key={i}
-          className={cn(
-            'rounded-[1px]',
-            on ? 'bg-foreground' : 'bg-transparent',
-          )}
-        />
-      ))}
-    </div>
-  )
+  );
 }
