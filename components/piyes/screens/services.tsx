@@ -18,6 +18,7 @@ import {
   BarChart3,
   Link2,
   Calculator,
+  CreditCard, // ✅ Ajout de l'icône CreditCard
 } from "lucide-react";
 import { useState } from "react";
 import { StatusBar } from "../status-bar";
@@ -45,13 +46,7 @@ const actions: Action[] = [
     icon: ArrowUpRight,
     screen: "send",
   },
-  {
-    id: "receive",
-    label: "Resevwa",
-    hint: "QR kòd ou",
-    icon: ArrowDownLeft,
-    screen: "my-qr-code",
-  },
+  // ❌ SUPPRIMÉ : receive (Resevwa) — déjà géré dans home
   {
     id: "scan",
     label: "Peye QR",
@@ -104,6 +99,13 @@ const actions: Action[] = [
     hint: "Mete lajan",
     icon: Plus,
     screen: "deposit",
+  },
+  {
+    id: "cards", // ✅ NOUVEAU : Kat mwen
+    label: "Kat mwen",
+    hint: "Kat vityèl ak fizik",
+    icon: CreditCard,
+    screen: "cards-hub",
   },
   {
     id: "tools",
