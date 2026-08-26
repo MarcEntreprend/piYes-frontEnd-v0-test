@@ -75,6 +75,10 @@ npm run dev        # serveur dev (localhost:3000)
 
 ---
 
+- ask him to do at the end : vérifie les IDs référencés par la recherche globale pour ne rien casser
+
+---
+
 ## Hors périmètre (décidé)
 
 - Marketplace / messagerie (exclu)
