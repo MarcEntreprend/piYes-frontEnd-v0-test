@@ -71,6 +71,14 @@ export function RegisterScreen() {
       .some((p) => p.replace(/\D/g, '').endsWith(digits))
   }, [phone])
 
+  const tagClean = tag.replace(/^@+/, '').trim().toLowerCase()
+  const tagTaken = useMemo(() => {
+    if (tagClean.length < 3) return false
+    return [currentUser.tag, ...mockUserSearch.map((u) => u.tag)]
+      .filter(Boolean)
+      .some((t) => t.replace(/^@+/, '').toLowerCase() === tagClean)
+  }, [tagClean])
+
   const pwdStrength = useMemo(() => {
     let s = 0
     if (password.length >= 6) s++
@@ -82,6 +90,7 @@ export function RegisterScreen() {
 
   const v = useMemo(() => {
     if (mode === 'individual') {
+      const tagOk = tagClean === '' || (tagClean.length >= 3 && !tagTaken)
       return {
         firstName: firstName.trim().length >= 2,
         lastName: lastName.trim().length >= 2,
@@ -90,6 +99,7 @@ export function RegisterScreen() {
           (phone.replace(/\D/g, '').length >= 8 && !phoneTaken),
         password: password.length >= 6,
         confirm: confirm.length > 0 && confirm === password,
+        tag: tagOk,
       }
     }
     return {
@@ -102,7 +112,7 @@ export function RegisterScreen() {
       confirm: confirm.length > 0 && confirm === password,
       extra: sector.trim().length >= 2 && nif.trim().length >= 5 && address.trim().length >= 3,
     }
-  }, [mode, firstName, lastName, email, phone, password, confirm, companyName, repName, sector, nif, address, emailTaken, phoneTaken])
+  }, [mode, firstName, lastName, email, phone, password, confirm, companyName, repName, sector, nif, address, emailTaken, phoneTaken, tagClean, tagTaken])
 
   const allOk = Object.values(v).every(Boolean)
 
@@ -113,6 +123,7 @@ export function RegisterScreen() {
     if (!v.contact) labels.push('Imèl valid + telefòn (8 chif)')
     if (!v.password) labels.push('Modpas (omwen 6 karaktè)')
     if (!v.confirm) labels.push('Konfimasyon modpas')
+    if (mode === 'individual' && !v.tag) labels.push(tagTaken ? 'Tag deja pran' : 'Tag twò kout (min 3 karaktè)')
     if (mode === 'business' && !v.extra) labels.push('Sektè, NIF ak adrès')
     if (!agree) labels.push('Aksepte Kondisyon yo')
 
@@ -120,10 +131,16 @@ export function RegisterScreen() {
       setMissingOpen(labels)
       return
     }
-    showToast('Kont ou kreye!', 'success')
+    // Tag opsyonèl — V0: pa gen champ tag, génération côté serveur. V1: auto-généré si vide.
+    const finalTag =
+      tagClean !== ''
+        ? `@${tagClean}`
+        : `@${(firstName + lastName).toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12) || 'piyes' + Math.floor(100 + Math.random() * 900)}`
+    if (tagClean === '') showToast(`Tag otomatik: ${finalTag}`, 'info')
+    else showToast('Kont ou kreye!', 'success')
     push('otp', {
       channel: EMAIL_RE.test(email) ? 'email' : 'sms',
-      destination: EMAIL_RE.test(email) ? email : `+509 ${phone}`,
+      destination: EMAIL_RE.test(email) ? email.trim().toLowerCase() : `+509 ${phone.replace(/\D/g, '').slice(-8)}`,
     })
   }
 
@@ -246,14 +263,27 @@ export function RegisterScreen() {
                 />
               </>
             ) : (
-              <LabeledInput
-                icon={AtSign}
-                label="Tag piYès ou"
-                placeholder="@non_ou"
-                value={tag}
-                ok={tag.replace('@', '').length >= 4}
-                onChange={(val) => setTag('@' + val.toLowerCase().replace(/[^a-z0-9_@]/g, ''))}
-              />
+              <>
+                <LabeledInput
+                  icon={AtSign}
+                  label="Tag piYès ou (opsyonèl)"
+                  placeholder="@non_ou — kite vid pou otomatik"
+                  value={tag}
+                  ok={tagClean === '' || (tagClean.length >= 3 && !tagTaken)}
+                  error={tagTaken ? 'Tag sa a deja pran.' : tagClean !== '' && tagClean.length < 3 ? 'Min 3 karaktè.' : undefined}
+                  onChange={(val) => {
+                    const cleaned = val.toLowerCase().replace(/[^a-z0-9_@]/g, '').replace(/^@+/, '')
+                    setTag(cleaned ? `@${cleaned}` : '')
+                  }}
+                />
+                <p className="px-1 text-[11px] leading-relaxed text-muted-foreground">
+                  {tagClean === ''
+                    ? 'Si ou kite vid, nou kreye @tag la otomatikman (ex: @jeanbaptiste). Ou ka chanje l pita.'
+                    : tagTaken
+                      ? 'Chwazi yon lòt tag.'
+                      : 'Tag disponib ✔'}
+                </p>
+              </>
             )}
 
             {/* Password strength */}
