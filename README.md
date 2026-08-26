@@ -84,3 +84,10 @@ npm run dev        # serveur dev (localhost:3000)
 - Marketplace / messagerie (exclu)
 - Garde de routes authentifiée (à la fusion)
 - Simulation Persona KYC complète (checklist statique conservée)
+
+---
+
+- capture caméra avatar (désactivé web), re-crop photo existante, viewer plein écran zoomable,
+- identity-verification : choix type document, vraies captures recto/verso/selfie (V1 = taps simulés), ne bascule jamais `verified: true`
+- forgot-password : canal SMS, OTP 6-box avec erreur réelle, auto-login token
+- activity : filtres Dépôts/Retraits séparés, badge « Intl vérifié », spinner pending
