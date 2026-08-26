@@ -104,7 +104,7 @@ function buildIndex(nav: ReturnType<typeof useNav>): Item[] {
     { key: 's-plans', label: 'Club piYès - abònman', category: 'Sèvis', Icon: Crown, keywords: 'plans subscription abonnement club fidélité', go: () => p('plans') },
 
     { key: 't-set', label: 'Paramèt', category: 'Paramèt', Icon: SlidersHorizontal, keywords: 'settings paramètres réglages', go: () => p('settings') },
-    { key: 't-lang', label: 'Lang (chanje lang app la)', category: 'Paramèt', Icon: Globe, targetId: 'profile-language', keywords: 'lang language langue kreyol francais english traduction', go: () => g('settings') },
+    { key: 't-lang', label: 'Lang (chanje lang app la)', category: 'Paramèt', Icon: Globe, targetId: 'profile-language', keywords: 'lang language langue kreyol francais english traduction', go: () => p('profile') },
     { key: 't-sec', label: 'Sekirite & PIN', category: 'Paramèt', Icon: ShieldCheck, keywords: 'security pin password sessions appareils mfa', go: () => p('security') },
     { key: 't-pin', label: 'Chanje kòd sekrè (PIN)', category: 'Paramèt', Icon: ShieldCheck, targetId: 'security-changepin', keywords: 'change pin changer code mot de passe', go: () => p('security') },
     { key: 't-dev', label: 'Aparèy ki konekte (sesyon)', category: 'Paramèt', Icon: Smartphone, targetId: 'security-sessions', keywords: 'sessions devices logout deconnecter appareils', go: () => p('security') },
@@ -122,7 +122,7 @@ function buildIndex(nav: ReturnType<typeof useNav>): Item[] {
     { key: 't-qr', label: 'Kòd QR peman pèmanan', category: 'Paramèt', Icon: QrCode, targetId: 'settings-qr', keywords: 'qr code permanent partager tag receive', go: () => p('settings') },
     { key: 't-theme', label: 'Tèm & aparans (blè, nuit…)', category: 'Paramèt', Icon: Sparkles, targetId: 'settings-appearance', keywords: 'theme dark light appearance couleur police font size', go: () => p('settings') },
     { key: 't-font', label: 'Gwosè tekswa', category: 'Paramèt', Icon: SlidersHorizontal, targetId: 'settings-fontsize', keywords: 'font size texte police agrandir', go: () => p('settings') },
-    { key: 't-out', label: 'Dekonekte / sesyon yo', category: 'Paramèt', Icon: X, targetId: 'profile-logout', keywords: 'logout deconnexion quitter sortir sessions', go: () => g('settings') },
+    { key: 't-out', label: 'Dekonekte / sesyon yo', category: 'Paramèt', Icon: X, targetId: 'settings-logout', keywords: 'logout deconnexion quitter sortir sessions', go: () => p('settings') },
   ]
 }
 
