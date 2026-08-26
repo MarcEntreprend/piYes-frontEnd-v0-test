@@ -80,6 +80,12 @@ export type NavPayload = {
   txId?: string
   authCode?: string
   payerName?: string
+  /** Ton visuel de l'écran de résultat (défaut : success→success, failed→destructive) */
+  tone?: 'primary' | 'success'
+  /** Titre au-dessus du montant (« Depo siksè! », « Retrè konfime »…) */
+  resultTitle?: string
+  /** Référence affichée si pas d'authCode */
+  reference?: string
   // OTP (canal + destination affichÃ©s Ã  l'Ã©cran de vÃ©rification)
   channel?: 'sms' | 'email'
   destination?: string

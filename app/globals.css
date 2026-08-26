@@ -219,6 +219,25 @@ html[data-font-size='xl'] {
   }
 }
 
+/* Ligne de scan du QrScanner — CSS pur (pas de framer-motion) */
+.piyes-scanline {
+  animation: piyes-scanline 2s ease-in-out infinite;
+}
+
+@keyframes piyes-scanline {
+  0% {
+    top: 6%;
+  }
+
+  50% {
+    top: 94%;
+  }
+
+  100% {
+    top: 6%;
+  }
+}
+
 @keyframes piyes-slide-in {
   from {
     opacity: 0.4;

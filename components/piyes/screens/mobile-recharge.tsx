@@ -3,12 +3,13 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { Smartphone, Check, Landmark, AlertTriangle, RefreshCcw } from 'lucide-react'
+import { Smartphone, Check, Landmark, AlertTriangle } from 'lucide-react'
 import { StatusBar } from '../status-bar'
 import { ScreenHeader } from '../screen-header'
 import { AmountInput } from '../amount-input'
 import { PrimaryButton } from '../primary-button'
 import { SecurePinSheet } from '../secure-pin-sheet'
+import { OperationResult } from '../operation-result'
 import { useNav } from '../navigation'
 import { useToast } from '../toast'
 import { serviceProviders } from '@/lib/data/services'
@@ -21,7 +22,7 @@ import { formatShortHTG } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 export function MobileRechargeScreen() {
-  const { payload, push, back } = useNav()
+  const { payload, push, back, reset } = useNav()
   const { showToast } = useToast()
   const provider =
     serviceProviders.find((p) => p.id === payload.providerId) ?? serviceProviders[0]
@@ -80,92 +81,40 @@ export function MobileRechargeScreen() {
     }, 1000)
   }
 
-  // ============================================================ RECEIPT
-  if (receipt) {
+  // ============================================================ RESULT (OperationResult partagé)
+  if (receipt || failed) {
     return (
-      <div className="flex h-full min-h-0 flex-col bg-success text-success-foreground">
-        <StatusBar dark />
-        <div className="min-h-0 flex-1 overflow-y-auto no-scrollbar px-5 pb-5">
-          <div className="mx-auto flex w-full max-w-md flex-col items-center justify-center pt-12 text-center">
-            <span className="animate-pop flex size-24 items-center justify-center rounded-full bg-white/15 ring-1 ring-white/30">
-              <span className="flex size-16 items-center justify-center rounded-full bg-white text-success">
-                <Check className="size-9" strokeWidth={3} />
-              </span>
-            </span>
-            <p className="mt-8 text-sm font-medium text-white/80">Rechaj siksè!</p>
-            <p className="mt-2 font-mono text-lg font-bold">{receipt}</p>
-            <div className="mt-6 rounded-2xl bg-white/10 px-5 py-4 text-sm">
-              <p className="font-semibold">{provider.name} · +509 {digits}</p>
-              <p className="mt-1 text-xl font-extrabold tabular-nums">{formatShortHTG(value)}</p>
-            </div>
-          </div>
-        </div>
-        <div className="shrink-0 border-t border-white/10 bg-success/95 px-5 pb-4 pt-3 backdrop-blur-md">
-          <div className="mx-auto max-w-md space-y-3">
-            <PrimaryButton
-              variant="onPrimary"
-              className="bg-white text-success"
-              onClick={() => push('receipt', { transactionId: receiptTxId ?? '' })}
-            >
-              Wè resi a
-            </PrimaryButton>
-            <PrimaryButton
-              variant="onPrimary"
-              className="bg-white/15 text-white! ring-1 ring-white/25"
-              onClick={() => push('home')}
-            >
-              Fini
-            </PrimaryButton>
-            <button
-              type="button"
-              onClick={() => {
-                setReceipt(null)
-                setAmount('')
-                setPhone('')
-              }}
-              className="w-full py-1 text-center text-sm font-semibold text-white/80 hover:text-white"
-            >
-              Fè yon lòt rechaj
-            </button>
-          </div>
-        </div>
-      </div>
-    )
-  }
-
-  // ============================================================ FAILURE
-  if (failed) {
-    return (
-      <div className="flex h-full min-h-0 flex-col bg-destructive text-white">
-        <StatusBar dark />
-        <div className="min-h-0 flex-1 overflow-y-auto no-scrollbar px-5 pb-5">
-          <div className="mx-auto flex w-full max-w-md flex-col items-center justify-center pt-12 text-center">
-            <span className="animate-pop flex size-24 items-center justify-center rounded-full bg-white/15 ring-1 ring-white/30">
-              <AlertTriangle className="size-11" strokeWidth={2.2} />
-            </span>
-            <h1 className="mt-6 text-2xl font-extrabold">Rechaj echwe</h1>
-            <p className="mt-2 max-w-64 text-sm text-white/85">{failed}</p>
-          </div>
-        </div>
-        <div className="shrink-0 border-t border-white/10 bg-destructive/95 px-5 pb-4 pt-3 backdrop-blur-md">
-          <div className="mx-auto max-w-md space-y-3">
-            <PrimaryButton
-              variant="onPrimary"
-              className="bg-white text-destructive"
-              onClick={() => setFailed(null)}
-            >
-              <RefreshCcw className="size-4.5" /> Eseye ankò
-            </PrimaryButton>
-            <button
-              type="button"
-              onClick={() => back()}
-              className="w-full py-1 text-sm font-semibold text-white/80 hover:text-white"
-            >
-              Retounen
-            </button>
-          </div>
-        </div>
-      </div>
+      <OperationResult
+        status={failed ? 'failed' : 'success'}
+        tone={failed ? undefined : 'success'}
+        eyebrow={failed ? 'Rechaj echwe' : 'Rechaj siksè!'}
+        amount={value}
+        reason={failed ?? undefined}
+        recipientName={!failed ? `${provider.name} · +509 ${digits}` : undefined}
+        reference={!failed ? receipt ?? undefined : undefined}
+        txId={!failed ? receiptTxId ?? undefined : undefined}
+        onTimeout={() => reset('home')}
+        onDone={() => (failed ? back() : reset('home'))}
+        doneLabel={failed ? 'Retounen' : 'Fini'}
+        onViewReceipt={
+          !failed && receiptTxId
+            ? () => push('receipt', { transactionId: receiptTxId! })
+            : undefined
+        }
+        onRetry={failed ? () => setFailed(null) : undefined}
+        secondaryAction={
+          !failed
+            ? {
+                label: 'Fè yon lòt rechaj',
+                onClick: () => {
+                  setReceipt(null)
+                  setAmount('')
+                  setPhone('')
+                },
+              }
+            : undefined
+        }
+      />
     )
   }
 

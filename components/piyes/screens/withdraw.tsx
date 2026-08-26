@@ -1,4 +1,4 @@
-// components/piyes/screens/withdraw.tsx
+﻿// components/piyes/screens/withdraw.tsx
 
 'use client'
 
@@ -388,7 +388,15 @@ export function WithdrawScreen() {
               disabled={expired}
               onClick={() => {
                 if (code) persistActive(activeList.filter((x) => x.code !== code))
-                push('home')
+                // Confirmation standardisée (OperationResult) — couvre le flux retrè.
+                push('send-success', {
+                  outcome: 'success',
+                  tone: 'success',
+                  resultTitle: 'Retrè konfime',
+                  amount: value,
+                  payerName: agent?.name,
+                  reference: code ?? undefined,
+                })
               }}
             >
               <Check className="size-5" strokeWidth={2.5} />

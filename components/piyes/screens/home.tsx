@@ -1,4 +1,4 @@
-// components/piyes/screens/home.tsx
+﻿// components/piyes/screens/home.tsx
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
@@ -43,6 +43,7 @@ import { notifications } from '@/lib/data/notifications'
 import { linkedAccounts } from '@/lib/data/banks'
 import { promotions } from '@/lib/data/promotions'
 import { formatShortHTG } from '@/lib/format'
+import { AutoScaleText } from '../auto-scale-text'
 import { cn } from '@/lib/utils'
 
 type AccountView = { id: string; name: string; balance: number }
@@ -235,7 +236,13 @@ export function HomeScreen() {
               </p>
               <div className="flex items-center gap-2">
                 <span className="text-4xl font-bold tabular-nums">
-                  {hidden ? '••••••••' : formatShortHTG(shownBalance)}
+                  {hidden ? (
+                    '••••••••'
+                  ) : (
+                    <AutoScaleText maxFontSize={36} minFontSize={18}>
+                      {formatShortHTG(shownBalance)}
+                    </AutoScaleText>
+                  )}
                 </span>
                 <button
                   type="button"

@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import { useState } from 'react'
 import { Share2, Check, Copy } from 'lucide-react'
@@ -11,6 +11,7 @@ import { useToast } from '../toast'
 import { copyText } from '@/lib/clipboard'
 import { transactions } from '@/lib/data/transactions'
 import { formatHTG, formatTxDate, isCredit, txLabel } from '@/lib/format'
+import { AutoScaleText } from '../auto-scale-text'
 import { cn } from '@/lib/utils'
 
 const methodLabel: Record<string, string> = {
@@ -79,7 +80,9 @@ export function ReceiptScreen() {
                 credit ? 'text-success' : 'text-foreground',
               )}
             >
-              {formatHTG(credit ? tx.amountHTG : -tx.amountHTG, { withSign: true })}
+              <AutoScaleText maxFontSize={36} minFontSize={18}>
+                {formatHTG(credit ? tx.amountHTG : -tx.amountHTG, { withSign: true })}
+              </AutoScaleText>
             </p>
           </div>
 

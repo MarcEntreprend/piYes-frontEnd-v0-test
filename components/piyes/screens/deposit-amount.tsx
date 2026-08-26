@@ -1,4 +1,4 @@
-// components/piyes/screens/deposit-amount.tsx
+﻿// components/piyes/screens/deposit-amount.tsx
 
 'use client'
 
@@ -16,6 +16,7 @@ import { ScreenHeader } from '../screen-header'
 import { AmountInput } from '../amount-input'
 import { PrimaryButton } from '../primary-button'
 import { SecurePinSheet } from '../secure-pin-sheet'
+import { OperationResult } from '../operation-result'
 import { useNav } from '../navigation'
 import { useToast } from '../toast'
 import { linkedAccounts } from '@/lib/data/banks'
@@ -31,7 +32,7 @@ const moncashTransactionId = 'MC.TX.7741029'
 const moncashReference = 'PY-MC-99120'
 
 export function DepositAmountScreen() {
-  const { payload, push, back } = useNav()
+  const { payload, push, back, reset } = useNav()
   const { showToast } = useToast()
   const account = linkedAccounts.find((a) => a.id === payload.accountId) ?? linkedAccounts[0]
   const isMoncash = account.kind === 'moncash'
@@ -79,52 +80,49 @@ export function DepositAmountScreen() {
     }, 900)
   }
 
-  // ============================================================ SUCCESS
-  if (stage === 'done') {
+  // ============================================================ RESULT (OperationResult partagé)
+  if (stage === 'done' || failed) {
     return (
-      <div className="flex h-full min-h-0 flex-col">
-        <StatusBar dark />
-        <div className="min-h-0 flex-1 overflow-y-auto no-scrollbar px-5 pb-5">
-          <div className="mx-auto flex w-full max-w-md flex-col items-center justify-center pt-12 text-center">
-            <span className="animate-pop flex size-24 items-center justify-center rounded-full bg-success text-white shadow-2xl">
-              <Check className="size-12" strokeWidth={2.5} />
-            </span>
-            <h1 className="mt-6 text-3xl font-extrabold leading-tight">Depo siksè!</h1>
-            <p className="mt-1 text-xl font-bold tabular-nums text-success">
-              +{new Intl.NumberFormat('fr-FR').format(value)} HTG
-            </p>
-            <p className="mt-3 max-w-64 text-sm text-muted-foreground">
-              Lajan an rive nan bous piYès ou. Balans nouvo:{' '}
-              <span className="font-bold text-foreground">
-                {formatShortHTG(currentUser.balanceHTG)}
-              </span>
-            </p>
-
-            {isMoncash ? (
-              <div className="mt-5 w-full rounded-2xl border border-border/70 bg-card p-4 text-left shadow-sm">
-                <Row label="Transaction MonCash" value={moncashTransactionId} />
-                <Row label="Referans" value={moncashReference} />
-                <p className="mt-1 flex items-center gap-1.5 text-xs font-bold text-success">
-                  <Check className="size-3.5" /> Estati : COMPLETED (anti-reje verifye)
-                </p>
-              </div>
-            ) : null}
-          </div>
-        </div>
-
-        <div className="shrink-0 border-t border-border/70 bg-background/95 px-5 pb-4 pt-3 backdrop-blur-md">
-          <div className="mx-auto max-w-md space-y-3">
-            {txId ? (
-              <PrimaryButton onClick={() => push('receipt', { transactionId: txId })}>
-                Wè resi a
-              </PrimaryButton>
-            ) : null}
-            <PrimaryButton variant="secondary" onClick={() => push('home')}>
-              Fini
-            </PrimaryButton>
-          </div>
-        </div>
-      </div>
+      <OperationResult
+        status={failed ? 'failed' : 'success'}
+        tone={failed ? undefined : 'success'}
+        eyebrow={failed ? 'Depo echwe' : 'Depo siksè!'}
+        amount={value}
+        amountSign={failed ? 'none' : '+'}
+        reason={failed ?? undefined}
+        recipientName={!failed ? (isMoncash ? 'Depo MonCash' : 'Depo banke') : undefined}
+        reference={!failed && !isMoncash ? `PY-DP` : undefined}
+        txId={!failed ? txId ?? undefined : undefined}
+        rows={
+          !failed && isMoncash
+            ? [
+                { label: 'Transaction MonCash', value: moncashTransactionId, mono: true },
+                { label: 'Referans', value: moncashReference, mono: true },
+                { label: 'Nouvo balans', value: formatShortHTG(currentUser.balanceHTG) },
+              ]
+            : !failed
+              ? [{ label: 'Nouvo balans', value: formatShortHTG(currentUser.balanceHTG) }]
+              : undefined
+        }
+        onTimeout={() => reset('home')}
+        onDone={() => (failed ? back() : reset('home'))}
+        doneLabel={failed ? 'Retounen' : 'Fini'}
+        onViewReceipt={
+          !failed && txId ? () => push('receipt', { transactionId: txId! }) : undefined
+        }
+        onRetry={failed ? () => setFailed(null) : undefined}
+        secondaryAction={
+          failed
+            ? {
+                label: 'Retounen nan depo',
+                onClick: () => {
+                  setFailed(null)
+                  setStage('amount')
+                },
+              }
+            : undefined
+        }
+      />
     )
   }
 
@@ -312,42 +310,7 @@ export function DepositAmountScreen() {
         />
       ) : null}
 
-      {/* Échec dépôt */}
-      {failed ? (
-        <div className="absolute inset-0 z-70 flex h-full flex-col bg-destructive text-white">
-          <StatusBar dark />
-          <div className="min-h-0 flex-1 overflow-y-auto no-scrollbar px-5 pb-5">
-            <div className="mx-auto flex w-full max-w-md flex-col items-center justify-center pt-12 text-center">
-              <span className="animate-pop flex size-24 items-center justify-center rounded-full bg-white/15 ring-1 ring-white/30">
-                <AlertTriangle className="size-11" strokeWidth={2.2} />
-              </span>
-              <h1 className="mt-6 text-2xl font-extrabold">Depo echwe</h1>
-              <p className="mt-2 max-w-64 text-sm text-white/85">{failed}</p>
-            </div>
-          </div>
-          <div className="shrink-0 border-t border-white/10 px-5 pb-4 pt-3">
-            <div className="mx-auto max-w-md space-y-3">
-              <PrimaryButton
-                variant="onPrimary"
-                className="bg-white text-destructive"
-                onClick={() => setFailed(null)}
-              >
-                Eseye ankò
-              </PrimaryButton>
-              <button
-                type="button"
-                onClick={() => {
-                  setFailed(null)
-                  setStage('amount')
-                }}
-                className="w-full py-1 text-sm font-semibold text-white/80 hover:text-white"
-              >
-                Retounen
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
+
     </div>
   )
 }

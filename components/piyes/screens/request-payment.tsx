@@ -1,4 +1,4 @@
-// components/piyes/screens/request-payment.tsx
+﻿// components/piyes/screens/request-payment.tsx
 
 "use client";
 
@@ -17,7 +17,8 @@ import { StatusBar } from "../status-bar";
 import { ScreenHeader } from "../screen-header";
 import { Avatar } from "../avatar";
 import { AmountInput } from "../amount-input";
-import { PrimaryButton } from "../primary-button";
+import { PrimaryButton } from "../primary-button"
+import { OperationResult } from '../operation-result';
 import { useNav } from "../navigation";
 import { copyText } from "@/lib/clipboard";
 import { useToast } from "../toast";
@@ -32,7 +33,7 @@ import type { Contact } from "@/lib/types";
 const TTL_SECONDS = 120;
 
 export function RequestPaymentScreen() {
-  const { payload, push, back } = useNav();
+  const { payload, push, back, reset } = useNav();
   const { showToast } = useToast();
   const [payer, setPayer] = useState<Contact | null>(null);
   const [amount, setAmount] = useState(
@@ -139,51 +140,20 @@ export function RequestPaymentScreen() {
   // ============================================================ PAID VIEW
   if (paidBy) {
     return (
-      <div className="flex h-full min-h-0 flex-col bg-success text-success-foreground">
-        <StatusBar dark />
-        <div className="min-h-0 flex-1 overflow-y-auto no-scrollbar px-5 pb-5">
-          <div className="mx-auto flex w-full max-w-md flex-col items-center justify-center pt-12 text-center">
-            <span className="animate-pop flex size-24 items-center justify-center rounded-full bg-white/15 ring-1 ring-white/30">
-              <span className="flex size-16 items-center justify-center rounded-full bg-white text-success">
-                <Check className="size-9" strokeWidth={3} />
-              </span>
-            </span>
-            <p className="mt-8 text-sm font-medium text-white/80">
-              Peman an resevwa!
-            </p>
-            <p className="mt-2 text-4xl font-extrabold tabular-nums">
-              {formatShortHTG(value)}
-            </p>
-            <div className="mt-8 flex items-center gap-3 rounded-full bg-white/10 py-2 pl-2 pr-5">
-              <span className="flex size-9 items-center justify-center rounded-full bg-white/20 text-sm font-bold">
-                {paidBy.slice(0, 2).toUpperCase()}
-              </span>
-              <p className="text-left text-sm font-semibold">{paidBy}</p>
-            </div>
-            <p className="mt-5 text-xs text-success-foreground/70">
-              Nouvo balans : {formatShortHTG(currentUser.balanceHTG)}
-            </p>
-          </div>
-        </div>
-        <div className="shrink-0 border-t border-white/10 bg-success/95 px-5 pb-4 pt-3 backdrop-blur-md">
-          <div className="mx-auto max-w-md space-y-3">
-            <PrimaryButton
-              variant="onPrimary"
-              className="bg-white text-success"
-              onClick={() => push("receipt", { transactionId: paidTxId ?? "" })}
-            >
-              Wè resi a
-            </PrimaryButton>
-            <PrimaryButton
-              variant="onPrimary"
-              className="bg-white/15 text-white! ring-1 ring-white/25"
-              onClick={() => push("home")}
-            >
-              Fini
-            </PrimaryButton>
-          </div>
-        </div>
-      </div>
+      <OperationResult
+        status="success"
+        tone="success"
+        eyebrow="Peman an resevwa!"
+        amount={value}
+        recipientName={paidBy}
+        txId={paidTxId ?? undefined}
+        rows={[{ label: 'Nouvo balans', value: formatShortHTG(currentUser.balanceHTG) }]}
+        onTimeout={() => reset("home")}
+        onDone={() => reset("home")}
+        onViewReceipt={
+          paidTxId ? () => push("receipt", { transactionId: paidTxId }) : undefined
+        }
+      />
     );
   }
 
