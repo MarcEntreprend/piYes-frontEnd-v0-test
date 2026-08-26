@@ -94,7 +94,7 @@ export function MyQRCodeScreen() {
             {/* QR code avec le même cadre que request-payment */}
             <section className="rounded-3xl bg-card p-5 shadow-sm ring-1 ring-border/70">
               <div className="relative mx-auto w-[85%] aspect-square">
-                {/* ✅ Cadre blanc exactement comme dans request-payment */}
+                {/* Cadre blanc */}
                 <div className="rounded-2xl bg-white p-3">
                   <QRCodeSVG
                     value={qrValue}

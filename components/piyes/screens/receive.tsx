@@ -1,3 +1,5 @@
+// components\piyes\screens\receive.tsx
+
 "use client";
 
 import { useState } from "react";
@@ -19,7 +21,10 @@ export function ReceiveScreen() {
       `https://piyes.ht/pay?to=${currentUser.tag}&type=tag`,
     );
     setCopied(ok);
-    showToast(ok ? "Tag ou kopye!" : "Kopi pa reyisi.", ok ? "success" : "error");
+    showToast(
+      ok ? "Tag ou kopye!" : "Kopi pa reyisi.",
+      ok ? "success" : "error",
+    );
     setTimeout(() => setCopied(false), 1600);
   };
 

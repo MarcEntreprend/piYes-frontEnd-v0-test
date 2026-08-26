@@ -50,7 +50,7 @@ Ils sont encore peu familiers avec une grande variété d'applications. Il y a m
 
 ---
 
-### ✅ Référence sécurisée
+### Référence sécurisée
 
 Une application qui se sent **familière**, comme Telegram, est une référence sûre. L'interface doit inspirer confiance, simplicité et modernité sans être intimidante.
 
@@ -94,7 +94,7 @@ Haïti est un pays pauvre. L'application doit donc :
 | Objectif | Utile, fiable, addictive |
 
 je veux que tu me donne un frontend pour cette application que je construis :
-piYès est une application de paiement mobile haïtienne (fintech) de type wallet bancaire. 
+piYès est une application de paiement mobile haïtienne (fintech) de type wallet bancaire.
 
 Parmi ce que fait l appli (pas que ça):
 Authentification : inscription, connexion, réinitialisation de mot de passe, gestion de sessions multi-appareils avec OTP par email/SMS.
@@ -102,10 +102,10 @@ Wallet : solde en gourdes (HTG), historique de transactions, reçus, transferts 
 Paiements / transfer : QR codes, contacts, virement par tag, par numero ou email (comme PIX au brésil) transferts interbancaires, virements internationaux.
 Banques & MonCash : liaison de comptes bancaires haïtiens (Unibank, Sogebank, BNC, Capital Bank, BUH, etc.) et intégration MonCash (Digicel) pour dépôts (paiement via gateway) et retraits (payout) — la monnaie locale se recharge/décharge via MonCash.
 Sécurité : PIN pour les transactions, verrouillage, taux de limitation, clés API pour tiers (Open Banking), notifications.
-## Component Priorities 
+## Component Priorities
 Start with all components, UI elements, to establish consistency and visual direction
-## Technical Constraints 
-## main focus : 
+## Technical Constraints
+## main focus :
 format for mobile.
 pc yes but secondary. think like telegram for this one.beauty and practical : must feel like a top notch Apple app, good spacing, etc where eveything serves a purpose.
 Nothing should be confusing at all.
