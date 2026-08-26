@@ -18,7 +18,7 @@ import {
   BarChart3,
   Link2,
   Calculator,
-  CreditCard, // ✅ Ajout de l'icône CreditCard
+  CreditCard, //  Ajout de l'icône CreditCard
 } from "lucide-react";
 import { useState } from "react";
 import { StatusBar } from "../status-bar";
@@ -101,7 +101,7 @@ const actions: Action[] = [
     screen: "deposit",
   },
   {
-    id: "cards", // ✅ NOUVEAU : Kat mwen
+    id: "cards", //  NOUVEAU : Kat mwen
     label: "Kat mwen",
     hint: "Kat vityèl ak fizik",
     icon: CreditCard,

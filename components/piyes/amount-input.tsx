@@ -22,7 +22,7 @@ export function AmountInput({
   error,
   hint,
   maxValue,
-  onLimitExceeded, // ✅ Nouvelle prop pour notifier le dépassement
+  onLimitExceeded, //  Nouvelle prop pour notifier le dépassement
   className,
 }: {
   value: string; // raw string avec point décimal (ex. "12500.50")
@@ -33,7 +33,7 @@ export function AmountInput({
   error?: boolean;
   hint?: string;
   maxValue?: number;
-  onLimitExceeded?: () => void; // ✅ Nouvelle prop
+  onLimitExceeded?: () => void; //  Nouvelle prop
   className?: string;
 }) {
   const isLg = size === "lg";
@@ -65,7 +65,7 @@ export function AmountInput({
     return dec !== undefined ? `${formattedInt},${dec}` : formattedInt;
   }
 
-  // ✅ Fonction de validation pour bloquer la saisie si maxValue est dépassé
+  //  Fonction de validation pour bloquer la saisie si maxValue est dépassé
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     let raw = e.target.value.replace(/[^\d,.]/g, "").replace(/\./g, ",");
     const parts = raw.split(",");
@@ -73,10 +73,10 @@ export function AmountInput({
     if (parts[1] && parts[1].length > 2)
       raw = parts[0] + "," + parts[1].slice(0, 2);
 
-    // ✅ Bloquer la saisie si le montant dépasse maxValue
+    //  Bloquer la saisie si le montant dépasse maxValue
     const numericValue = Number(raw.replace(",", "."));
     if (maxValue !== undefined && numericValue > maxValue && raw !== "") {
-      // ✅ Déclencher l'événement de dépassement
+      //  Déclencher l'événement de dépassement
       onLimitExceeded?.();
       return; // Ne rien faire — on bloque la saisie
     }
@@ -134,7 +134,7 @@ export function AmountInput({
               key={q}
               type="button"
               onClick={() => {
-                // ✅ Si le quick amount dépasse maxValue, déclencher l'événement
+                //  Si le quick amount dépasse maxValue, déclencher l'événement
                 if (maxValue !== undefined && q > maxValue) {
                   onLimitExceeded?.();
                   return;

@@ -67,7 +67,7 @@ export function DepositAmountScreen() {
     }
   }, [showLimitAlert]);
 
-  // ✅ Fonction pour gérer le dépassement de limite
+  //  Fonction pour gérer le dépassement de limite
   const handleLimitExceeded = () => {
     setShowLimitAlert(true);
   };
