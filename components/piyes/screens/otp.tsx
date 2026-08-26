@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import { useEffect, useState } from 'react'
 import { MessageSquare } from 'lucide-react'
@@ -7,6 +7,7 @@ import { ScreenHeader } from '../screen-header'
 import { Keypad } from '../keypad'
 import { cn } from '@/lib/utils'
 import { useNav } from '../navigation'
+import { useToast } from '../toast'
 import { currentUser } from '@/lib/data/user'
 import { appConfig } from '@/lib/data/config'
 
@@ -15,9 +16,14 @@ const MAX_ATTEMPTS = 3
 
 export function OtpScreen() {
   const { payload, push } = useNav()
-  const channel = payload.channel === 'email' ? 'imèl' : 'SMS'
+  const { showToast } = useToast()
+  // Canal actif — basculable email ↔ SMS si l'utilisateur n'a rien reçu.
+  const [activeChannel, setActiveChannel] = useState<'email' | 'sms' | undefined>(
+    payload.channel,
+  )
+  const channel = activeChannel === 'email' ? 'imèl' : 'SMS'
   const destination =
-    payload.destination ?? (payload.channel === 'email' ? currentUser.email : currentUser.phone)
+    payload.destination ?? (activeChannel === 'email' ? currentUser.email : currentUser.phone)
 
   const [code, setCode] = useState('')
   const [seconds, setSeconds] = useState(30)
@@ -133,6 +139,30 @@ export function OtpScreen() {
             </button>
           )}
         </div>
+
+        {/* Pa resevwa? — bascule de canal email ↔ SMS (port v0) */}
+        {activeChannel ? (
+          <p className="mt-1 text-center text-xs text-muted-foreground">
+            Toujou pa resevwa?{' '}
+            <button
+              type="button"
+              onClick={() => {
+                const alt = activeChannel === 'email' ? 'sms' : 'email'
+                setActiveChannel(alt)
+                showToast(
+                  alt === 'email'
+                    ? `Kòd la voye sou imèl ou (${currentUser.email}).`
+                    : `Kòd la voye pa SMS (${currentUser.phone}).`,
+                  'info',
+                )
+                setSeconds(30)
+              }}
+              className="font-semibold text-primary hover:underline"
+            >
+              Eseye pa {activeChannel === 'email' ? 'SMS' : 'imèl'}
+            </button>
+          </p>
+        ) : null}
 
         {/* Kod demo — modal test sèlman */}
         <p className="mt-3 rounded-xl bg-secondary px-3 py-2 text-center text-[11px] font-semibold text-muted-foreground">

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { Lock } from 'lucide-react'
 import { Keypad } from './keypad'
+import { ForgotPinSheet } from './forgot-pin-sheet'
 import { verifyPinMock } from '@/lib/data/user'
 import { cn } from '@/lib/utils'
 
@@ -13,6 +14,7 @@ const MAX_ATTEMPTS = 3
  * Sheet de confirmation PIN sécurisée (v0 PinOverlay mode verify) :
  * vérification réelle via /user/pin/verify mock, tentatives limitées,
  * shake sur échec. `onError` reçoit le verrouillage après 3 échecs.
+ * Inclut le chemin « Bliye PIN » (OTP → nouveau PIN) qui poursuit l'action.
  */
 export function SecurePinSheet({
   title = 'Antre kòd sekrè ou',
@@ -32,6 +34,7 @@ export function SecurePinSheet({
   const [shake, setShake] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [checking, setChecking] = useState(false)
+  const [forgotOpen, setForgotOpen] = useState(false)
 
   useEffect(() => {
     if (pin.length !== PIN_LENGTH) return
@@ -102,7 +105,27 @@ export function SecurePinSheet({
           onKey={(d) => !checking && setPin((p) => (p.length < PIN_LENGTH ? p + d : p))}
           onDelete={() => setPin((p) => p.slice(0, -1))}
         />
+        {/* Bliye PIN — récupération OTP puis poursuite de l'action */}
+        <button
+          type="button"
+          onClick={() => setForgotOpen(true)}
+          className="mt-2 w-full py-1.5 text-center text-xs font-semibold text-primary hover:underline"
+        >
+          Bliye kòd ou?
+        </button>
       </div>
+
+      {/* Récupération PIN partagée — onSuccess poursuit la tranzaksyon an */}
+      {forgotOpen ? (
+        <ForgotPinSheet
+          onClose={() => setForgotOpen(false)}
+          onSuccess={(newPin) => {
+            setForgotOpen(false)
+            // Nouveau PIN défini → identité confirmée, on continue l'action.
+            onSuccess(newPin)
+          }}
+        />
+      ) : null}
     </div>
   )
 }

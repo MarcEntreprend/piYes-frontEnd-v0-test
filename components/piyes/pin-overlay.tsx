@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react'
 import { Eye, EyeOff, KeyRound } from 'lucide-react'
 import { Keypad } from './keypad'
-import { verifyPinMock } from '@/lib/data/user'
+import { ForgotPinSheet } from './forgot-pin-sheet'
+import { verifyPinMock, setDemoPin } from '@/lib/data/user'
 import { cn } from '@/lib/utils'
 
 const LENGTH = 4
@@ -36,6 +37,7 @@ export function PinOverlay({
   reason?: string
   onSuccess: (pin: string) => void
   onCancel?: () => void
+  /** Comportement custom du lien forgot. Sinon : flow OTP → nouveau PIN interne. */
   onForgot?: () => void
 }) {
   const [pin, setPin] = useState('')
@@ -45,6 +47,8 @@ export function PinOverlay({
   const [attempts, setAttempts] = useState(0)
   const [lockout, setLockout] = useState(0)
   const [checking, setChecking] = useState(false)
+  // Récupération PIN intégrée (OTP SMS/email/TOTP → nouveau PIN).
+  const [forgotOpen, setForgotOpen] = useState(false)
 
   // Setup : deux passes (création puis confirmation).
   const [phase, setPhase] = useState<'create' | 'confirm'>('create')
@@ -190,7 +194,17 @@ export function PinOverlay({
           >
             Bliye kòd ou?
           </button>
-        ) : null}
+        ) : (
+          // Récupération intégrée — disponible sur tous les écrans de verrouillage.
+          <button
+            type="button"
+            onClick={() => setForgotOpen(true)}
+            disabled={lockout > 0}
+            className="mt-3 py-1 text-sm font-semibold text-primary hover:underline disabled:opacity-40"
+          >
+            Bliye kòd ou?
+          </button>
+        )}
       </div>
 
       {/* Keypad — verrouillé pendant le lockout */}
@@ -219,6 +233,19 @@ export function PinOverlay({
         <div className="absolute inset-x-0 bottom-76 mx-auto w-fit animate-rise rounded-full bg-destructive px-5 py-2.5 text-sm font-bold text-white shadow-xl">
           Twòp tantativ — reeseye nan {lockout}s
         </div>
+      ) : null}
+
+      {/* Récupération PIN : OTP (renvoyable) → nouveau PIN → déverrouillé */}
+      {forgotOpen ? (
+        <ForgotPinSheet
+          onClose={() => setForgotOpen(false)}
+          onSuccess={(newPin) => {
+            setForgotOpen(false)
+            // Le nouveau PIN vient d'être créé : on considère l'identité
+            // vérifiée et on poursuit le flux initial (unlock / verify).
+            onSuccess(newPin)
+          }}
+        />
       ) : null}
     </div>
   )

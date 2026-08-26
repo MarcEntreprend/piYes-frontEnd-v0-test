@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import {
@@ -21,6 +21,7 @@ import { StatusBar } from "../status-bar";
 import { ScreenHeader } from "../screen-header";
 import { PrimaryButton } from "../primary-button";
 import { PinOverlay } from "../pin-overlay";
+import { ForgotPinSheet } from "../forgot-pin-sheet";
 import { Toggle } from "../toggle";
 import { useNav } from "../navigation";
 import { useToast } from "../toast";
@@ -133,12 +134,6 @@ export function SecurityScreen() {
     setMfaOn(false);
     localStorage.setItem("piyes-mfa", "0");
     setMfaBanner("off");
-  };
-
-  /** Bliye PIN : après OTP validé, création directe d'un nouveau PIN. */
-  const forgotPinOtpValidated = () => {
-    setPinStage("setup");
-    showToast("Kòd verifye — kreye yon nouvo PIN kounye a.", "success");
   };
 
   const removePin = () => {
@@ -535,11 +530,15 @@ export function SecurityScreen() {
         />
       ) : null}
 
-      {/* ── Bliye PIN : vérification OTP puis création directe ── */}
+      {/* ── Bliye PIN : OTP (renvoyable) → nouveau PIN, en une feuille ── */}
       {pinStage === "forgot-otp" ? (
-        <ForgotPinOtpSheet
+        <ForgotPinSheet
           onClose={() => setPinStage(null)}
-          onVerified={forgotPinOtpValidated}
+          onSuccess={(newPin) => {
+            setPinStage(null)
+            showToast("Kòd sekrè ou chanje!", "success")
+            void newPin
+          }}
         />
       ) : null}
 
@@ -667,80 +666,4 @@ export function SecurityScreen() {
       ) : null}
     </div>
   );
-}
-
-/** Feuille OTP pour le chemin « Bliye PIN » — démo : mockOtpCodes.resetOtp. */
-function ForgotPinOtpSheet({
-  onClose,
-  onVerified,
-}: {
-  onClose: () => void
-  onVerified: () => void
-}) {
-  const [code, setCode] = useState('')
-  const [error, setError] = useState(false)
-
-  const submit = () => {
-    if (code === mockOtpCodes.resetOtp) {
-      onVerified()
-    } else {
-      setError(true)
-      setCode('')
-    }
-  }
-
-  return (
-    <div className="absolute inset-0 z-50 flex flex-col justify-end">
-      <button
-        type="button"
-        aria-label="Fèmen"
-        onClick={onClose}
-        className="absolute inset-0 bg-foreground/40 backdrop-blur-sm animate-[piyes-rise_0.2s]"
-      />
-      <div className="animate-[piyes-rise_0.3s] relative rounded-t-[2rem] bg-card p-6 pb-8 shadow-2xl">
-        <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-input" />
-        <h2 className="text-lg font-extrabold">Bliye PIN — verifikasyon</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Nou voye yon kòd 6 chif sou imèl ou. Antre l pou reyenstalasyon PIN.
-        </p>
-        <input
-          value={code}
-          onChange={(e) => {
-            setCode(e.target.value.replace(/\D/g, '').slice(0, 6))
-            setError(false)
-          }}
-          onKeyDown={(e) => e.key === 'Enter' && code.length === 6 && submit()}
-          inputMode="numeric"
-          autoFocus
-          placeholder="••••••"
-          className={cn(
-            'mt-4 h-14 w-full rounded-2xl border bg-card text-center font-mono text-2xl font-extrabold tracking-[0.4em] outline-none focus:ring-4',
-            error
-              ? 'border-destructive focus:ring-destructive/12'
-              : 'border-input focus:border-primary focus:ring-primary/12',
-          )}
-        />
-        {error ? (
-          <p className="mt-2 text-xs font-bold text-destructive">
-            Kòd pa kòrèk — eseye ankò.
-          </p>
-        ) : (
-          <p className="mt-2 rounded-xl bg-secondary px-3 py-2 text-center text-xs text-muted-foreground">
-            Mòd demo — kòd la se{' '}
-            <span className="font-mono font-bold text-foreground">
-              {mockOtpCodes.resetOtp}
-            </span>
-          </p>
-        )}
-        <div className="mt-5 space-y-2">
-          <PrimaryButton disabled={code.length !== 6} onClick={submit}>
-            Verifye kòd la
-          </PrimaryButton>
-          <PrimaryButton variant="secondary" onClick={onClose}>
-            Anile
-          </PrimaryButton>
-        </div>
-      </div>
-    </div>
-  )
 }

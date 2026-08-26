@@ -423,12 +423,8 @@ function PiyesShell() {
               mode="unlock"
               reason="Verrouillage auto — inactivité 5 min"
               onSuccess={unlock}
-              onForgot={() =>
-                showToast(
-                  "Yon kod reyajisteman te voye nan imÃ¨l ou (demo).",
-                  "info",
-                )
-              }
+              /* Bliye PIN : flux interne PinOverlay (OTP renvoyable → nouveau
+                 PIN) — le nouveau PIN déverrouille directement. */
             />
           ) : null}
         </div>
