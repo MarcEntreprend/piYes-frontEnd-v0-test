@@ -53,6 +53,7 @@ export function RegisterScreen() {
   const [agree, setAgree] = useState(false)
   const [legalOpen, setLegalOpen] = useState<'terms' | 'privacy' | null>(null)
   const [missingOpen, setMissingOpen] = useState<string[] | null>(null)
+  const [touchX, setTouchX] = useState<number | null>(null)
 
   const emailTaken = useMemo(
     () =>
@@ -95,10 +96,8 @@ export function RegisterScreen() {
       firstName: companyName.trim().length >= 2,
       lastName: repName.trim().length >= 2,
       contact:
-        EMAIL_RE.test(email) &&
-        phone.replace(/\D/g, '').length >= 8 &&
-        !emailTaken &&
-        !phoneTaken,
+        (EMAIL_RE.test(email) && !emailTaken) ||
+        (phone.replace(/\D/g, '').length >= 8 && !phoneTaken),
       password: password.length >= 6,
       confirm: confirm.length > 0 && confirm === password,
       extra: sector.trim().length >= 2 && nif.trim().length >= 5 && address.trim().length >= 3,
@@ -136,8 +135,18 @@ export function RegisterScreen() {
     showToast(`Connecté via ${name}!`, 'success')
   }
 
+  const onTouchStart = (e: React.TouchEvent) => setTouchX(e.touches[0].clientX)
+  const onTouchEnd = (e: React.TouchEvent) => {
+    if (touchX == null) return
+    const dx = e.changedTouches[0].clientX - touchX
+    setTouchX(null)
+    if (Math.abs(dx) < 50) return
+    if (dx < 0 && mode === 'individual') setMode('business')
+    else if (dx > 0 && mode === 'business') setMode('individual')
+  }
+
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="flex h-full min-h-0 flex-col" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
       <StatusBar />
       <ScreenHeader onBack={back} />
 

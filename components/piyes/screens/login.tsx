@@ -24,6 +24,14 @@ import { GoogleLogo, AppleLogo, SocialButton } from '../social-logos'
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const PHONE_RE = /^(\+509)?\d{8}$/
 
+function normalizeIdentifier(val: string): string {
+  if (val.includes('@')) return val.trim().toLowerCase()
+  const digits = val.replace(/[^\d]/g, '')
+  if (digits.startsWith('509') && digits.length === 11) return `+${digits}`
+  if (digits.length === 8) return `+509${digits}`
+  return val.trim()
+}
+
 type Step = 'identifier' | 'password'
 
 export function LoginScreen() {
@@ -36,7 +44,7 @@ export function LoginScreen() {
   const [error, setError] = useState<string | null>(null)
 
   const isEmail = identifier.includes('@')
-  const idValid = isEmail ? EMAIL_RE.test(identifier) : PHONE_RE.test(identifier.replace(/\s/g, ''))
+  const idValid = isEmail ? EMAIL_RE.test(identifier.trim().toLowerCase()) : PHONE_RE.test(identifier.replace(/[\s\-]/g, ''))
 
   const continueToPassword = () => {
     if (!idValid) {
@@ -45,6 +53,24 @@ export function LoginScreen() {
     }
     setError(null)
     setStep('password')
+  }
+
+  const handleBlur = () => {
+    if (identifier.trim() && !idValid) {
+      setError(isEmail ? 'Imèl la pa valid.' : 'Nimewo a dwe gen 8 chif (egz. +509 3441 2288).')
+    }
+  }
+
+  const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    const pasted = e.clipboardData.getData('text')
+    setTimeout(() => {
+      const current = (pasted || identifier).trim()
+      const emailOk = EMAIL_RE.test(current.toLowerCase())
+      const phoneOk = PHONE_RE.test(current.replace(/[\s\-]/g, ''))
+      if (current && !emailOk && !phoneOk) {
+        setError('Idantifyan an pa valid — kole imèl oswa telefòn (+509 8 chif).')
+      }
+    }, 50)
   }
 
   const submit = () => {
@@ -57,9 +83,10 @@ export function LoginScreen() {
       return
     }
     setError(null)
+    const normalized = normalizeIdentifier(identifier)
     push('otp', {
       channel: isEmail ? 'email' : 'sms',
-      destination: identifier,
+      destination: normalized,
     })
   }
 
@@ -115,6 +142,8 @@ export function LoginScreen() {
                       setIdentifier(e.target.value)
                       setError(null)
                     }}
+                    onBlur={handleBlur}
+                    onPaste={handlePaste}
                     inputMode={identifier.includes('@') ? 'email' : 'tel'}
                     autoComplete="username"
                     placeholder="ou@egzanp.com · +509 3441 2288"
@@ -173,7 +202,7 @@ export function LoginScreen() {
 
                 <button
                   type="button"
-                  onClick={() => push('forgot-password')}
+                  onClick={() => push('forgot-password', { destination: identifier })}
                   className="text-sm font-semibold text-primary hover:underline"
                 >
                   Ou bliye modpas?

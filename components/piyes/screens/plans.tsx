@@ -15,7 +15,7 @@ import { formatShortHTG } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 export function PlansScreen() {
-  const { back } = useNav()
+  const { back, reset } = useNav()
   const { showToast } = useToast()
   const [selected, setSelected] = useState<Plan['id']>('mid')
   const [subscribed, setSubscribed] = useState<Plan['id'] | null>('basic')
@@ -28,6 +28,7 @@ export function PlansScreen() {
     setShowPin(false)
     setSubscribed(selected)
     showToast(`Abònman ${plan.name} aktif!`, 'success')
+    setTimeout(() => reset('home'), 800)
   }
 
   const onSubscribe = () => {
@@ -105,6 +106,7 @@ export function PlansScreen() {
                       )}
                     </p>
                   </div>
+                  <p className="mt-1 text-[11px] font-medium italic text-muted-foreground">“{p.tagline}”</p>
                   {p.estimatedValueHTG > 0 && (
                     <p className="mt-0.5 text-[11px] font-medium text-muted-foreground">
                       Valè estime : {formatShortHTG(p.estimatedValueHTG)}

@@ -40,6 +40,8 @@ export function LegalScreen() {
   const type = payload.legalType ?? 'about'
   const page = content[type]
   const Icon = page.Icon
+  const now = new Date()
+  const monthYear = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' }).format(now)
 
   return (
     <div className="flex h-full flex-col">
@@ -61,8 +63,16 @@ export function LegalScreen() {
           ))}
         </div>
 
-        <p className="mt-8 text-xs text-muted-foreground">
-          piYès · vèsyon 1.0.0 · sipò@piyes.ht · +509 2 888 77 66
+        <p className="mt-6 text-xs text-muted-foreground">Dènye mizajou : {monthYear}</p>
+
+        <p className="mt-2 flex flex-wrap gap-2 text-xs text-muted-foreground">
+          <span>piYès · vèsyon 1.0.0</span>
+          <a href="mailto:sipot@piyes.ht" className="font-semibold text-primary hover:underline">
+            sipò@piyes.ht
+          </a>
+          <a href="tel:+50928887766" className="font-semibold text-primary hover:underline">
+            +509 2 888 77 66
+          </a>
         </p>
       </div>
     </div>

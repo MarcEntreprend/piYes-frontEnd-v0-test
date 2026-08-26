@@ -2,6 +2,17 @@
 // Base path: `/api/v1/promotions (GET)
 import type { Promotion } from './types'
 
+export const mockLoyalty = {
+  points: 1250,
+  nextTierPoints: 2000,
+  tier: 'Gold',
+  nextTier: 'Gold',
+  rewards: [
+    { id: 'rw_1', title: '500 HTG kachbak', cost: 2000 },
+    { id: 'rw_2', title: '1 Mois Mid gratis', cost: 3500 },
+  ],
+}
+
 export const mockPromotions: Promotion[] = [
   {
     id: 'promo_001',

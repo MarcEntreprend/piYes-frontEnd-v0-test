@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from 'react'
 import {
   BadgeCheck,
   ShieldCheck,
+  AlertCircle,
   Copy,
   Check,
   ChevronRight,
@@ -77,8 +78,27 @@ export function ProfileInfoScreen() {
   }
 
   const save = async () => {
-    if (pendingOtp || !dirty) return
+    if (pendingOtp) {
+      showToast('Verifye kod la anvan ou anrejistre.', 'error')
+      return
+    }
+    if (!dirty) return
     if (editing && tagUi === 'taken') return
+    if (!draft.fullName.trim()) {
+      showToast('Non konplè obligatwa.', 'error')
+      return
+    }
+    if (draft.tag.trim().length < 4) {
+      showToast('Tag la dwe gen omwen 4 karaktè.', 'error')
+      return
+    }
+    const hasContact =
+      (draft.email.trim().includes('@') && draft.email.includes('.')) ||
+      draft.phone.replace(/\D/g, '').length >= 8
+    if (!hasContact) {
+      showToast('Ajoute omwen yon imèl valid oswa yon telefòn (8 chif).', 'error')
+      return
+    }
     await new Promise((r) => setTimeout(r, 500))
     updateUserMock({ ...draft, tag: normalizeTag(draft.tag) })
     setDraft(snapshot())
@@ -88,8 +108,13 @@ export function ProfileInfoScreen() {
 
   const onDraftChange = (patch: Partial<Draft>) => {
     setDraft((d) => ({ ...d, ...patch }))
-    if (patch.email !== undefined && patch.email !== currentUser.email) requestOtp('email', patch.email)
-    else if (patch.phone !== undefined && patch.phone !== currentUser.phone) requestOtp('phone', patch.phone)
+    if (patch.email !== undefined && patch.email !== currentUser.email) {
+      const v = patch.email.trim()
+      if (v.includes('@') && v.includes('.') && v.length >= 5) requestOtp('email', patch.email)
+    } else if (patch.phone !== undefined && patch.phone !== currentUser.phone) {
+      const digits = patch.phone.replace(/\D/g, '').replace(/^509/, '')
+      if (digits.length >= 8) requestOtp('phone', patch.phone)
+    }
   }
 
   const requestOtp = (field: Exclude<OtpField, null>, value: string) => {
@@ -208,11 +233,26 @@ export function ProfileInfoScreen() {
             <p className="mt-0.5 text-sm text-muted-foreground">{draft.phone}</p>
           </div>
 
-          {/* Verified banner */}
-          <div className="flex items-center gap-2.5 rounded-2xl border border-success/20 bg-success/10 px-4 py-3 text-success">
-            <ShieldCheck className="size-5 shrink-0" />
-            <p className="text-sm font-semibold">Idantite ou verifye</p>
-          </div>
+          {/* Verified banner — conditionnel (V0 conditional banner) */}
+          {currentUser.verified ? (
+            <div className="flex items-center gap-2.5 rounded-2xl border border-success/20 bg-success/10 px-4 py-3 text-success">
+              <ShieldCheck className="size-5 shrink-0" />
+              <p className="text-sm font-semibold">Idantite ou verifye</p>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => push('identity-verification')}
+              className="flex w-full items-center gap-2.5 rounded-2xl border border-primary/20 bg-primary/10 px-4 py-3 text-left text-primary transition active:scale-[0.98]"
+            >
+              <AlertCircle className="size-5 shrink-0" />
+              <span className="flex-1">
+                <span className="block text-sm font-bold">Idantite ou poko verifye</span>
+                <span className="block text-xs opacity-80">Verifye kounye a — 2 min</span>
+              </span>
+              <ChevronRight className="size-4 shrink-0" />
+            </button>
+          )}
 
           {/* Account number */}
           <button
@@ -468,6 +508,8 @@ function snapshot(): Draft {
     email: currentUser.email,
     address: currentUser.address ?? '',
     nationality: currentUser.nationality ?? '',
+    dob: currentUser.dob ?? '',
+    nif: currentUser.nif ?? '',
   }
 }
 

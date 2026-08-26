@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import {
   Mail,
+  Phone,
   Lock,
   Eye,
   EyeOff,
@@ -18,16 +19,25 @@ import { useToast } from '../toast'
 import { cn } from '@/lib/utils'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const PHONE_RE = /^(\+509)?\d{8}$/
 const OTP_LEN = 6
+
+function normalizeIdentifier(val: string): string {
+  if (val.includes('@')) return val.trim().toLowerCase()
+  const digits = val.replace(/[^\d]/g, '')
+  if (digits.startsWith('509') && digits.length === 11) return `+${digits}`
+  if (digits.length === 8) return `+509${digits}`
+  return val.trim()
+}
 
 type Step = 'identifier' | 'otp' | 'reset' | 'done'
 
 /** Flow v0 : identifiant -> OTP 6 chif -> nouvo modpas + konfime -> siksè (auto-login). */
 export function ForgotPasswordScreen() {
-  const { replace, reset } = useNav()
+  const { payload, replace, reset } = useNav()
   const { showToast } = useToast()
   const [step, setStep] = useState<Step>('identifier')
-  const [email, setEmail] = useState('')
+  const [identifier, setIdentifier] = useState(payload.destination ?? '')
   const [otp, setOtp] = useState('')
   const [resend, setResend] = useState(30)
   const [pwd, setPwd] = useState('')
@@ -43,14 +53,18 @@ export function ForgotPasswordScreen() {
   }, [step, resend])
 
   const sendCode = () => {
-    if (!EMAIL_RE.test(email)) {
-      setError('Antre yon imèl valid.')
+    const isEmail = identifier.includes('@')
+    const valid = isEmail ? EMAIL_RE.test(identifier.trim().toLowerCase()) : PHONE_RE.test(identifier.replace(/[\s\-]/g, ''))
+    if (!valid) {
+      setError(isEmail ? 'Antre yon imèl valid.' : 'Nimewo a dwe gen 8 chif.')
       return
     }
     setError(null)
     setStep('otp')
     setResend(30)
-    showToast('Kod reyajisteman voye nan imèl ou.', 'info')
+    const dest = normalizeIdentifier(identifier)
+    setIdentifier(dest)
+    showToast(isEmail ? 'Kod reyajisteman voye nan imèl ou.' : 'Kod voye via SMS.', 'info')
   }
 
   const verifyOtp = () => {
@@ -102,12 +116,12 @@ export function ForgotPasswordScreen() {
           ))}
         </div>
 
-        {/* ------------------------------------------------ Identifier */}
+        {/* ------------------------------------------------ Identifier — imèl OU telefòn (V0: identifier) */}
         {step === 'identifier' ? (
           <>
             <h1 className="mt-6 text-2xl font-extrabold">Bliye modpas?</h1>
             <p className="mt-1 text-muted-foreground">
-              Antre imèl ou — n ap voye yon kod pou reyajiste l.
+              Antre imèl ou oswa telefòn ou — n ap voye yon kod pou reyajiste l.
             </p>
             <div
               className={cn(
@@ -117,22 +131,26 @@ export function ForgotPasswordScreen() {
                   : 'border-input focus-within:border-primary focus-within:ring-primary/12',
               )}
             >
-              <Mail className="size-5 shrink-0 text-muted-foreground" strokeWidth={2} />
+              {identifier.includes('@') ? (
+                <Mail className="size-5 shrink-0 text-muted-foreground" strokeWidth={2} />
+              ) : (
+                <Phone className="size-5 shrink-0 text-muted-foreground" strokeWidth={2} />
+              )}
               <input
                 autoFocus
-                type="email"
-                inputMode="email"
-                value={email}
+                type="text"
+                inputMode={identifier.includes('@') ? 'email' : 'tel'}
+                value={identifier}
                 onChange={(e) => {
-                  setEmail(e.target.value)
+                  setIdentifier(e.target.value)
                   setError(null)
                 }}
-                placeholder="ou@egzanp.com"
+                placeholder="ou@egzanp.com · +509 3441 2288"
                 className="h-14 w-full bg-transparent font-medium outline-none placeholder:text-muted-foreground/60"
               />
             </div>
             {error ? <p className="mt-2 text-xs font-semibold text-destructive">{error}</p> : null}
-            <PrimaryButton className="mt-5" disabled={!email.trim()} onClick={sendCode}>
+            <PrimaryButton className="mt-5" disabled={!identifier.trim()} onClick={sendCode}>
               Voye kòd la
             </PrimaryButton>
           </>
@@ -144,7 +162,7 @@ export function ForgotPasswordScreen() {
             <h1 className="mt-6 text-2xl font-extrabold">Antre kòd la</h1>
             <p className="mt-1 text-muted-foreground">
               Nou voye yon kod 6 chif sou{' '}
-              <span className="font-semibold text-foreground">{email}</span>.
+              <span className="font-semibold text-foreground">{identifier}</span>.
             </p>
 
             <input

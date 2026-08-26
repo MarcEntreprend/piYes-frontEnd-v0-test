@@ -13,6 +13,7 @@ import {
   Ban,
   Users,
   X,
+  Search,
 } from "lucide-react";
 import { StatusBar } from "../status-bar";
 import { ScreenHeader } from "../screen-header";
@@ -20,6 +21,7 @@ import { PrimaryButton } from "../primary-button";
 import { Toggle } from "../toggle";
 import { useToast } from "../toast";
 import { mockPrivacySettings } from "@/data";
+import { contacts } from "@/lib/data/contacts";
 import { cn } from "@/lib/utils";
 
 type Audience = "everyone" | "non_contacts" | "specifics";
@@ -74,6 +76,8 @@ export function PrivacySettingsScreen() {
   const [visibility, setVisibility] = useState<Visibility>(saved.visibility);
   const [blocked, setBlocked] = useState<string[]>(saved.blocked);
   const [blockInput, setBlockInput] = useState("");
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [pickerQuery, setPickerQuery] = useState("");
   const [savedFlag, setSaved] = useState(false);
 
   const toggleList: {
@@ -232,11 +236,20 @@ export function PrivacySettingsScreen() {
             </div>
           </section>
 
-          {/* Blocage d'entités */}
+          {/* Blocage d'entités — picker contacts (V0: searchModal) + input */}
           <section>
-            <p className="mb-2 px-1 text-xs font-bold uppercase tracking-wide text-destructive">
-              Bloke ({blocked.length})
-            </p>
+            <div className="mb-2 flex items-center justify-between px-1">
+              <p className="text-xs font-bold uppercase tracking-wide text-destructive">
+                Bloke ({blocked.length})
+              </p>
+              <button
+                type="button"
+                onClick={() => setPickerOpen(true)}
+                className="flex items-center gap-1 rounded-full bg-destructive/10 px-2.5 py-1 text-[11px] font-bold text-destructive"
+              >
+                <Search className="size-3" /> Chwazi kontak
+              </button>
+            </div>
             <div className="rounded-2xl border border-border/70 bg-card p-4 shadow-sm">
               <label className="flex h-12 items-center gap-2 rounded-xl border border-input bg-background px-3 focus-within:border-destructive">
                 <Ban className="size-4 shrink-0 text-muted-foreground" />
@@ -302,6 +315,54 @@ export function PrivacySettingsScreen() {
           </PrimaryButton>
         </div>
       </div>
+
+      {/* Picker contacts ciblé — data/contacts.ts */}
+      {pickerOpen ? (
+        <div className="absolute inset-0 z-50 flex items-end">
+          <button type="button" aria-label="Fèmen" onClick={() => setPickerOpen(false)} className="absolute inset-0 bg-foreground/40 backdrop-blur-sm" />
+          <div className="relative max-h-[70%] w-full overflow-hidden rounded-t-[2rem] bg-card shadow-2xl">
+            <div className="mx-auto mt-3 h-1.5 w-10 rounded-full bg-input" />
+            <div className="p-5">
+              <h3 className="text-lg font-extrabold">Bloke yon kontak</h3>
+              <label className="mt-3 flex h-11 items-center gap-2 rounded-xl border border-input bg-background px-3 focus-within:border-primary">
+                <Search className="size-4 text-muted-foreground" />
+                <input value={pickerQuery} onChange={(e) => setPickerQuery(e.target.value)} placeholder="Chèche non oswa tag…" className="h-full w-full bg-transparent text-sm outline-none" />
+              </label>
+              <div className="mt-3 max-h-64 space-y-1 overflow-y-auto no-scrollbar">
+                {contacts
+                  .filter((c) => pickerQuery.trim() === '' || c.name.toLowerCase().includes(pickerQuery.toLowerCase()) || c.tag.toLowerCase().includes(pickerQuery.toLowerCase()))
+                  .map((c) => {
+                    const tag = c.tag.startsWith('@') ? c.tag : `@${c.tag}`
+                    const already = blocked.includes(tag)
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        disabled={already}
+                        onClick={() => {
+                          if (!already) setBlocked((b) => [...b, tag])
+                          setPickerOpen(false)
+                          setPickerQuery('')
+                        }}
+                        className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left hover:bg-secondary disabled:opacity-40"
+                      >
+                        <span className="flex size-9 items-center justify-center rounded-full bg-secondary text-xs font-bold">{c.initials}</span>
+                        <span className="flex-1">
+                          <span className="block text-sm font-bold leading-tight">{c.name}</span>
+                          <span className="block text-xs text-muted-foreground">{tag}</span>
+                        </span>
+                        {already ? <span className="text-xs font-bold text-destructive">Bloke</span> : null}
+                      </button>
+                    )
+                  })}
+              </div>
+              <button type="button" onClick={() => setPickerOpen(false)} className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-secondary py-3 text-sm font-bold">
+                <X className="size-4" /> Fèmen
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

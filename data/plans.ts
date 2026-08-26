@@ -7,6 +7,7 @@ export type Plan = {
   priceHTG: number // par mois
   estimatedValueHTG: number
   benefits: string[]
+  tagline: string
   popular?: boolean
 }
 
@@ -16,6 +17,7 @@ export const mockPlans: Plan[] = [
     name: 'Basic',
     priceHTG: 0,
     estimatedValueHTG: 0,
+    tagline: 'Commencez gratuitement. Aucun engagement.',
     benefits: [
       'Voye / resevwa san frè',
       'Rechaj telefòn',
@@ -27,6 +29,7 @@ export const mockPlans: Plan[] = [
     name: 'Low',
     priceHTG: 150,
     estimatedValueHTG: 250,
+    tagline: 'Idéal pour ceux qui transfèrent régulièrement.',
     benefits: ['Tout sa Basic genyen', 'Kat vityèl (2)', 'Rapò mwa PDF', 'Sipò priyorite'],
   },
   {
@@ -34,6 +37,7 @@ export const mockPlans: Plan[] = [
     name: 'Mid',
     priceHTG: 400,
     estimatedValueHTG: 700,
+    tagline: 'Pour les utilisateurs actifs et les pros du quotidien.',
     benefits: [
       'Tout sa Low genyen',
       'Kat vityèl (5)',
@@ -47,6 +51,7 @@ export const mockPlans: Plan[] = [
     name: 'High',
     priceHTG: 1000,
     estimatedValueHTG: 1800,
+    tagline: "L'expérience piYès ultime, sans compromis.",
     benefits: [
       'Tout sa Mid genyen',
       'Kat vityèl ilimite',

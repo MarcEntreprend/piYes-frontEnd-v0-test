@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { MessageSquare, Phone, Mail, ChevronDown, Search, Bot } from 'lucide-react'
 
 import { useScrollRestore } from '@/lib/scroll-restore'
@@ -46,11 +46,32 @@ const faqs = [
 const categories = ['Tout', 'Peman', 'Sekirite', 'Kont'] as const
 
 export function HelpCenterScreen() {
-  const { push } = useNav()
+  const { push, payload } = useNav()
   const [query, setQuery] = useState('')
   const [cat, setCat] = useState<(typeof categories)[number]>('Tout')
   const [openIdx, setOpenIdx] = useState<number | null>(null)
   const [chatOpen, setChatOpen] = useState(false)
+  const [highlighted, setHighlighted] = useState<string | null>(null)
+
+  // Deep-link scroll+highlight — V0 ?scroll=faq-2 parity via payload.highlightId
+  useEffect(() => {
+    const target = payload.highlightId
+    if (!target) return
+    // Assure visibilité si filtre/catégorie cachait la cible
+    setCat('Tout')
+    setQuery('')
+    const t = setTimeout(() => {
+      const el = document.getElementById(target)
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        setHighlighted(target)
+        const idx = faqs.findIndex((_, fi) => `faq-${fi}` === target)
+        if (idx >= 0) setOpenIdx(idx)
+        setTimeout(() => setHighlighted(null), 3000)
+      }
+    }, 350)
+    return () => clearTimeout(t)
+  }, [payload.highlightId])
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -121,9 +142,13 @@ export function HelpCenterScreen() {
         <div className="overflow-hidden rounded-2xl bg-card ring-1 ring-border">
           {filtered.map((f, i) => {
             const open = openIdx === i
+            const fid = `faq-${faqs.indexOf(f)}`
+            const isHl = highlighted === fid
             return (
               <div
                 key={f.q}
+                id={fid}
+                className={cn('transition-all', isHl && 'ring-2 ring-primary/30 bg-primary/5')}
                 style={{ borderTop: i === 0 ? undefined : '1px solid var(--color-border)' }}
               >
                 <button

@@ -53,6 +53,8 @@ export function ContactDetailScreen() {
   )
   const [editing, setEditing] = useState(false)
   const [editName, setEditName] = useState(contact?.name ?? '')
+  const [editTag, setEditTag] = useState(contact?.tag ?? '')
+  const [editEmail, setEditEmail] = useState('')
   const [editPhone, setEditPhone] = useState(contact?.phone ?? '')
   const [showDelete, setShowDelete] = useState(false)
 
@@ -72,6 +74,7 @@ export function ContactDetailScreen() {
   const withContact = transactions.filter(
     (tx) => tx.counterpartyTag === contact.tag || tx.title === contact.name,
   )
+  const lastInteraction = [...withContact].sort((a, b) => new Date(b.dateISO).getTime() - new Date(a.dateISO).getTime())[0]
 
   const doFavorite = () => {
     const fav = toggleFavorite(contact.id)
@@ -80,8 +83,19 @@ export function ContactDetailScreen() {
   }
 
   const saveEdit = () => {
-    updateContact(contact.id, { name: editName.trim() || contact.name, phone: editPhone })
+    const cleanTag = editTag.trim().startsWith('@') ? editTag.trim() : `@${editTag.trim()}`
+    const validTag = cleanTag.length >= 4 ? cleanTag.toLowerCase().replace(/[^a-z0-9_@]/g, '') : contact.tag
+    if (editEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(editEmail.trim())) {
+      showToast('Imèl la pa valid.', 'error')
+      return
+    }
+    if (editPhone && editPhone.replace(/\D/g, '').length < 8) {
+      showToast('Telefòn lan dwe gen 8 chif.', 'error')
+      return
+    }
+    updateContact(contact.id, { name: editName.trim() || contact.name, tag: validTag, phone: editPhone })
     contact.name = editName.trim() || contact.name
+    contact.tag = validTag
     contact.phone = editPhone
     setEditing(false)
     showToast('Kontak la mete ajou!', 'success')
@@ -126,24 +140,58 @@ export function ContactDetailScreen() {
             ) : (
               <h1 className="mt-3 text-xl font-extrabold">{contact.name}</h1>
             )}
-            <p className="text-sm font-semibold text-primary">{contact.tag}</p>
-            {!isManual && !contact.phone ? null : editing ? (
-              <input
-                value={editPhone}
-                onChange={(e) => setEditPhone(e.target.value)}
-                placeholder="+509 …"
-                inputMode="tel"
-                className="mt-2 h-11 w-52 rounded-xl border border-border/70 bg-card px-3 text-center text-sm font-medium outline-none shadow-sm focus:border-primary focus:ring-4 focus:ring-primary/12"
-              />
-            ) : contact.phone ? (
-              <p className="mt-1 text-sm text-muted-foreground">{contact.phone}</p>
-            ) : null}
+            {editing ? (
+              <>
+                <input
+                  value={editTag}
+                  onChange={(e) => setEditTag(e.target.value)}
+                  placeholder="@tag"
+                  className="mt-2 h-11 w-52 rounded-xl border border-border/70 bg-card px-3 text-center text-sm font-semibold text-primary outline-none shadow-sm focus:border-primary focus:ring-4 focus:ring-primary/12"
+                />
+                <input
+                  value={editEmail}
+                  onChange={(e) => setEditEmail(e.target.value)}
+                  placeholder="imèl@egzanp.com"
+                  inputMode="email"
+                  className="mt-2 h-11 w-52 rounded-xl border border-border/70 bg-card px-3 text-center text-sm font-medium outline-none shadow-sm focus:border-primary focus:ring-4 focus:ring-primary/12"
+                />
+                <input
+                  value={editPhone}
+                  onChange={(e) => setEditPhone(e.target.value)}
+                  placeholder="+509 …"
+                  inputMode="tel"
+                  className="mt-2 h-11 w-52 rounded-xl border border-border/70 bg-card px-3 text-center text-sm font-medium outline-none shadow-sm focus:border-primary focus:ring-4 focus:ring-primary/12"
+                />
+              </>
+            ) : (
+              <>
+                <p className="text-sm font-semibold text-primary">{contact.tag}</p>
+                {contact.phone ? <p className="mt-1 text-sm text-muted-foreground">{contact.phone}</p> : null}
+              </>
+            )}
             {isManual && !editing && (
               <span className="mt-2 rounded-full bg-secondary/60 px-2.5 py-1 text-[11px] font-bold text-muted-foreground">
                 Kontak manyèl · pa yon itilizatè piYès
               </span>
             )}
           </div>
+
+          {/* Dernière interaction — V0: lastTransactionDate */}
+          {!editing && (
+            <div className="flex items-center gap-3 rounded-2xl border border-border/70 bg-card px-4 py-3 shadow-sm">
+              <span className="flex size-9 items-center justify-center rounded-xl bg-secondary">
+                <CalendarClock className="size-4.5" strokeWidth={2.1} />
+              </span>
+              <div className="flex-1">
+                <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Dènye entèraksyon</p>
+                <p className="text-sm font-semibold">
+                  {lastInteraction
+                    ? new Date(lastInteraction.dateISO).toLocaleDateString('fr-HT', { day: 'numeric', month: 'long', year: 'numeric' })
+                    : 'Okenn entèraksyon'}
+                </p>
+              </div>
+            </div>
+          )}
 
           {/* Actions */}
           {!editing && (

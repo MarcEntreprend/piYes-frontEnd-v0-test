@@ -3,7 +3,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { Smartphone, Check, Landmark, AlertTriangle } from 'lucide-react'
+import { Smartphone, Check, Landmark, AlertTriangle, Search, User, X } from 'lucide-react'
 import { StatusBar } from '../status-bar'
 import { ScreenHeader } from '../screen-header'
 import { AmountInput } from '../amount-input'
@@ -18,6 +18,7 @@ import { recordTransaction } from '@/lib/data/transactions'
 import { appConfig } from '@/lib/data/config'
 import { mobileOperators } from '@/lib/data/international'
 import { currentUser, updateUserMock } from '@/lib/data/user'
+import { contacts } from '@/lib/data/contacts'
 import { formatShortHTG } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
@@ -35,6 +36,8 @@ export function MobileRechargeScreen() {
   const [failed, setFailed] = useState<string | null>(null)
   const [receipt, setReceipt] = useState<string | null>(null)
   const [receiptTxId, setReceiptTxId] = useState<string | null>(null)
+  const [showPicker, setShowPicker] = useState(false)
+  const [pickerQuery, setPickerQuery] = useState('')
 
   const digits = phone.replace(/\D/g, '').slice(-8)
   const prefix = digits.slice(0, 2)
@@ -128,9 +131,30 @@ export function MobileRechargeScreen() {
         <div className="mx-auto w-full max-w-md space-y-5 pt-2">
           {/* Phone + operator detection */}
           <section>
-            <p className="mb-2 px-1 text-xs font-bold uppercase tracking-wide text-muted-foreground">
-              Nimewo telefòn
-            </p>
+            <div className="mb-2 flex items-center justify-between px-1">
+              <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                Nimewo telefòn
+              </p>
+              <div className="flex gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setShowPicker(true)}
+                  className="flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-[11px] font-bold transition active:scale-95"
+                >
+                  <Search className="size-3" /> Chwazi kontak
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (currentUser.phone) setPhone(currentUser.phone)
+                  }}
+                  disabled={!currentUser.phone}
+                  className="flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-bold text-primary transition active:scale-95 disabled:opacity-40"
+                >
+                  <User className="size-3" /> Pou mwen
+                </button>
+              </div>
+            </div>
             <div className="rounded-2xl border border-border/70 bg-card p-3 shadow-sm">
               <div className="flex items-center gap-3">
                 <Smartphone className="size-5 shrink-0 text-muted-foreground" strokeWidth={2.2} />
@@ -330,6 +354,57 @@ export function MobileRechargeScreen() {
           onClose={() => setShowPin(false)}
           onError={(m) => showToast(m, 'error')}
         />
+      ) : null}
+
+      {/* Contact picker — data/contacts.ts */}
+      {showPicker ? (
+        <div className="absolute inset-0 z-50 flex items-end">
+          <button type="button" aria-label="Fèmen" onClick={() => setShowPicker(false)} className="absolute inset-0 bg-foreground/40 backdrop-blur-sm" />
+          <div className="relative max-h-[70%] w-full overflow-hidden rounded-t-[2rem] bg-card shadow-2xl">
+            <div className="mx-auto mt-3 h-1.5 w-10 rounded-full bg-input" />
+            <div className="p-5">
+              <h3 className="text-lg font-extrabold">Chwazi yon kontak</h3>
+              <label className="mt-3 flex h-11 items-center gap-2 rounded-xl border border-input bg-background px-3 focus-within:border-primary">
+                <Search className="size-4 text-muted-foreground" />
+                <input
+                  value={pickerQuery}
+                  onChange={(e) => setPickerQuery(e.target.value)}
+                  placeholder="Chèche non oswa tag…"
+                  className="h-full w-full bg-transparent text-sm outline-none"
+                />
+              </label>
+              <div className="mt-3 max-h-64 space-y-1 overflow-y-auto no-scrollbar">
+                {contacts
+                  .filter((c) => c.phone && (pickerQuery.trim() === '' || c.name.toLowerCase().includes(pickerQuery.toLowerCase()) || c.tag.toLowerCase().includes(pickerQuery.toLowerCase())))
+                  .map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => {
+                        setPhone(c.phone)
+                        setShowPicker(false)
+                        setPickerQuery('')
+                        setMismatchConfirm(false)
+                      }}
+                      className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left hover:bg-secondary active:bg-muted"
+                    >
+                      <span className="flex size-9 items-center justify-center rounded-full bg-secondary text-xs font-bold">{c.initials}</span>
+                      <span className="flex-1">
+                        <span className="block text-sm font-bold leading-tight">{c.name}</span>
+                        <span className="block text-xs text-muted-foreground">{c.tag} · {c.phone}</span>
+                      </span>
+                    </button>
+                  ))}
+                {contacts.filter((c) => c.phone && (pickerQuery.trim() === '' || c.name.toLowerCase().includes(pickerQuery.toLowerCase()) || c.tag.toLowerCase().includes(pickerQuery.toLowerCase()))).length === 0 ? (
+                  <p className="py-8 text-center text-sm text-muted-foreground">Pa gen kontak.</p>
+                ) : null}
+              </div>
+              <button type="button" onClick={() => setShowPicker(false)} className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-secondary py-3 text-sm font-bold">
+                <X className="size-4" /> Fèmen
+              </button>
+            </div>
+          </div>
+        </div>
       ) : null}
     </div>
   )
