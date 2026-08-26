@@ -38,7 +38,7 @@ type HubItem = Action | (Action & { onPaste: () => void })
 // Hub actions — every piYès flow reachable from one place, like KeysManagement.
 const actions: Action[] = [
   { id: 'send', label: 'Voye lajan', hint: 'Kontak oswa tag', icon: ArrowUpRight, screen: 'send' },
-  { id: 'receive', label: 'Resevwa', hint: 'QR kòd ou', icon: ArrowDownLeft, screen: 'receive' },
+  { id: 'receive', label: 'Resevwa', hint: 'QR kòd ou', icon: ArrowDownLeft, screen: 'my-qr-code' },
   { id: 'scan', label: 'Peye QR', hint: 'Eskane yon kòd', icon: QrCode, screen: 'scan' },
   { id: 'recharge', label: 'Rechaj', hint: 'Minit telefòn', icon: Smartphone, screen: 'mobile-recharge' },
   { id: 'deposit', label: 'Depoze', hint: 'Mete lajan', icon: Plus, screen: 'deposit' },

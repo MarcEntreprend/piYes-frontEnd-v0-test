@@ -87,7 +87,7 @@ export function ProfileScreen() {
           to: "security",
         },
         { icon: CreditCard, label: "Bank ak MonCash", to: "wallet" },
-        { icon: QrCode, label: "Kòd QR mwen", to: "receive" },
+        { icon: QrCode, label: "Kòd QR mwen", to: "my-qr-code" },
         { icon: UserCheck, label: "Verifye idantite", to: "identity-verification" },
         { icon: KeyRound, label: "Kle API", to: "keys-management" },
         { icon: Users, label: "Kontak", to: "contacts" },

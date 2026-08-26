@@ -28,10 +28,10 @@ import { HomeScreen } from './screens/home'
 import { ActivityScreen } from './screens/activity'
 import { WalletScreen } from './screens/wallet'
 import { ProfileScreen } from './screens/profile'
+import { MyQRCodeScreen } from './screens/my-qr-code'
 import { SendScreen } from './screens/send'
 import { SendAmountScreen } from './screens/send-amount'
 import { SendSuccessScreen } from './screens/send-success'
-import { ReceiveScreen } from './screens/receive'
 import { ScanScreen } from './screens/scan'
 import { TransactionScreen } from './screens/transaction'
 import { NotificationsScreen } from './screens/notifications'
@@ -86,10 +86,9 @@ const SCREENS: Record<ScreenName, React.ComponentType> = {
   activity: ActivityScreen,
   wallet: WalletScreen,
   profile: ProfileScreen,
-  send: SendScreen,
+  send: MyQRCodeScreen,
   'send-amount': SendAmountScreen,
   'send-success': SendSuccessScreen,
-  receive: ReceiveScreen,
   scan: ScanScreen,
   transaction: TransactionScreen,
   notifications: NotificationsScreen,
@@ -130,6 +129,7 @@ const SCREENS: Record<ScreenName, React.ComponentType> = {
   legal: LegalScreen,
   settings: SettingsScreen,
   'profile-info': ProfileInfoScreen,
+  'my-qr-code': MyQRCodeScreen,
 }
 
 type StackEntry = { screen: ScreenName; payload: NavPayload; key: number }
@@ -334,12 +334,12 @@ function PiyesShell() {
     () =>
       locked
         ? {
-            ...nav,
-            push: () => {},
-            replace: () => {},
-            back: () => {},
-            goTab: () => {},
-          }
+          ...nav,
+          push: () => { },
+          replace: () => { },
+          back: () => { },
+          goTab: () => { },
+        }
         : nav,
     [nav, locked],
   )

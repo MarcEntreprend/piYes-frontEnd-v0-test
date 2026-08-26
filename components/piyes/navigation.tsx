@@ -20,7 +20,7 @@ export type ScreenName =
   | 'send'
   | 'send-amount'
   | 'send-success'
-  | 'receive'
+  | 'my-qr-code'
   | 'scan'
   | 'transaction'
   | 'notifications'
@@ -61,6 +61,7 @@ export type ScreenName =
   | 'legal'
   | 'settings'
   | 'profile-info'
+  | 'my-qr-code'
 
 export type NavPayload = {
   contact?: Contact

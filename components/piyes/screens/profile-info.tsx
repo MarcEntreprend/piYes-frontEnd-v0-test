@@ -374,7 +374,7 @@ export function ProfileInfoScreen() {
             <div className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm">
               {[
                 { label: 'Verifye idantite', to: 'identity-verification' as const },
-                { label: 'Kòd QR mwen', to: 'receive' as const },
+                { label: 'Kòd QR mwen', to: 'my-qr-code' as const },
                 { label: 'Sekirite ak kòd sekrè', to: 'security' as const },
               ].map((row, i) => (
                 <button
