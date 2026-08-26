@@ -18,7 +18,7 @@ import { ScreenHeader } from '../screen-header'
 import { PrimaryButton } from '../primary-button'
 import { useNav } from '../navigation'
 import { copyText } from '@/lib/clipboard'
-import { scheduledPayments } from '@/lib/data/scheduler'
+import { scheduledPayments, removeScheduledPayment, updateScheduledPaymentStatus } from '@/lib/data/scheduler'
 import { mockScheduledQrRegenerated } from '@/data'
 import { formatShortHTG } from '@/lib/format'
 import type { ScheduledPaymentView } from '@/lib/types'
@@ -253,13 +253,20 @@ export function SchedulerDetailScreen() {
             </PrimaryButton>
           ) : null}
           {payment.status !== 'CANCELLED' && payment.status !== 'EXECUTED' ? (
-            <PrimaryButton variant="secondary" onClick={() => setPayment((p) => (p ? { ...p, status: 'CANCELLED' } : p))}>
+            <PrimaryButton variant="secondary" onClick={() => {
+              setPayment((p) => (p ? { ...p, status: 'CANCELLED' } : p))
+              if (payment) updateScheduledPaymentStatus(payment.id, 'CANCELLED')
+            }}>
               Anile peman an
             </PrimaryButton>
           ) : null}
           <button
             type="button"
-            onClick={back}
+            onClick={() => {
+              // DELETE /scheduler/{id} — retire du store (persiste en session).
+              if (payment) removeScheduledPayment(payment.id)
+              back()
+            }}
             className="w-full py-2 text-center text-sm font-semibold text-destructive hover:underline"
           >
             Efase peman sa a

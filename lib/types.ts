@@ -58,7 +58,6 @@ export type {
   ApiHealth,
   ParsedTransaction,
   AppConfig,
-  NotificationPrefs,
 } from '@/data'
 
 // ----------------------------------------------------------- View model types
@@ -75,9 +74,12 @@ export type User = {
   verified: boolean
   accountNumber?: string
   balanceHTG: number
+  pinHash?: string // hash du PIN (null = pas encore créé)
   // Champs profil éditables (POST /user/profile)
   address?: string
   nationality?: string
+  dob?: string
+  nif?: string
 }
 
 export type TransactionType = 'send' | 'receive' | 'deposit' | 'withdraw' | 'payment'
@@ -96,6 +98,7 @@ export type Transaction = {
   dateISO: string
   reference: string
   intl?: boolean // virement international (filtre History)
+  accountId?: string // compte lié concerné (BankHistory)
 }
 
 export type Contact = {
@@ -128,14 +131,7 @@ export type BankOption = {
   logoColor: string
 }
 
-export type AppNotification = {
-  id: string
-  icon: 'money-in' | 'money-out' | 'security' | 'info'
-  title: string
-  body: string
-  timeLabel: string
-  unread: boolean
-}
+export type { AppNotification, NotificationPrefs } from '@/data'
 
 export type ScheduledPaymentView = {
   id: string

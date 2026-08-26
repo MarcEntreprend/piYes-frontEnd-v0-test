@@ -5,6 +5,7 @@ import {
   mockBankTransactions,
   mockWithdrawAgents,
 } from '@/data'
+import { transactions as liveTransactions } from '@/lib/data/transactions'
 // Haitian banks + MonCash available for linking.
 // Sourced exclusively from /data (banks domain).
 export const bankOptions: BankOption[] = mockBanksAvailable.map((b) => ({
@@ -30,9 +31,32 @@ export const linkedAccounts: LinkedAccount[] = mockLinkedAccounts.map((a) => ({
 // Agents / ATM pour le retrait cash — sourced exclusively from /data.
 export const withdrawAgents = mockWithdrawAgents
 
-// Transactions of a linked bank account — sourced exclusively from /data.
+// ---------------------------------- soldes mutables + code de retrait
+
+/** Débite un compte lié (montant en HTG positif). Retourne false si solde insuffisant. */
+export function debitLinkedAccount(id: string, amountHTG: number): boolean {
+  const a = linkedAccounts.find((x) => x.id === id)
+  if (!a || a.balanceHTG == null || a.balanceHTG < amountHTG) return false
+  a.balanceHTG -= amountHTG
+  return true
+}
+
+/** Crédite un compte lié (montant en HTG positif). */
+export function creditLinkedAccount(id: string, amountHTG: number) {
+  const a = linkedAccounts.find((x) => x.id === id)
+  if (a && a.balanceHTG != null) a.balanceHTG += amountHTG
+}
+
+// TODO(backend): générer + signer côté serveur (POST /transactions/withdraw).
+export function generateWithdrawCode(): string {
+  return `PY-WD-${Math.random().toString(36).slice(2, 6).toUpperCase()}`
+}
+
+// Transactions of a linked bank account — mocks + opérations live
+// (interbank/intl/deposit enregistrées avec accountId) pour rester cohérent
+// avec History après une transaction réelle.
 export function bankTransactions(accountId: string): Transaction[] {
-  return mockBankTransactions
+  const fromMocks: Transaction[] = mockBankTransactions
     .filter((t) => t.accountId === accountId)
     .map((t) => ({
       id: t.id,
@@ -46,6 +70,12 @@ export function bankTransactions(accountId: string): Transaction[] {
       dateISO: t.date,
       reference: t.reference ?? '',
     }))
+
+  const fromLive = liveTransactions.filter((t) => t.accountId === accountId)
+
+  return [...fromMocks, ...fromLive].sort(
+    (a, b) => +new Date(b.dateISO) - +new Date(a.dateISO),
+  )
 }
 
 function mapBankType(

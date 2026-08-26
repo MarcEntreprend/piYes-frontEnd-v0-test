@@ -26,6 +26,7 @@ import { AiSupportChat } from '../ai-support-chat'
 import { useNav } from '../navigation'
 import { useToast } from '../toast'
 import { copyText } from '@/lib/clipboard'
+import { appConfig } from '@/lib/data/config'
 import { secondaryKeys } from '@/lib/data/user'
 import { parseAiMessage } from '@/lib/data/ai'
 import type { Contact, ParsedTransaction, SecondaryKey } from '@/lib/types'
@@ -661,12 +662,21 @@ function OtpSheet({
   onClose: () => void
 }) {
   const [code, setCode] = useState('')
+  const [otpError, setOtpError] = useState(false)
   const channel = target.type === 'phone' ? 'SMS' : 'imèl'
 
   useEffect(() => {
     if (code.length === 6) {
-      const t = setTimeout(onVerified, 300)
-      return () => clearTimeout(t)
+      // Mock : seul le kod demo passe (POST /user/keys/{id}/verify).
+      if (code === appConfig.mockOtpCode) {
+        const t = setTimeout(onVerified, 300)
+        return () => clearTimeout(t)
+      }
+      setOtpError(true)
+      setTimeout(() => {
+        setOtpError(false)
+        setCode('')
+      }, 900)
     }
   }, [code, onVerified])
 
@@ -685,9 +695,19 @@ function OtpSheet({
           autoFocus
           value={code}
           onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-          className="mt-5 h-14 w-44 rounded-2xl border border-input bg-secondary text-center font-mono text-2xl font-bold tracking-[0.5em] outline-none focus:border-primary focus:ring-4 focus:ring-primary/12"
-          placeholder="· · · · · ·"
+          className={cn(
+            'mt-5 h-14 w-44 rounded-2xl border bg-secondary text-center font-mono text-2xl font-bold tracking-[0.5em] outline-none focus:ring-4',
+            otpError
+              ? 'border-destructive focus:border-destructive focus:ring-destructive/12'
+              : 'border-input focus:border-primary focus:ring-primary/12',
+          )}
+          placeholder="······"
         />
+        {otpError ? (
+          <p className="mt-2 text-xs font-semibold text-destructive">
+            Kòd pa bon — eseye ankò. (Demo : {appConfig.mockOtpCode})
+          </p>
+        ) : null}
       </div>
     </CenteredOverlay>
   )

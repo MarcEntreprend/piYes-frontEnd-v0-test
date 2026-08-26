@@ -1,3 +1,5 @@
+﻿// components/piyes/screens/register.tsx
+
 'use client'
 
 import { useMemo, useState } from 'react'
@@ -20,18 +22,20 @@ import { ScreenHeader } from '../screen-header'
 import { PrimaryButton } from '../primary-button'
 import { useNav } from '../navigation'
 import { useToast } from '../toast'
+import { currentUser } from '@/lib/data/user'
+import { mockUserSearch } from '@/data'
 import { cn } from '@/lib/utils'
+import { GoogleLogo, AppleLogo, SocialButton } from '../social-logos'
 
 type Mode = 'individual' | 'business'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export function RegisterScreen() {
-  const { push, replace } = useNav()
+  const { push, replace, back } = useNav()
   const { showToast } = useToast()
   const [mode, setMode] = useState<Mode>('individual')
 
-  // Champs communs
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
   const [email, setEmail] = useState('')
@@ -40,7 +44,6 @@ export function RegisterScreen() {
   const [confirm, setConfirm] = useState('')
   const [tag, setTag] = useState('')
 
-  // Champs entreprise
   const [companyName, setCompanyName] = useState('')
   const [repName, setRepName] = useState('')
   const [sector, setSector] = useState('')
@@ -51,13 +54,39 @@ export function RegisterScreen() {
   const [legalOpen, setLegalOpen] = useState<'terms' | 'privacy' | null>(null)
   const [missingOpen, setMissingOpen] = useState<string[] | null>(null)
 
-  // Validations live par champ (v0 indVal/bizVal).
+  const emailTaken = useMemo(
+    () =>
+      EMAIL_RE.test(email) &&
+      [currentUser.email, ...mockUserSearch.map((u) => u.email)]
+        .filter(Boolean)
+        .some((e) => e!.toLowerCase() === email.trim().toLowerCase()),
+    [email],
+  )
+  const phoneTaken = useMemo(() => {
+    const digits = phone.replace(/\D/g, '')
+    if (digits.length < 8) return false
+    return [currentUser.phone, ...mockUserSearch.map((u) => u.phone ?? '')]
+      .filter(Boolean)
+      .some((p) => p.replace(/\D/g, '').endsWith(digits))
+  }, [phone])
+
+  const pwdStrength = useMemo(() => {
+    let s = 0
+    if (password.length >= 6) s++
+    if (password.length >= 10) s++
+    if (/[a-z]/.test(password) && /[A-Z]/.test(password)) s++
+    if (/\d/.test(password) && /[^a-zA-Z0-9]/.test(password)) s++
+    return Math.min(s, 3)
+  }, [password])
+
   const v = useMemo(() => {
     if (mode === 'individual') {
       return {
         firstName: firstName.trim().length >= 2,
         lastName: lastName.trim().length >= 2,
-        contact: EMAIL_RE.test(email) || phone.replace(/\D/g, '').length >= 8,
+        contact:
+          (EMAIL_RE.test(email) && !emailTaken) ||
+          (phone.replace(/\D/g, '').length >= 8 && !phoneTaken),
         password: password.length >= 6,
         confirm: confirm.length > 0 && confirm === password,
       }
@@ -65,12 +94,16 @@ export function RegisterScreen() {
     return {
       firstName: companyName.trim().length >= 2,
       lastName: repName.trim().length >= 2,
-      contact: EMAIL_RE.test(email) && phone.replace(/\D/g, '').length >= 8,
+      contact:
+        EMAIL_RE.test(email) &&
+        phone.replace(/\D/g, '').length >= 8 &&
+        !emailTaken &&
+        !phoneTaken,
       password: password.length >= 6,
       confirm: confirm.length > 0 && confirm === password,
       extra: sector.trim().length >= 2 && nif.trim().length >= 5 && address.trim().length >= 3,
     }
-  }, [mode, firstName, lastName, email, phone, password, confirm, companyName, repName, sector, nif, address])
+  }, [mode, firstName, lastName, email, phone, password, confirm, companyName, repName, sector, nif, address, emailTaken, phoneTaken])
 
   const allOk = Object.values(v).every(Boolean)
 
@@ -88,198 +121,274 @@ export function RegisterScreen() {
       setMissingOpen(labels)
       return
     }
-    // POST /auth/signup (mock).
     showToast('Kont ou kreye!', 'success')
-    push('otp')
+    push('otp', {
+      channel: EMAIL_RE.test(email) ? 'email' : 'sms',
+      destination: EMAIL_RE.test(email) ? email : `+509 ${phone}`,
+    })
+  }
+
+  const social = async (name: string) => {
+    showToast(`Connexion via ${name}…`, 'info')
+    await new Promise(r => setTimeout(r, 1500))
+    const provider = name === 'Google' ? 'google' : 'apple'
+    push('otp', { providerId: provider })
+    showToast(`Connecté via ${name}!`, 'success')
   }
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full min-h-0 flex-col">
       <StatusBar />
-      <ScreenHeader />
+      <ScreenHeader onBack={back} />
 
-      <div className="no-scrollbar flex flex-1 flex-col overflow-y-auto px-6 pb-6">
-        <h1 className="text-2xl font-extrabold">Kreye kont ou</h1>
-        <p className="mt-1 text-muted-foreground">Sa pran mwens pase yon minit.</p>
-
-        {/* Mode switch */}
-        <div className="mt-6 grid grid-cols-2 gap-1.5 rounded-2xl bg-secondary p-1.5">
-          {(['individual', 'business'] as Mode[]).map((m) => (
-            <button
-              key={m}
-              type="button"
-              onClick={() => setMode(m)}
-              className={cn(
-                'flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition-all',
-                mode === m ? 'bg-card text-primary shadow-sm' : 'text-muted-foreground',
-              )}
-            >
-              {m === 'individual' ? <User className="size-3.5" /> : <Building2 className="size-3.5" />}
-              {m === 'individual' ? 'Endividi' : 'Antrepriz'}
-            </button>
-          ))}
-        </div>
-
-        <div className="mt-5 space-y-4">
-          <LabeledInput
-            icon={mode === 'individual' ? User : Building2}
-            label={mode === 'individual' ? 'Non' : 'Non antrepriz'}
-            placeholder={mode === 'individual' ? 'Jean' : 'Magasin Lakay SA'}
-            value={mode === 'individual' ? firstName : companyName}
-            ok={v.firstName}
-            onChange={(val) => (mode === 'individual' ? setFirstName(val) : setCompanyName(val))}
-          />
-
-          <LabeledInput
-            icon={UserRoundIcon}
-            label={mode === 'individual' ? 'Siyati' : 'Représentan legal'}
-            placeholder={mode === 'individual' ? 'Baptiste' : 'Non représentant an'}
-            value={mode === 'individual' ? lastName : repName}
-            ok={v.lastName}
-            onChange={(val) => (mode === 'individual' ? setLastName(val) : setRepName(val))}
-          />
-
-          <LabeledInput
-            icon={Mail}
-            label="Imèl"
-            type="email"
-            inputMode="email"
-            placeholder="ou@egzanp.com"
-            value={email}
-            ok={EMAIL_RE.test(email)}
-            onChange={setEmail}
-          />
-
-          <LabeledInput
-            icon={Phone}
-            label="Telefòn (+509)"
-            type="tel"
-            inputMode="tel"
-            placeholder="3441 2288"
-            value={phone}
-            ok={phone.replace(/\D/g, '').length >= 8}
-            onChange={(val) => setPhone(val.replace(/\D/g, '').slice(0, 8))}
-          />
-
-          {mode === 'business' ? (
-            <>
-              <LabeledInput
-                icon={Building2}
-                label="Sektè aktivite"
-                placeholder="Komès, edikasyon…"
-                value={sector}
-                ok={sector.trim().length >= 2}
-                onChange={setSector}
-              />
-              <LabeledInput
-                icon={FileText}
-                label="NIF"
-                placeholder="00-0000-0"
-                value={nif}
-                ok={nif.trim().length >= 5}
-                onChange={setNif}
-              />
-              <LabeledInput
-                icon={Building2}
-                label="Adrès"
-                placeholder="Delmas 33, Pòtoprens"
-                value={address}
-                ok={address.trim().length >= 3}
-                onChange={setAddress}
-              />
-            </>
-          ) : (
-            <LabeledInput
-              icon={AtSign}
-              label="Tag piYès ou"
-              placeholder="@non_ou"
-              value={tag}
-              ok={tag.replace('@', '').length >= 4}
-              onChange={(val) => setTag('@' + val.toLowerCase().replace(/[^a-z0-9_@]/g, ''))}
-            />
-          )}
-
-          {/* Passwords */}
+      <div className="min-h-0 flex-1 overflow-y-auto no-scrollbar px-5 pb-5">
+        <div className="mx-auto w-full max-w-md space-y-5 pt-2">
           <div>
+            <h1 className="text-2xl font-extrabold">Kreye kont ou</h1>
+            <p className="mt-1 text-muted-foreground">Sa pran mwens pase yon minit.</p>
+          </div>
+
+          {/* Mode switch */}
+          <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-secondary/60 p-1.5">
+            {(['individual', 'business'] as Mode[]).map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => setMode(m)}
+                className={cn(
+                  'flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition-all active:scale-95',
+                  mode === m
+                    ? 'bg-card text-primary shadow-sm ring-1 ring-primary/20'
+                    : 'text-muted-foreground hover:bg-muted',
+                )}
+              >
+                {m === 'individual' ? <User className="size-3.5" /> : <Building2 className="size-3.5" />}
+                {m === 'individual' ? 'Endividi' : 'Antrepriz'}
+              </button>
+            ))}
+          </div>
+
+          <div className="space-y-4">
             <LabeledInput
-              icon={Lock}
-              label="Modpas"
-              type="password"
-              hideToggle
-              placeholder="Omwen 6 karaktè"
-              value={password}
-              ok={v.password}
-              onChange={setPassword}
+              icon={mode === 'individual' ? User : Building2}
+              label={mode === 'individual' ? 'Non' : 'Non antrepriz'}
+              placeholder={mode === 'individual' ? 'Jean' : 'Magasin Lakay SA'}
+              value={mode === 'individual' ? firstName : companyName}
+              ok={v.firstName}
+              onChange={(val) => (mode === 'individual' ? setFirstName(val) : setCompanyName(val))}
             />
-            <div className="mt-3">
+
+            <LabeledInput
+              icon={UserRoundIcon}
+              label={mode === 'individual' ? 'Siyati' : 'Représentan legal'}
+              placeholder={mode === 'individual' ? 'Baptiste' : 'Non représentant an'}
+              value={mode === 'individual' ? lastName : repName}
+              ok={v.lastName}
+              onChange={(val) => (mode === 'individual' ? setLastName(val) : setRepName(val))}
+            />
+
+            <LabeledInput
+              icon={Mail}
+              label="Imèl"
+              type="email"
+              inputMode="email"
+              placeholder="ou@egzanp.com"
+              value={email}
+              ok={EMAIL_RE.test(email)}
+              onChange={setEmail}
+            />
+
+            <LabeledInput
+              icon={Phone}
+              label="Telefòn (+509)"
+              type="tel"
+              inputMode="tel"
+              placeholder="3441 2288"
+              value={phone}
+              ok={phone.replace(/\D/g, '').length >= 8}
+              onChange={(val) => setPhone(val.replace(/\D/g, '').slice(0, 8))}
+            />
+
+            {mode === 'business' ? (
+              <>
+                <LabeledInput
+                  icon={Building2}
+                  label="Sektè aktivite"
+                  placeholder="Komès, edikasyon…"
+                  value={sector}
+                  ok={sector.trim().length >= 2}
+                  onChange={setSector}
+                />
+                <LabeledInput
+                  icon={FileText}
+                  label="NIF"
+                  placeholder="00-0000-0"
+                  value={nif}
+                  ok={nif.trim().length >= 5}
+                  onChange={setNif}
+                />
+                <LabeledInput
+                  icon={Building2}
+                  label="Adrès"
+                  placeholder="Delmas 33, Pòtoprens"
+                  value={address}
+                  ok={address.trim().length >= 3}
+                  onChange={setAddress}
+                />
+              </>
+            ) : (
+              <LabeledInput
+                icon={AtSign}
+                label="Tag piYès ou"
+                placeholder="@non_ou"
+                value={tag}
+                ok={tag.replace('@', '').length >= 4}
+                onChange={(val) => setTag('@' + val.toLowerCase().replace(/[^a-z0-9_@]/g, ''))}
+              />
+            )}
+
+            {/* Password strength */}
+            {password.length > 0 && (
+              <div className="flex items-center gap-2 px-1">
+                <div className="flex flex-1 gap-1">
+                  {[0, 1, 2].map((i) => (
+                    <span
+                      key={i}
+                      className={cn(
+                        'h-1.5 flex-1 rounded-full transition-colors duration-200',
+                        pwdStrength > i
+                          ? pwdStrength === 1
+                            ? 'bg-destructive'
+                            : pwdStrength === 2
+                              ? 'bg-accent'
+                              : 'bg-success'
+                          : 'bg-input',
+                      )}
+                    />
+                  ))}
+                </div>
+                <span
+                  className={cn(
+                    'text-[11px] font-bold',
+                    pwdStrength === 1
+                      ? 'text-destructive'
+                      : pwdStrength === 2
+                        ? 'text-accent'
+                        : 'text-success',
+                  )}
+                >
+                  {pwdStrength === 1 ? 'Fèb' : pwdStrength === 2 ? 'Mwayèn' : 'Fò'}
+                </span>
+              </div>
+            )}
+
+            {emailTaken && (
+              <p className="px-1 text-xs font-semibold text-destructive">
+                Imèl sa a deja gen yon kont piYès.
+              </p>
+            )}
+            {phoneTaken && (
+              <p className="px-1 text-xs font-semibold text-destructive">
+                Nimewo sa a deja gen yon kont piYès.
+              </p>
+            )}
+
+            <div>
               <LabeledInput
                 icon={Lock}
-                label="Konfime modpas"
+                label="Modpas"
                 type="password"
                 hideToggle
-                placeholder="Menm modpas la"
-                value={confirm}
-                ok={v.confirm}
-                error={confirm.length > 0 && !v.confirm ? 'Yo pa menm.' : undefined}
-                onChange={setConfirm}
+                placeholder="Omwen 6 karaktè"
+                value={password}
+                ok={v.password}
+                onChange={setPassword}
+              />
+              <div className="mt-3">
+                <LabeledInput
+                  icon={Lock}
+                  label="Konfime modpas"
+                  type="password"
+                  hideToggle
+                  placeholder="Menm modpas la"
+                  value={confirm}
+                  ok={v.confirm}
+                  error={confirm.length > 0 && !v.confirm ? 'Yo pa menm.' : undefined}
+                  onChange={setConfirm}
+                />
+              </div>
+            </div>
+
+            {/* Terms */}
+            <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-border/70 bg-card p-4 shadow-sm">
+              <input
+                type="checkbox"
+                checked={agree}
+                onChange={(e) => setAgree(e.target.checked)}
+                className="mt-0.5 size-4 accent-primary"
+              />
+              <span className="text-xs leading-relaxed text-muted-foreground">
+                Mwen aksepte{' '}
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.preventDefault()
+                    setLegalOpen('terms')
+                  }}
+                  className="font-bold text-primary hover:underline"
+                >
+                  Kondisyon yo
+                </button>{' '}
+                ak{' '}
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.preventDefault()
+                    setLegalOpen('privacy')
+                  }}
+                  className="font-bold text-primary hover:underline"
+                >
+                  Règleman sou vi prive a
+                </button>
+                .
+              </span>
+            </label>
+          </div>
+
+          <PrimaryButton className="mt-2" disabled={!allOk || !agree} onClick={submit}>
+            Kreye kont mwen
+          </PrimaryButton>
+
+          {/* Social login */}
+          <div>
+            <p className="text-center text-xs font-medium text-muted-foreground">oswa enskri ak</p>
+            <div className="mt-3 grid grid-cols-2 gap-3">
+              <SocialButton
+                provider="google"
+                onClick={() => social('Google')}
+              />
+              <SocialButton
+                provider="apple"
+                onClick={() => social('Apple')}
               />
             </div>
           </div>
 
-          {/* CGU bloquante — décochée par défaut */}
-          <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-secondary p-4">
-            <input
-              type="checkbox"
-              checked={agree}
-              onChange={(e) => setAgree(e.target.checked)}
-              className="mt-0.5 size-4 accent-[var(--primary)]"
-            />
-            <span className="text-xs leading-relaxed text-muted-foreground">
-              Mwen aksepte{' '}
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.preventDefault()
-                  setLegalOpen('terms')
-                }}
-                className="font-bold text-primary hover:underline"
-              >
-                Kondisyon yo
-              </button>{' '}
-              ak{' '}
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.preventDefault()
-                  setLegalOpen('privacy')
-                }}
-                className="font-bold text-primary hover:underline"
-              >
-                Règleman sou vi prive a
-              </button>
-              .
-            </span>
-          </label>
+          <p className="pb-2 text-center text-sm text-muted-foreground">
+            Ou gen yon kont?{' '}
+            <button
+              type="button"
+              onClick={() => replace('login')}
+              className="font-bold text-primary hover:underline"
+            >
+              Konekte
+            </button>
+          </p>
         </div>
-
-        <PrimaryButton className="mt-5" disabled={!allOk || !agree} onClick={submit}>
-          Kreye kont mwen
-        </PrimaryButton>
-
-        <p className="mt-4 pb-6 text-center text-sm text-muted-foreground">
-          Ou gen yon kont?{' '}
-          <button
-            type="button"
-            onClick={() => replace('login')}
-            className="font-bold text-primary hover:underline"
-          >
-            Konekte
-          </button>
-        </p>
       </div>
 
-      {/* Modale légale */}
-      {legalOpen ? (
+      {/* Legal modal */}
+      {legalOpen && (
         <Overlay onClose={() => setLegalOpen(null)}>
           <div className="flex items-center gap-2">
             {legalOpen === 'terms' ? (
@@ -313,10 +422,10 @@ export function RegisterScreen() {
             M konprann
           </PrimaryButton>
         </Overlay>
-      ) : null}
+      )}
 
-      {/* Modale champs manquants */}
-      {missingOpen ? (
+      {/* Missing fields modal */}
+      {missingOpen && (
         <Overlay onClose={() => setMissingOpen(null)}>
           <div className="flex items-center gap-2">
             <X className="size-5 text-destructive" />
@@ -336,12 +445,11 @@ export function RegisterScreen() {
             Oke, n ap korije
           </PrimaryButton>
         </Overlay>
-      ) : null}
+      )}
     </div>
   )
 }
 
-// Petit icône générique pour « Représentan » (évite un import de plus en haut).
 function UserRoundIcon({ className, strokeWidth }: { className?: string; strokeWidth?: number }) {
   return (
     <svg
@@ -390,7 +498,7 @@ function LabeledInput({
         <span
           className={cn(
             'flex size-4 items-center justify-center rounded-full',
-            ok ? 'bg-success/15 text-success' : 'bg-secondary',
+            ok ? 'bg-success/15 text-success' : 'bg-secondary/60',
           )}
           aria-label={ok ? 'Valide' : 'Pa valide'}
         >
@@ -403,10 +511,10 @@ function LabeledInput({
       </span>
       <span
         className={cn(
-          'flex items-center gap-3 rounded-2xl border bg-card px-4 focus-within:ring-4',
+          'flex items-center gap-3 rounded-2xl border bg-card px-4 shadow-sm focus-within:ring-4',
           error
             ? 'border-destructive focus-within:ring-destructive/12'
-            : 'border-input focus-within:border-primary focus-within:ring-primary/12',
+            : 'border-border/70 focus-within:border-primary focus-within:ring-primary/12',
         )}
       >
         <Icon className="size-5 shrink-0 text-muted-foreground" strokeWidth={2} />
@@ -418,21 +526,19 @@ function LabeledInput({
           onChange={(e) => onChange?.(e.target.value)}
           className="h-13 w-full bg-transparent text-[15px] font-medium outline-none placeholder:text-muted-foreground/60"
         />
-        {hideToggle && type === 'password' ? (
+        {hideToggle && type === 'password' && (
           <button
             type="button"
             tabIndex={-1}
             onClick={() => setShow((s) => !s)}
             aria-label={show ? 'Kache' : 'Montre'}
-            className="shrink-0 text-muted-foreground"
+            className="shrink-0 text-muted-foreground hover:text-foreground"
           >
             {show ? <EyeOff className="size-4.5" /> : <Eye className="size-4.5" />}
           </button>
-        ) : null}
+        )}
       </span>
-      {error ? (
-        <span className="mt-1 block px-1 text-xs font-semibold text-destructive">{error}</span>
-      ) : null}
+      {error && <span className="mt-1 block px-1 text-xs font-semibold text-destructive">{error}</span>}
     </label>
   )
 }
@@ -446,7 +552,7 @@ function Overlay({ children, onClose }: { children: React.ReactNode; onClose: ()
         onClick={onClose}
         className="absolute inset-0 bg-foreground/40 backdrop-blur-sm animate-[piyes-rise_0.2s]"
       />
-      <div className="animate-[piyes-rise_0.3s] relative max-h-[85%] w-full overflow-y-auto rounded-t-[2rem] bg-card p-6 pb-8 shadow-2xl">
+      <div className="animate-[piyes-rise_0.3s] relative max-h-[85%] w-full max-w-md overflow-y-auto rounded-t-[2rem] bg-card p-6 pb-8 shadow-2xl">
         <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-input" />
         {children}
       </div>

@@ -1,6 +1,8 @@
+// components\piyes\screens\profile.tsx
+
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useToast } from "../toast";
 import {
   ShieldCheck,
@@ -85,7 +87,7 @@ export function ProfileScreen() {
           to: "security",
         },
         { icon: CreditCard, label: "Bank ak MonCash", to: "wallet" },
-        { icon: QrCode, label: "Kòd QR mwen", to: "receive" },
+        { icon: QrCode, label: "Kòd QR mwen", to: "my-qr-code" },
         { icon: UserCheck, label: "Verifye idantite", to: "identity-verification" },
         { icon: KeyRound, label: "Kle API", to: "keys-management" },
         { icon: Users, label: "Kontak", to: "contacts" },
@@ -200,14 +202,14 @@ export function ProfileScreen() {
         ))}
 
         {/* Logout */}
-          <button
-            id="profile-logout"
-            onClick={() => {
-              logoutAllRef.current = false;
-              setLogoutTarget("one");
-            }}
-            className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-destructive/8 py-3.5 font-bold text-destructive transition active:scale-[0.98]"
-          >
+        <button
+          id="profile-logout"
+          onClick={() => {
+            logoutAllRef.current = false;
+            setLogoutTarget("one");
+          }}
+          className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-destructive/8 py-3.5 font-bold text-destructive transition active:scale-[0.98]"
+        >
           <LogOut className="size-4" />
           Dekonekte
         </button>
@@ -226,8 +228,6 @@ export function ProfileScreen() {
           {appConfig.appName} · vèsyon {appConfig.version}
         </p>
       </div>
-
-      <TabBar active="profile" />
 
       {/* Logout confirmation */}
       {logoutTarget ? (

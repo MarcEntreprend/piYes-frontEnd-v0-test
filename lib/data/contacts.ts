@@ -2,14 +2,23 @@ import type { Contact } from '@/lib/types'
 import { mockContacts } from '@/data'
 
 // Mutable contacts store — survives screen navigation within the session.
-// Favoris persistés en localStorage (v0 piyes_show_balance pattern).
+// Favoris + contacts manuels persistés en localStorage.
 const FAV_KEY = 'piyes-fav-contacts'
+const MANUAL_KEY = 'piyes-manual-contacts'
 
 function loadFavorites(): Set<string> {
   try {
     return new Set(JSON.parse(localStorage.getItem(FAV_KEY) ?? '[]') as string[])
   } catch {
     return new Set()
+  }
+}
+
+function loadManualContacts(): Contact[] {
+  try {
+    return JSON.parse(localStorage.getItem(MANUAL_KEY) ?? '[]') as Contact[]
+  } catch {
+    return []
   }
 }
 
@@ -25,10 +34,14 @@ export const contacts: Contact[] = mockContacts.map((c) => ({
   lastSentHTG: c.lastSentHTG,
 }))
 
-// Applique les favoris persistés.
-const savedFavs = typeof window !== 'undefined' ? loadFavorites() : new Set<string>()
-if (savedFavs.size > 0) {
-  for (const c of contacts) c.favorite = savedFavs.has(c.id)
+// Restaure favoris persistés + contacts manuels créés précédemment.
+if (typeof window !== 'undefined') {
+  const savedFavs = loadFavorites()
+  if (savedFavs.size > 0) {
+    for (const c of contacts) c.favorite = savedFavs.has(c.id)
+  }
+  const manual = loadManualContacts()
+  for (const c of manual) contacts.unshift(c)
 }
 
 export function persistFavorites() {
@@ -36,6 +49,17 @@ export function persistFavorites() {
     localStorage.setItem(
       FAV_KEY,
       JSON.stringify(contacts.filter((c) => c.favorite).map((c) => c.id)),
+    )
+  } catch {
+    /* noop */
+  }
+}
+
+export function persistManualContacts() {
+  try {
+    localStorage.setItem(
+      MANUAL_KEY,
+      JSON.stringify(contacts.filter((c) => c.id.startsWith('man_'))),
     )
   } catch {
     /* noop */
@@ -52,6 +76,7 @@ export function toggleFavorite(id: string): boolean {
 
 export function addContact(c: Contact) {
   contacts.unshift(c)
+  if (c.id.startsWith('man_')) persistManualContacts()
 }
 
 export function updateContact(id: string, patch: Partial<Contact>) {
@@ -62,4 +87,11 @@ export function updateContact(id: string, patch: Partial<Contact>) {
 export function removeContact(id: string) {
   const i = contacts.findIndex((x) => x.id === id)
   if (i >= 0) contacts.splice(i, 1)
+  // Nettoie aussi la persistance.
+  try {
+    const manual = loadManualContacts().filter((c) => c.id !== id)
+    localStorage.setItem(MANUAL_KEY, JSON.stringify(manual))
+  } catch {
+    /* noop */
+  }
 }

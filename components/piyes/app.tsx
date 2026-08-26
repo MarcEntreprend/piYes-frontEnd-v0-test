@@ -1,9 +1,12 @@
+// components\piyes\app.tsx
+
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Wifi, WifiOff } from 'lucide-react'
 import {
   NavContext,
+  MAIN_TABS,
   type NavPayload,
   type ScreenName,
   type Tab,
@@ -12,6 +15,7 @@ import { PhoneFrame } from './phone-frame'
 import { Splash } from './splash'
 import { ToastProvider, useToast } from './toast'
 import { PinOverlay } from './pin-overlay'
+import { TabBar } from './tab-bar'
 import { initAppearance } from '@/lib/appearance'
 
 import { WelcomeScreen } from './screens/welcome'
@@ -24,10 +28,10 @@ import { HomeScreen } from './screens/home'
 import { ActivityScreen } from './screens/activity'
 import { WalletScreen } from './screens/wallet'
 import { ProfileScreen } from './screens/profile'
+import { MyQRCodeScreen } from './screens/my-qr-code'
 import { SendScreen } from './screens/send'
 import { SendAmountScreen } from './screens/send-amount'
 import { SendSuccessScreen } from './screens/send-success'
-import { ReceiveScreen } from './screens/receive'
 import { ScanScreen } from './screens/scan'
 import { TransactionScreen } from './screens/transaction'
 import { NotificationsScreen } from './screens/notifications'
@@ -40,7 +44,7 @@ import { IdentityVerificationScreen } from './screens/identity-verification'
 import { HelpCenterScreen } from './screens/help-center'
 import { SupportScreen } from './screens/support'
 import { FeedbackScreen } from './screens/feedback'
-import { ServicesMarketScreen } from './screens/services-market'
+import { ServicesMarketScreen } from './screens/services'
 import { MobileRechargeScreen } from './screens/mobile-recharge'
 import { RequestPaymentScreen } from './screens/request-payment'
 import { InterbankTransferScreen } from './screens/interbank-transfer'
@@ -53,7 +57,6 @@ import { PromotionsScreen } from './screens/promotions'
 import { PlansScreen } from './screens/plans'
 import { VerificationScreen } from './screens/verification'
 import { KeysManagementScreen } from './screens/keys-management'
-import { KeysSettingsScreen } from './screens/keys-settings'
 import { FinancialToolsScreen } from './screens/financial-tools'
 import { CardsHubScreen } from './screens/cards-hub'
 import { OpenBankingScreen } from './screens/open-banking'
@@ -83,10 +86,9 @@ const SCREENS: Record<ScreenName, React.ComponentType> = {
   activity: ActivityScreen,
   wallet: WalletScreen,
   profile: ProfileScreen,
-  send: SendScreen,
+  send: MyQRCodeScreen,
   'send-amount': SendAmountScreen,
   'send-success': SendSuccessScreen,
-  receive: ReceiveScreen,
   scan: ScanScreen,
   transaction: TransactionScreen,
   notifications: NotificationsScreen,
@@ -112,7 +114,6 @@ const SCREENS: Record<ScreenName, React.ComponentType> = {
   plans: PlansScreen,
   verification: VerificationScreen,
   'keys-management': KeysManagementScreen,
-  'keys-settings': KeysSettingsScreen,
   'financial-tools': FinancialToolsScreen,
   'cards-hub': CardsHubScreen,
   'open-banking': OpenBankingScreen,
@@ -128,6 +129,7 @@ const SCREENS: Record<ScreenName, React.ComponentType> = {
   legal: LegalScreen,
   settings: SettingsScreen,
   'profile-info': ProfileInfoScreen,
+  'my-qr-code': MyQRCodeScreen,
 }
 
 type StackEntry = { screen: ScreenName; payload: NavPayload; key: number }
@@ -146,7 +148,16 @@ function PiyesShell() {
   const { showToast } = useToast()
 
   const [stack, setStack] = useState<StackEntry[]>([
-    { screen: 'onboarding', payload: {}, key: 0 },
+    // Onboarding jouÃ© yon sÃ¨l fwa â€” apre sa, dirÃ¨kteman welcome.
+    (() => {
+      try {
+        return localStorage.getItem('piyes-onboarding-seen') === '1'
+          ? { screen: 'welcome' as ScreenName, payload: {}, key: 0 }
+          : { screen: 'onboarding' as ScreenName, payload: {}, key: 0 }
+      } catch {
+        return { screen: 'onboarding' as ScreenName, payload: {}, key: 0 }
+      }
+    })(),
   ])
   const [anim, setAnim] = useState<'in' | 'back'>('in')
   const keyRef = useMemo(() => ({ n: 1 }), [])
@@ -183,7 +194,13 @@ function PiyesShell() {
   const goTab = useCallback(
     (tab: Tab) => {
       setAnim('in')
-      setStack([{ screen: tab, payload: {}, key: keyRef.n++ }])
+      setStack((s) => {
+        const last = s[s.length - 1]
+        // Si l'onglet est déjà le dernier, on ne fait rien
+        if (last?.screen === tab) return s
+        // Sinon on l'ajoute
+        return [...s, { screen: tab, payload: {}, key: keyRef.n++ }]
+      })
     },
     [keyRef],
   )
@@ -198,13 +215,13 @@ function PiyesShell() {
   // ------------------------------------------------------------- Splash
   const [showSplash, setShowSplash] = useState(true)
 
-  // Thème + taille de police persistés (avant premier rendu utile).
+  // ThÃ¨me + taille de police persistÃ©s (avant premier rendu utile).
   useEffect(() => {
     initAppearance()
   }, [])
 
-  // Deep-link externe — piyes.ht/pay?to=&amount= · /schedule?token=
-  // (v0 PayRedirect) : lu au démarrage, routé après le splash.
+  // Deep-link externe â€” piyes.ht/pay?to=&amount= Â· /schedule?token=
+  // (v0 PayRedirect) : lu au dÃ©marrage, routÃ© aprÃ¨s le splash.
   const pendingDeepLink = useRef<
     | { kind: 'pay'; to: string; amount?: string }
     | { kind: 'schedule'; token: string }
@@ -271,7 +288,7 @@ function PiyesShell() {
     const handleOffline = () => {
       wasOfflineRef.current = true
       setOnline(false)
-      showToast('Pa gen entènèt — tcheke koneksyon ou', 'error')
+      showToast('Pa gen entÃ¨nÃ¨t â€” tcheke koneksyon ou', 'error')
     }
     window.addEventListener('online', handleOnline)
     window.addEventListener('offline', handleOffline)
@@ -310,19 +327,44 @@ function PiyesShell() {
     lastActivityRef.current = Date.now()
   }, [])
 
+  // --------------------------------------------- Navigation bloquée pendant le lock
+  // Quand l'app est verrouillée, push/back/goTab sont des no-ops et
+  // le retour navigateur (popstate) est re-poussé pour empêcher la fuite.
+  const lockedNav = useMemo(
+    () =>
+      locked
+        ? {
+          ...nav,
+          push: () => { },
+          replace: () => { },
+          back: () => { },
+          goTab: () => { },
+        }
+        : nav,
+    [nav, locked],
+  )
+
+  useEffect(() => {
+    if (!locked) return
+    const blockBack = () => window.history.pushState(null, '', window.location.href)
+    window.history.pushState(null, '', window.location.href) // ancre initiale
+    window.addEventListener('popstate', blockBack)
+    return () => window.removeEventListener('popstate', blockBack)
+  }, [locked])
+
   return (
-    <NavContext.Provider value={nav}>
+    <NavContext.Provider value={lockedNav}>
       <PhoneFrame>
         <div className="relative flex h-full flex-col overflow-hidden">
           {/* --- Persistent network status bars --- */}
           {!online ? (
-            <div className="z-[70] flex w-full shrink-0 animate-rise items-center justify-center gap-2 bg-destructive py-1.5 text-white">
+            <div className="z-70 flex w-full shrink-0 animate-rise items-center justify-center gap-2 bg-destructive py-1.5 text-white">
               <WifiOff className="size-3.5 animate-pulse" />
-              <span className="text-[10px] font-bold uppercase tracking-widest">Pa gen entènèt</span>
+              <span className="text-[10px] font-bold uppercase tracking-widest">Pa gen entÃ¨nÃ¨t</span>
             </div>
           ) : null}
           {backOnlineBar ? (
-            <div className="z-[70] flex w-full shrink-0 items-center justify-center gap-2 bg-success py-1.5 text-success-foreground">
+            <div className="z-70 flex w-full shrink-0 items-center justify-center gap-2 bg-success py-1.5 text-success-foreground">
               <Wifi className="size-3.5" />
               <span className="text-[10px] font-bold uppercase tracking-widest">Tounen sou liy</span>
             </div>
@@ -346,12 +388,24 @@ function PiyesShell() {
             )}
           </div>
 
+          {/* --- Bottom nav — en dehors de l'animation de transition --- */}
+          {!showSplash && !locked && MAIN_TABS.includes(current.screen) ? (
+            <TabBar
+              active={
+                current.screen === 'profile'
+                  ? 'settings'
+                  : (current.screen as Tab)
+              }
+            />
+          ) : null}
+
           {/* --- Inactivity lock --- */}
           {locked ? (
             <PinOverlay
               mode="unlock"
+              reason="Verrouillage auto — inactivité 5 min"
               onSuccess={unlock}
-              onForgot={() => showToast('Yon kod reyajisteman te voye nan imèl ou (demo).', 'info')}
+              onForgot={() => showToast('Yon kod reyajisteman te voye nan imÃ¨l ou (demo).', 'info')}
             />
           ) : null}
         </div>

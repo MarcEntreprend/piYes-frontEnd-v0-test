@@ -9,7 +9,22 @@ import type {
 
 // --------------------------------------------------- /contacts (GET)
 
+// Cible de test : tout envoi vers ce contact échoue toujours
+// (permet de valider le chemin d'échec de façon déterministe).
+// Sera écrasé par les vraies données à la fusion backend.
+export const MOCK_ALWAYS_FAIL_TAG = '@steevens'
+
 export const mockContacts: Contact[] = [
+  {
+    id: 'ct_steevens',
+    name: 'Steevens Joseph',
+    tag: '@steevens',
+    phone: '+509 3 55 55 55',
+    initials: 'SJ',
+    avatarColor: 'chart-5',
+    favorite: false,
+    lastSentHTG: 0,
+  },
   {
     id: 'ct_001',
     name: 'Woodline Pierre',

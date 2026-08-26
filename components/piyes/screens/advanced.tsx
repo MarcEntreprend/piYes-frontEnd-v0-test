@@ -1,18 +1,22 @@
 'use client'
 
-import { useState } from 'react'
-import { RefreshCcw, CheckCircle2, Terminal } from 'lucide-react'
+ import { useState } from 'react'
+ import { useToast } from '../toast'
+ import { RefreshCcw, CheckCircle2, Terminal } from 'lucide-react'
 import { StatusBar } from '../status-bar'
 import { ScreenHeader } from '../screen-header'
+import { PrimaryButton } from '../primary-button'
 import { linkedAccounts } from '@/lib/data/banks'
 import { appConfig } from '@/lib/data/config'
 import { formatShortHTG } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 export function AdvancedScreen() {
+  const [gated, setGated] = useState(false)
   const [debugId, setDebugId] = useState('')
   const [debugResult, setDebugResult] = useState<string | null>(null)
   const [debugError, setDebugError] = useState(false)
+  const { showToast } = useToast()
 
   const health = appConfig.apiHealth
 
@@ -25,6 +29,24 @@ export function AdvancedScreen() {
       setDebugResult(null)
       setDebugError(true)
     }
+  }
+
+  // Gate : PIN requis avant d'exposer les outils de debug.
+  if (gated) {
+    return (
+      <div className="flex h-full flex-col">
+        <StatusBar />
+        <ScreenHeader title="Paramèt avanse" />
+        <div className="flex flex-1 flex-col items-center justify-center px-8 text-center">
+          <p className="max-w-60 text-sm text-muted-foreground">
+            Zòn sa a se pou devlopè sèlman. Antre PIN ou pou kontinye.
+          </p>
+          <PrimaryButton className="mt-6" onClick={() => setGated(true)}>
+            Antre PIN
+          </PrimaryButton>
+        </div>
+      </div>
+    )
   }
 
   return (
@@ -64,6 +86,25 @@ export function AdvancedScreen() {
             <span>{health.version}</span>
             <span>uptime {health.uptime}</span>
           </div>
+          {/* Vider le cache */}
+          <button
+            type="button"
+            onClick={() => {
+              const keys = [
+                'piyes-calc-history',
+                'piyes-cards',
+                'piyes-manual-contacts',
+                'piyes-active-withdrawals',
+                'piyes-intl-beneficiaries',
+                'piyes-recent-searches',
+              ]
+              keys.forEach((k) => localStorage.removeItem(k))
+              showToast('Cache vide!', 'success')
+            }}
+            className="mt-3 w-full rounded-2xl border border-border/70 bg-card py-2.5 text-sm font-medium text-primary transition hover:bg-secondary active:scale-95"
+          >
+            Vider le cache
+          </button>
         </div>
 
         {/* Debug */}

@@ -1,14 +1,24 @@
+// components/piyes/status-bar.tsx
 import { Signal, Wifi, BatteryFull } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { appConfig } from '@/lib/data/config'
 
-// iOS-style status bar to reinforce the "real phone" mockup feeling.
-export function StatusBar({ dark = false }: { dark?: boolean }) {
+export function StatusBar({
+  dark = false,
+  isHome = false
+}: {
+  dark?: boolean
+  isHome?: boolean
+}) {
   return (
     <div
       className={cn(
-        'flex h-11 shrink-0 items-center justify-between px-6 pt-1 text-[13px] font-semibold tabular-nums',
-        dark ? 'text-white' : 'text-foreground',
+        'no-print flex h-11 shrink-0 items-center justify-between px-6 pt-1 text-[13px] font-semibold tabular-nums',
+        isHome
+          ? 'text-white bg-primary'  // ← Même couleur que le header
+          : dark
+            ? 'text-white'
+            : 'text-foreground',
       )}
     >
       <span>{appConfig.statusBarTime}</span>

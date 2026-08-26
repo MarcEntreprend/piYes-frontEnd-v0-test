@@ -1,12 +1,13 @@
 'use client'
 
-import { Check, Clock, X, Share2, RotateCw } from 'lucide-react'
+import { Check, Clock, X, FileText, RotateCw } from 'lucide-react'
 import { StatusBar } from '../status-bar'
 import { ScreenHeader } from '../screen-header'
 import { PrimaryButton } from '../primary-button'
 import { txVisual } from '../transaction-row'
 import { useNav } from '../navigation'
 import { transactions } from '@/lib/data/transactions'
+import { contacts } from '@/lib/data/contacts'
 import { formatHTG, formatTxDate, isCredit, txLabel } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
@@ -19,7 +20,19 @@ const methodLabel: Record<string, string> = {
 
 export function TransactionScreen() {
   const { payload, push } = useNav()
-  const tx = transactions.find((t) => t.id === payload.transactionId) ?? transactions[0]
+  const tx = transactions.find((t) => t.id === payload.transactionId)
+
+  if (!tx) {
+    return (
+      <div className="flex h-full flex-col">
+        <StatusBar />
+        <ScreenHeader title="Detay tranzaksyon" />
+        <p className="mt-16 text-center text-muted-foreground">
+          Tranzaksyon sa a pa jwenn.
+        </p>
+      </div>
+    )
+  }
   const { Icon, tone } = txVisual(tx)
   const credit = isCredit(tx.type)
 
@@ -79,11 +92,31 @@ export function TransactionScreen() {
 
         <div className="mt-6 space-y-3">
           <PrimaryButton onClick={() => push('receipt', { transactionId: tx.id })}>
-            <Share2 className="size-5" strokeWidth={2.2} />
-            Pataje resi a
+            <FileText className="size-5" strokeWidth={2.2} />
+            Wè resi a
           </PrimaryButton>
           {(tx.type === 'send' || tx.type === 'payment') && tx.status !== 'pending' ? (
-            <PrimaryButton variant="secondary">
+            <PrimaryButton
+              variant="secondary"
+              onClick={() => {
+                // Repete : préremplit un envoi vers le même bénéficiaire.
+                const contact = contacts.find(
+                  (c) => c.tag === tx.counterpartyTag || c.name === tx.title,
+                )
+                push('send-amount', {
+                  amount: tx.amountHTG,
+                  contact: contact ?? {
+                    id: `rep_${tx.id}`,
+                    name: tx.title,
+                    tag: tx.counterpartyTag ?? `@${tx.title.split(' ')[0].toLowerCase()}`,
+                    phone: '',
+                    initials: tx.title.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase(),
+                    avatarColor: 'primary',
+                    favorite: false,
+                  },
+                })
+              }}
+            >
               <RotateCw className="size-5" strokeWidth={2.2} />
               Repete peman an
             </PrimaryButton>

@@ -10,6 +10,7 @@ export const mockAppConfig: AppConfig = {
   statusBarTime: '9:41',
   todayISO: '2026-08-13T12:00:00',
   defaultLoginPassword: 'motdepasse',
+  mockOtpCode: '123456',
   quickAmounts: [500, 1000, 2500, 5000],
   fallbackContactName: 'Kont piYès',
   fallbackContactInitials: 'PY',
@@ -87,5 +88,11 @@ export const mockAppConfig: AppConfig = {
     interbankOutPercent: 0.5,
     internationalPercent: 1,
     withdrawFee: 25,
+  },
+  mockFailureRates: {
+    transfer: 0.08, // ~8 % des envois échouent (chemin d'erreur testable)
+    interbank: 0.07,
+    international: 0.08,
+    recharge: 0.06,
   },
 }

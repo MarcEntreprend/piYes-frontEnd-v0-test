@@ -1,3 +1,5 @@
+// components/piyes/screens/international-transfer.tsx
+
 'use client'
 
 import { useMemo, useState } from 'react'
@@ -5,7 +7,7 @@ import { Globe, Check, ArrowRight, Search, Banknote, Landmark, Smartphone, X } f
 import { StatusBar } from '../status-bar'
 import { ScreenHeader } from '../screen-header'
 import { Field } from '../field'
-import { Keypad } from '../keypad'
+import { AmountInput } from '../amount-input'
 import { PrimaryButton } from '../primary-button'
 import { SecurePinSheet } from '../secure-pin-sheet'
 import { useNav } from '../navigation'
@@ -30,7 +32,7 @@ function formatCurrency(amount: number, currency: string) {
 }
 
 export function InternationalTransferScreen() {
-  const { push } = useNav()
+  const { push, back } = useNav()
   const { showToast } = useToast()
 
   const [countryId, setCountryId] = useState('US')
@@ -43,6 +45,28 @@ export function InternationalTransferScreen() {
   const [showReview, setShowReview] = useState(false)
   const [showPin, setShowPin] = useState(false)
   const [processing, setProcessing] = useState(false)
+
+  type Beneficiary = { name: string; countryId: string; method: string; detail: string }
+  const BEN_KEY = 'piyes-intl-beneficiaries'
+  const [beneficiaries, setBeneficiaries] = useState<Beneficiary[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem(BEN_KEY) ?? '[]') as Beneficiary[]
+    } catch {
+      return []
+    }
+  })
+
+  const saveBeneficiary = (b: Beneficiary) => {
+    setBeneficiaries((bs) => {
+      const next = [b, ...bs.filter((x) => !(x.name === b.name && x.detail === b.detail))].slice(0, 4)
+      try {
+        localStorage.setItem(BEN_KEY, JSON.stringify(next))
+      } catch {
+        /* noop */
+      }
+      return next
+    })
+  }
 
   const country = intlCountries.find((c) => c.id === countryId) ?? intlCountries[0]
   const value = Number(amount || '0')
@@ -64,7 +88,7 @@ export function InternationalTransferScreen() {
     setProcessing(true)
     setTimeout(() => {
       setProcessing(false)
-      const failed = Math.random() < 0.08
+      const failed = Math.random() < appConfig.mockFailureRates.international
       if (failed) {
         push('send-success', {
           outcome: 'failed',
@@ -75,7 +99,8 @@ export function InternationalTransferScreen() {
         })
         return
       }
-updateUserMock({ balanceHTG: currentUser.balanceHTG - value })
+      updateUserMock({ balanceHTG: currentUser.balanceHTG - value })
+      saveBeneficiary({ name: name.trim(), countryId: country.id, method, detail: detail.trim() })
       const tx = recordTransaction({
         id: `live_${Date.now()}`,
         type: 'send',
@@ -99,169 +124,216 @@ updateUserMock({ balanceHTG: currentUser.balanceHTG - value })
   }
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full min-h-0 flex-col">
       <StatusBar />
-      <ScreenHeader title="Vireman entènasyonal" subtitle="piYès International" />
+      <ScreenHeader title="Vireman entènasyonal" subtitle="piYès International" onBack={back} />
 
       {showReview ? (
-        /* ------------------------------------------------------- Review */
-        <div className="no-scrollbar flex flex-1 flex-col overflow-y-auto px-6 pb-8">
-          <div className="mt-2 rounded-3xl bg-card p-6 text-center ring-1 ring-border">
-            <p className="text-4xl">{country.flag}</p>
-            <p className="mt-2 text-3xl font-extrabold tabular-nums">
-              {new Intl.NumberFormat('fr-FR').format(value)} HTG
+        /* ============================================================ REVIEW */
+        <div className="min-h-0 flex-1 overflow-y-auto no-scrollbar px-5 pb-5">
+          <div className="mx-auto w-full max-w-md space-y-4 pt-2">
+            <div className="rounded-3xl border border-border/70 bg-card p-6 text-center shadow-sm">
+              <p className="text-4xl">{country.flag}</p>
+              <p className="mt-2 text-3xl font-extrabold tabular-nums">
+                {new Intl.NumberFormat('fr-FR').format(value)} HTG
+              </p>
+              <p className="mt-1 text-sm font-semibold text-primary">
+                ≈ {formatCurrency(received, country.currency)} resevwa
+              </p>
+            </div>
+
+            <div className="divide-y divide-border overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm">
+              <Row label="Benefisyè" value={name} />
+              <Row label="Peyi" value={`${country.flag} ${country.name}`} />
+              <Row label="Metòd" value={methodInfo.label} />
+              {detail ? <Row label={methodInfo.info.split(' — ')[0]} value={detail} /> : null}
+              <Row label="Frè (1 %)" value={formatShortHTG(fee)} />
+              <Row label="Taux" value={`1 HTG = ${country.ratePerHTG} ${country.currency}`} />
+              <Row label="Total debite" value={formatShortHTG(value)} bold />
+            </div>
+
+            <p className="rounded-2xl bg-primary/6 p-3.5 text-xs leading-relaxed font-medium text-primary">
+              Livrezon estimasyon : 1 – 2 jou ouvri. Ou pral resevwa yon referans swivi.
             </p>
-            <p className="mt-1 text-sm font-semibold text-primary">
-              ≈ {formatCurrency(received, country.currency)} resevwa
-            </p>
-          </div>
 
-          <div className="mt-4 divide-y divide-border overflow-hidden rounded-2xl bg-card ring-1 ring-border">
-            <Row label="Benefisyè" value={name} />
-            <Row label="Peyi" value={`${country.flag} ${country.name}`} />
-            <Row label="Metòd" value={methodInfo.label} />
-            {detail ? <Row label={methodInfo.info.split(' — ')[0]} value={detail} /> : null}
-            <Row label="Frè (1 %)" value={formatShortHTG(fee)} />
-            <Row label="Taux" value={`1 HTG = ${country.ratePerHTG} ${country.currency}`} />
-            <Row label="Total debite" value={formatShortHTG(value)} bold />
-          </div>
-
-          <p className="mt-3 rounded-2xl bg-primary/6 p-3.5 text-xs leading-relaxed font-medium text-primary">
-            Livrezon estimasyon : 1 – 2 jou ouvri. Ou pral resevwa yon referans swivi.
-          </p>
-
-          <div className="mt-auto space-y-3 pt-4">
-            <PrimaryButton
-              disabled={processing}
-              onClick={() => setShowPin(true)}
-            >
-              {processing ? 'N ap voye…' : 'Konfime vireman an'}
-            </PrimaryButton>
-            <button
-              type="button"
-              onClick={() => setShowReview(false)}
-              className="w-full py-2 text-center text-sm font-semibold text-muted-foreground hover:underline"
-            >
-              Modifye
-            </button>
+            <div className="space-y-3 pt-2">
+              <PrimaryButton disabled={processing} onClick={() => setShowPin(true)}>
+                {processing ? 'N ap voye…' : 'Konfime vireman an'}
+              </PrimaryButton>
+              <button
+                type="button"
+                onClick={() => setShowReview(false)}
+                className="w-full py-2 text-center text-sm font-semibold text-muted-foreground hover:underline"
+              >
+                Modifye
+              </button>
+            </div>
           </div>
         </div>
       ) : (
-        /* --------------------------------------------------------- Form */
-        <div className="no-scrollbar min-h-0 flex flex-1 flex-col overflow-y-auto px-6 pb-4">
-          {/* Country */}
-          <p className="text-sm font-semibold text-muted-foreground">Peyi destinasyon</p>
-          <button
-            type="button"
-            onClick={() => setShowCountries(true)}
-            className="mt-2 flex w-full items-center gap-3 rounded-2xl bg-card p-4 text-left ring-1 ring-border transition active:scale-[0.98]"
-          >
-            <span className="text-3xl">{country.flag}</span>
-            <span className="flex-1 font-bold">{country.name}</span>
-            <span className="font-mono text-xs text-muted-foreground">{country.currency}</span>
-          </button>
+        /* ============================================================ FORM */
+        <div className="min-h-0 flex-1 overflow-y-auto no-scrollbar px-5 pb-5">
+          <div className="mx-auto w-full max-w-md space-y-5 pt-2">
+            {/* Bénéficiaires récents */}
+            {beneficiaries.length > 0 && (
+              <section>
+                <p className="mb-2 px-1 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                  Resan
+                </p>
+                <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
+                  {beneficiaries.map((b) => (
+                    <button
+                      key={`${b.name}-${b.detail}`}
+                      type="button"
+                      onClick={() => {
+                        setName(b.name)
+                        setDetail(b.detail)
+                        setMethod(b.method)
+                        setCountryId(b.countryId)
+                      }}
+                      className="shrink-0 rounded-full border border-border/70 bg-card px-3.5 py-2 text-xs font-semibold shadow-sm transition hover:bg-secondary active:scale-95"
+                    >
+                      {b.name} · {b.countryId}
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
 
-          {/* Method */}
-          <p className="mt-4 text-sm font-semibold text-muted-foreground">Metòd</p>
-          {/* Méthodes — chips horizontales + info contextuelle (gain de place) */}
-          <div className="mt-2 grid grid-cols-3 gap-1.5 rounded-2xl bg-secondary p-1.5">
-            {methods.map((m) => {
-              const on = method === m.id
-              return (
-                <button
-                  key={m.id}
-                  type="button"
-                  onClick={() => setMethod(m.id)}
-                  className={cn(
-                    'flex flex-col items-center gap-1 rounded-xl py-2.5 text-[11px] font-bold transition-all',
-                    on ? 'bg-card text-primary shadow-sm' : 'text-muted-foreground',
-                  )}
-                >
-                  <m.icon className="size-4.5" strokeWidth={2.2} />
-                  {m.label}
-                </button>
-              )
-            })}
+            {/* Country */}
+            <section>
+              <p className="mb-2 px-1 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                Peyi destinasyon
+              </p>
+              <button
+                type="button"
+                onClick={() => setShowCountries(true)}
+                className="flex w-full items-center gap-3 rounded-2xl border border-border/70 bg-card p-4 text-left shadow-sm transition hover:bg-secondary active:scale-[0.98]"
+              >
+                <span className="text-3xl">{country.flag}</span>
+                <span className="flex-1 font-bold">{country.name}</span>
+                <span className="font-mono text-xs text-muted-foreground">{country.currency}</span>
+              </button>
+            </section>
+
+            {/* Method */}
+            <section>
+              <p className="mb-2 px-1 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                Metòd
+              </p>
+              <div className="grid grid-cols-3 gap-1.5 rounded-2xl bg-secondary/60 p-1.5">
+                {methods.map((m) => {
+                  const on = method === m.id
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => setMethod(m.id)}
+                      className={cn(
+                        'flex flex-col items-center gap-1 rounded-xl py-2.5 text-[11px] font-bold transition-all active:scale-95',
+                        on
+                          ? 'bg-card text-primary shadow-sm ring-1 ring-primary/20'
+                          : 'text-muted-foreground hover:bg-muted',
+                      )}
+                    >
+                      <m.icon className="size-4.5" strokeWidth={2.2} />
+                      {m.label}
+                    </button>
+                  )
+                })}
+              </div>
+              <p className="mt-2 px-1 text-xs text-muted-foreground">
+                <span className="font-semibold text-foreground">{methodInfo.label}</span> ·{' '}
+                {methodInfo.info}
+              </p>
+            </section>
+
+            {/* Fields */}
+            <section>
+              <Field
+                label="Non moun k ap resevwa a"
+                placeholder="Non konplè (min 3 karaktè)"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+            </section>
+
+            <section>
+              <Field
+                label={methodInfo.info.split(' — ')[0]}
+                placeholder={method === 'bank' ? 'HT59 BXXX…' : method === 'mobile' ? '+1 …' : 'Vil, peyi'}
+                value={detail}
+                onChange={(e) => setDetail(e.target.value)}
+              />
+            </section>
+
+            {/* Amount with AmountInput */}
+            <section className="rounded-3xl bg-secondary/60 px-4 py-6">
+              <div className="text-center">
+                <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                  Montan (HTG)
+                </p>
+                <div className="mt-2">
+                  <AmountInput
+                    value={amount}
+                    onChange={setAmount}
+                    quickAmounts={[]}
+                    onQuickAmount={(q) => setAmount(String(q))}
+                    error={insufficient}
+                    hint={
+                      value > 0
+                        ? insufficient
+                          ? `Balans pa sifi (${formatShortHTG(currentUser.balanceHTG)})`
+                          : `Balans : ${formatShortHTG(currentUser.balanceHTG)}`
+                        : ''
+                    }
+                  />
+                </div>
+
+                {/* Conversion preview */}
+                {value > 0 && !insufficient && (
+                  <div className="mt-4 rounded-2xl bg-card p-4 text-left shadow-sm ring-1 ring-border/70">
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="font-medium text-muted-foreground">Frè (1 %)</span>
+                      <span className="font-bold">{formatShortHTG(fee)}</span>
+                    </div>
+                    <div className="mt-1 flex items-center justify-between text-sm">
+                      <span className="font-medium text-muted-foreground">Taux</span>
+                      <span className="font-semibold">
+                        1 HTG = {country.ratePerHTG} {country.currency}
+                      </span>
+                    </div>
+                    <div className="mt-1 flex items-center justify-between text-sm">
+                      <span className="font-medium text-muted-foreground">Moun nan ap resevwa</span>
+                      <span className="font-extrabold text-primary">
+                        {formatCurrency(received, country.currency)}
+                      </span>
+                    </div>
+                    <p className="mt-2 text-[11px] font-medium text-muted-foreground">
+                      Ta endikatif — li ka varye legereman selon moman an.
+                    </p>
+                  </div>
+                )}
+              </div>
+            </section>
           </div>
-          <p className="mt-2 px-1 text-xs text-muted-foreground">
-            <span className="font-semibold text-foreground">{methodInfo.label}</span> ·{' '}
-            {methodInfo.info}
-          </p>
-
-          <Field
-            className="mt-4"
-            label="Non moun k ap resevwa a"
-            placeholder="Non konplè (min 3 karaktè)"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
-          <Field
-            className="mt-3"
-            label={methodInfo.info.split(' — ')[0]}
-            placeholder={method === 'bank' ? 'HT59 BXXX…' : method === 'mobile' ? '+1 …' : 'Vil, peyi'}
-            value={detail}
-            onChange={(e) => setDetail(e.target.value)}
-          />
-
-          {/* Conversion */}
-          {value > 0 ? (
-            <div className="mt-4 rounded-2xl bg-secondary px-4 py-3">
-              <div className="flex items-center justify-between text-sm">
-                <span className="font-medium text-muted-foreground">Frè (1 %)</span>
-                <span className="font-bold">{formatShortHTG(fee)}</span>
-              </div>
-              <div className="mt-1 flex items-center justify-between text-sm">
-                <span className="font-medium text-muted-foreground">Taux</span>
-                <span className="font-semibold">
-                  1 HTG = {country.ratePerHTG} {country.currency}
-                </span>
-              </div>
-              <div className="mt-1 flex items-center justify-between text-sm">
-                <span className="font-medium text-muted-foreground">Moun nan ap resevwa</span>
-                <span className="font-extrabold text-primary">
-                  {formatCurrency(received, country.currency)}
-                </span>
-              </div>
-            </div>
-          ) : null}
         </div>
       )}
 
-      {!showReview ? (
-        <div className="px-6 pb-4">
-          <div className="mb-2 flex items-center justify-between px-1">
-            <span className="text-sm font-semibold text-muted-foreground">Montan (HTG)</span>
-            <span
-              className={cn(
-                'text-xs font-semibold',
-                insufficient ? 'text-destructive' : 'text-muted-foreground',
-              )}
-            >
-              {value > 0
-                ? insufficient
-                  ? `Balans pa sifi (${formatShortHTG(currentUser.balanceHTG)})`
-                  : `Balans : ${formatShortHTG(currentUser.balanceHTG)}`
-                : ''}
-            </span>
+      {/* ============================================================ STICKY CTA */}
+      {!showReview && (
+        <div className="shrink-0 border-t border-border/70 bg-background/95 px-5 pb-4 pt-3 backdrop-blur-md">
+          <div className="mx-auto max-w-md">
+            <PrimaryButton disabled={!canReview} onClick={() => setShowReview(true)}>
+              <ArrowRight className="size-5" strokeWidth={2.2} />
+              Revize {value > 0 ? `— ${formatShortHTG(value)}` : ''}
+            </PrimaryButton>
           </div>
-          <Keypad
-            size="sm"
-            className="mb-2"
-            onKey={(d) => setAmount((a) => (a.length < 8 ? (a === '0' ? d : a + d) : a))}
-            onDelete={() => setAmount((a) => a.slice(0, -1))}
-          />
-          <PrimaryButton
-            disabled={!canReview}
-            onClick={() => setShowReview(true)}
-          >
-            <ArrowRight className="size-5" strokeWidth={2.2} />
-            Revize {value > 0 ? `— ${formatShortHTG(value)}` : ''}
-          </PrimaryButton>
         </div>
-      ) : null}
+      )}
 
-      {/* --------------------------------------------- Country modal */}
-      {showCountries ? (
+      {/* ============================================================ COUNTRY MODAL */}
+      {showCountries && (
         <div className="absolute inset-0 z-50 flex items-end">
           <button
             type="button"
@@ -308,29 +380,29 @@ updateUserMock({ balanceHTG: currentUser.balanceHTG - value })
                   <span className="font-mono text-xs text-muted-foreground">
                     1 HTG = {c.ratePerHTG} {c.currency}
                   </span>
-                  {countryId === c.id ? (
+                  {countryId === c.id && (
                     <span className="flex size-5 items-center justify-center rounded-full bg-primary text-primary-foreground">
                       <Check className="size-3.5" strokeWidth={3} />
                     </span>
-                  ) : null}
+                  )}
                 </button>
               ))}
-              {filtered.length === 0 ? (
+              {filtered.length === 0 && (
                 <p className="py-6 text-center text-sm text-muted-foreground">Pa gen peyi ki koresponn.</p>
-              ) : null}
+              )}
             </div>
           </div>
         </div>
-      ) : null}
+      )}
 
-      {showPin ? (
+      {showPin && (
         <SecurePinSheet
           sub={`Vireman ${formatShortHTG(value)} pou ${country.name}`}
           onSuccess={processTransfer}
           onClose={() => setShowPin(false)}
           onError={(m) => showToast(m, 'error')}
         />
-      ) : null}
+      )}
     </div>
   )
 }

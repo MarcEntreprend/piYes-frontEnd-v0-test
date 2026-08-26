@@ -1,3 +1,5 @@
+// components/piyes/paste-link-sheet.tsx
+
 'use client'
 
 import { useState } from 'react'
@@ -10,7 +12,7 @@ import { contacts } from '@/lib/data/contacts'
 const HINT_URL = 'https://piyes.ht/pay?amount=1000&to=@woodline&type=tag'
 
 type ParsedLink =
-  | { kind: 'pay'; contact: Contact; amount?: number }
+  | { kind: 'pay'; contact: Contact; amount?: number; expiry?: string }
   | { kind: 'schedule'; token: string }
   | { kind: 'invalid' }
 
@@ -55,22 +57,27 @@ function parseLink(raw: string): ParsedLink {
     kind: 'pay',
     contact: buildContact(to, type),
     amount: amount && amount > 0 ? amount : undefined,
+    expiry: url.searchParams.get('expiry') ?? undefined,
   }
 }
 
 export function PasteLinkSheet({ onClose }: { onClose: () => void }) {
   const { push } = useNav()
   const [link, setLink] = useState('')
-  const [error, setError] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
 
   const analyze = () => {
     const parsed = parseLink(link)
     if (parsed.kind === 'invalid') {
-      setError(true)
+      setError('Lyen an pa bon. Tcheke li e eseye ankò.')
       return
     }
-    setError(false)
+    if (parsed.kind === 'pay' && parsed.expiry && new Date(parsed.expiry) < new Date()) {
+      setError('Lyen an ekspire — mande yon nouvo lyen bay moun nan.')
+      return
+    }
+    setError(null)
     if (parsed.kind === 'schedule') {
       onClose()
       push('scheduled-payments')
@@ -95,7 +102,7 @@ export function PasteLinkSheet({ onClose }: { onClose: () => void }) {
           <button
             type="button"
             onClick={onClose}
-            className="flex size-9 items-center justify-center rounded-full bg-secondary"
+            className="flex size-9 items-center justify-center rounded-full bg-secondary transition hover:bg-muted active:scale-90"
           >
             <X className="size-4.5" />
           </button>
@@ -107,10 +114,10 @@ export function PasteLinkSheet({ onClose }: { onClose: () => void }) {
 
         <div
           className={
-            'mt-5 flex items-center gap-2.5 rounded-2xl border bg-secondary px-4 focus-within:ring-4 ' +
+            'mt-5 flex items-center gap-2.5 rounded-2xl border bg-card px-4 shadow-sm focus-within:ring-4 ' +
             (error
               ? 'border-destructive focus-within:ring-destructive/12'
-              : 'border-transparent focus-within:ring-primary/12')
+              : 'border-border/70 focus-within:border-primary focus-within:ring-primary/12')
           }
         >
           <Clipboard className="size-5 shrink-0 text-muted-foreground" strokeWidth={2} />
@@ -118,18 +125,14 @@ export function PasteLinkSheet({ onClose }: { onClose: () => void }) {
             value={link}
             onChange={(e) => {
               setLink(e.target.value)
-              setError(false)
+              setError(null)
             }}
             placeholder="https://piyes.ht/pay?…"
             className="h-12 w-full bg-transparent text-sm font-medium outline-none placeholder:text-muted-foreground/70"
             autoFocus
           />
         </div>
-        {error ? (
-          <p className="mt-2 text-xs font-semibold text-destructive">
-            Lyen an pa bon. Tcheke li e eseye ankò.
-          </p>
-        ) : null}
+        {error && <p className="mt-2 text-xs font-semibold text-destructive">{error}</p>}
 
         <button
           onClick={analyze}
@@ -140,7 +143,7 @@ export function PasteLinkSheet({ onClose }: { onClose: () => void }) {
           Analize lyen an
         </button>
 
-        <div className="mt-5 flex items-start gap-2.5 rounded-2xl bg-primary/6 p-4 text-primary">
+        <div className="mt-5 flex items-start gap-2.5 rounded-2xl border border-primary/20 bg-primary/6 p-4 text-primary">
           <Info className="mt-0.5 size-4 shrink-0" />
           <div className="min-w-0 flex-1 text-xs leading-relaxed">
             <p className="font-semibold">Egzanp lyen peman</p>
@@ -154,7 +157,7 @@ export function PasteLinkSheet({ onClose }: { onClose: () => void }) {
             setCopied(ok)
             setTimeout(() => setCopied(false), 1600)
           }}
-          className="mt-3 flex w-full items-center justify-center gap-2 rounded-2xl bg-secondary py-3 text-sm font-semibold transition active:scale-[0.98]"
+          className="mt-3 flex w-full items-center justify-center gap-2 rounded-2xl border border-border/70 bg-card py-3 text-sm font-semibold shadow-sm transition hover:bg-secondary active:scale-[0.98]"
         >
           {copied ? <Check className="size-4" /> : <Clipboard className="size-4" />}
           {copied ? 'Kopye' : 'Kopye lyen an'}

@@ -1,3 +1,5 @@
+// components/piyes/screens/contact-detail.tsx
+
 'use client'
 
 import { useState } from 'react'
@@ -56,17 +58,15 @@ export function ContactDetailScreen() {
 
   if (!contact) {
     return (
-      <div className="flex h-full flex-col">
+      <div className="flex h-full min-h-0 flex-col">
         <StatusBar />
-        <ScreenHeader title="Kontak" />
+        <ScreenHeader title="Kontak" onBack={back} />
         <p className="mt-16 text-center text-muted-foreground">Kontak pa jwenn.</p>
       </div>
     )
   }
 
-  // Contact créé manuellement (non-utilisateur) → éditable.
   const isManual = contact.id.startsWith('man_')
-  // Demande entrante en attente pour ce contact.
   const incomingReq = incomingFriendshipRequests.find((r) => r.from.id === contact.id)
 
   const withContact = transactions.filter(
@@ -88,10 +88,11 @@ export function ContactDetailScreen() {
   }
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full min-h-0 flex-col">
       <StatusBar />
       <ScreenHeader
         title={editing ? 'Modifye kontak' : 'Kontak'}
+        onBack={back}
         right={
           isManual && !editing ? (
             <button
@@ -106,233 +107,259 @@ export function ContactDetailScreen() {
         }
       />
 
-      <div className="no-scrollbar flex-1 overflow-y-auto px-6 pb-8">
-        {/* Identity */}
-        <div className="flex flex-col items-center pt-4 text-center">
-          <Avatar initials={contact.initials} color={contact.avatarColor} src={contact.avatarUrl} size="xl" />
-          {editing ? (
-            <input
-              value={editName}
-              onChange={(e) => setEditName(e.target.value)}
-              className="mt-3 h-11 w-52 rounded-xl border border-input bg-card px-3 text-center text-lg font-extrabold outline-none focus:border-primary focus:ring-4 focus:ring-primary/12"
+      <div className="min-h-0 flex-1 overflow-y-auto no-scrollbar px-5 pb-5">
+        <div className="mx-auto w-full max-w-md space-y-5 pt-2">
+          {/* Identity */}
+          <div className="flex flex-col items-center text-center">
+            <Avatar
+              initials={contact.initials}
+              color={contact.avatarColor}
+              src={contact.avatarUrl}
+              size="xl"
             />
-          ) : (
-            <h1 className="mt-3 text-xl font-extrabold">{contact.name}</h1>
-          )}
-          <p className="text-sm font-semibold text-primary">{contact.tag}</p>
-          {!isManual && !contact.phone ? null : editing ? (
-            <input
-              value={editPhone}
-              onChange={(e) => setEditPhone(e.target.value)}
-              placeholder="+509 …"
-              inputMode="tel"
-              className="mt-2 h-11 w-52 rounded-xl border border-input bg-card px-3 text-center text-sm font-medium outline-none focus:border-primary focus:ring-4 focus:ring-primary/12"
-            />
-          ) : contact.phone ? (
-            <p className="mt-1 text-sm text-muted-foreground">{contact.phone}</p>
-          ) : null}
-          {isManual && !editing ? (
-            <span className="mt-2 rounded-full bg-secondary px-2.5 py-1 text-[11px] font-bold text-muted-foreground">
-              Kontak manyèl · pa yon itilizatè piYès
-            </span>
-          ) : null}
-        </div>
-
-        {/* Actions */}
-        {!editing ? (
-          <>
-            <div className="mt-6 grid grid-cols-4 gap-2">
-              <Action icon={ArrowUpRight} label="Voye" onClick={() => push('send-amount', { contact })} />
-              <Action
-                icon={ArrowDownLeft}
-                label="Mande"
-                onClick={() => {
-                  if (friendState !== 'friends') {
-                    showToast('Ou dwe vin zanmi anvan pou mande lajan.', 'error')
-                    return
-                  }
-                  push('request-payment', {})
-                }}
+            {editing ? (
+              <input
+                value={editName}
+                onChange={(e) => setEditName(e.target.value)}
+                className="mt-3 h-11 w-52 rounded-xl border border-border/70 bg-card px-3 text-center text-lg font-extrabold outline-none shadow-sm focus:border-primary focus:ring-4 focus:ring-primary/12"
               />
-              <Action icon={CalendarClock} label="Rapèl" onClick={() => {
-                if (friendState !== 'friends') {
-                  showToast('Ou dwe vin zanmi anvan pou planifye.', 'error')
-                  return
-                }
-                push('scheduler-create', { title: `Rapel ${contact.name.split(' ')[0]}` })
-              }} />
-              <Action icon={Star} label="Favori" onClick={doFavorite} active={favorite} />
-            </div>
+            ) : (
+              <h1 className="mt-3 text-xl font-extrabold">{contact.name}</h1>
+            )}
+            <p className="text-sm font-semibold text-primary">{contact.tag}</p>
+            {!isManual && !contact.phone ? null : editing ? (
+              <input
+                value={editPhone}
+                onChange={(e) => setEditPhone(e.target.value)}
+                placeholder="+509 …"
+                inputMode="tel"
+                className="mt-2 h-11 w-52 rounded-xl border border-border/70 bg-card px-3 text-center text-sm font-medium outline-none shadow-sm focus:border-primary focus:ring-4 focus:ring-primary/12"
+              />
+            ) : contact.phone ? (
+              <p className="mt-1 text-sm text-muted-foreground">{contact.phone}</p>
+            ) : null}
+            {isManual && !editing && (
+              <span className="mt-2 rounded-full bg-secondary/60 px-2.5 py-1 text-[11px] font-bold text-muted-foreground">
+                Kontak manyèl · pa yon itilizatè piYès
+              </span>
+            )}
+          </div>
 
-            {/* Friendship section */}
-            <h2 className="mb-2 mt-6 px-1 text-xs font-bold uppercase tracking-wide text-muted-foreground">
-              Zanmitay
-            </h2>
-            <div className="rounded-2xl bg-card p-4 ring-1 ring-border">
-              {friendState === 'friends' ? (
-                <div className="flex items-center justify-between">
-                  <p className="flex items-center gap-2 text-sm font-bold text-success">
-                    <Check className="size-4" strokeWidth={3} /> Ou zanmi
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      removeFriendship(contact.id)
-                      setFriendState('none')
-                      showToast('Ou retire zanmitay la.', 'info')
-                    }}
-                    className="text-xs font-semibold text-destructive hover:underline"
-                  >
-                    Retire
-                  </button>
-                </div>
-              ) : friendState === 'outgoing' ? (
-                <div className="flex items-center justify-between">
-                  <p className="text-sm font-semibold text-accent">Demann voye — n ap tann…</p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      cancelFriendship(contact.id)
-                      setFriendState('none')
-                      showToast('Demann lan anile.', 'info')
-                    }}
-                    className="text-xs font-semibold text-destructive hover:underline"
-                  >
-                    Anile
-                  </button>
-                </div>
-              ) : friendState === 'incoming' || incomingReq ? (
-                <div>
-                  <p className="text-sm font-semibold text-accent">
-                    {incomingReq?.from.name ?? contact.name} vle vin zanmi avèk ou.
-                  </p>
-                  <div className="mt-3 flex gap-2">
-                    <PrimaryButton
-                      className="h-11 flex-[2] text-sm"
+          {/* Actions */}
+          {!editing && (
+            <>
+              <div className="grid grid-cols-4 gap-2">
+                <Action
+                  icon={ArrowUpRight}
+                  label="Voye"
+                  onClick={() => push('send-amount', { contact })}
+                />
+                <Action
+                  icon={ArrowDownLeft}
+                  label="Mande"
+                  onClick={() => {
+                    if (friendState !== 'friends') {
+                      showToast('Ou dwe vin zanmi anvan pou mande lajan.', 'error')
+                      return
+                    }
+                    push('request-payment', {})
+                  }}
+                />
+                <Action
+                  icon={CalendarClock}
+                  label="Rapèl"
+                  onClick={() => {
+                    if (friendState !== 'friends') {
+                      showToast('Ou dwe vin zanmi anvan pou planifye.', 'error')
+                      return
+                    }
+                    push('scheduler-create', { title: `Rapel ${contact.name.split(' ')[0]}` })
+                  }}
+                />
+                <Action
+                  icon={Star}
+                  label="Favori"
+                  onClick={doFavorite}
+                  active={favorite}
+                />
+              </div>
+
+              {/* Friendship section */}
+              <section>
+                <p className="mb-2 px-1 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                  Zanmitay
+                </p>
+                <div className="rounded-2xl border border-border/70 bg-card p-4 shadow-sm">
+                  {friendState === 'friends' ? (
+                    <div className="flex items-center justify-between">
+                      <p className="flex items-center gap-2 text-sm font-bold text-success">
+                        <Check className="size-4" strokeWidth={3} /> Ou zanmi
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          removeFriendship(contact.id)
+                          setFriendState('none')
+                          showToast('Ou retire zanmitay la.', 'info')
+                        }}
+                        className="text-xs font-semibold text-destructive hover:underline"
+                      >
+                        Retire
+                      </button>
+                    </div>
+                  ) : friendState === 'outgoing' ? (
+                    <div className="flex items-center justify-between">
+                      <p className="text-sm font-semibold text-accent">Demann voye — n ap tann…</p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          cancelFriendship(contact.id)
+                          setFriendState('none')
+                          showToast('Demann lan anile.', 'info')
+                        }}
+                        className="text-xs font-semibold text-destructive hover:underline"
+                      >
+                        Anile
+                      </button>
+                    </div>
+                  ) : friendState === 'incoming' || incomingReq ? (
+                    <div>
+                      <p className="text-sm font-semibold text-accent">
+                        {incomingReq?.from.name ?? contact.name} vle vin zanmi avèk ou.
+                      </p>
+                      <div className="mt-3 flex gap-2">
+                        <PrimaryButton
+                          className="h-11 flex-2 text-sm"
+                          onClick={() => {
+                            if (incomingReq) acceptFriendship(incomingReq.id)
+                            else acceptFriendship(`fr_${contact.id}`)
+                            setFriendState('friends')
+                            showToast('Zanmitay aksepte!', 'success')
+                          }}
+                        >
+                          <Check className="size-4" strokeWidth={3} /> Aksepte
+                        </PrimaryButton>
+                        <PrimaryButton
+                          variant="secondary"
+                          className="h-11 flex-1 text-sm"
+                          onClick={() => {
+                            cancelFriendship(contact.id)
+                            setFriendState('none')
+                            showToast('Demann lan refize.', 'info')
+                          }}
+                        >
+                          Refize
+                        </PrimaryButton>
+                      </div>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
                       onClick={() => {
-                        if (incomingReq) acceptFriendship(incomingReq.id)
-                        else acceptFriendship(`fr_${contact.id}`)
-                        setFriendState('friends')
-                        showToast('Zanmitay aksepte!', 'success')
+                        requestFriendship(contact.id)
+                        setFriendState('outgoing')
+                        showToast(`Demann zanmitay voye ba ${contact.name}.`, 'success')
                       }}
+                      className="flex w-full items-center justify-center gap-2 rounded-xl border border-primary/20 bg-primary/5 py-3 text-sm font-bold text-primary transition hover:bg-primary/10 active:scale-[0.98]"
                     >
-                      <Check className="size-4" strokeWidth={3} /> Aksepte
-                    </PrimaryButton>
-                    <PrimaryButton
-                      variant="secondary"
-                      className="h-11 flex-1 text-sm"
-                      onClick={() => {
-                        cancelFriendship(contact.id)
-                        setFriendState('none')
-                        showToast('Demann lan refize.', 'info')
-                      }}
-                    >
-                      Refize
-                    </PrimaryButton>
+                      <UserPlus className="size-4.5" />
+                      Vin zanmi
+                    </button>
+                  )}
+                </div>
+              </section>
+            </>
+          )}
+
+          {/* Edit actions */}
+          {editing && (
+            <div className="space-y-2">
+              <PrimaryButton disabled={!editName.trim()} onClick={saveEdit}>
+                Enrejistre chanjman yo
+              </PrimaryButton>
+              <PrimaryButton variant="secondary" onClick={() => setEditing(false)}>
+                Anile
+              </PrimaryButton>
+            </div>
+          )}
+
+          {/* Interactions & Recent transactions */}
+          {!editing && (
+            <>
+              <button
+                onClick={() => push('transfer-interactions', { contact })}
+                className="flex w-full items-center gap-3 rounded-2xl border border-border/70 bg-card p-4 text-left shadow-sm transition hover:bg-secondary active:scale-[0.98]"
+              >
+                <span className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                  <MessageSquare className="size-5" strokeWidth={2.2} />
+                </span>
+                <span className="flex-1">
+                  <span className="block font-bold leading-tight">Entèraksyon yo</span>
+                  <span className="block text-sm text-muted-foreground">
+                    {withContact.length} tranzaksyon ansanm
+                  </span>
+                </span>
+                <ChevronRight className="size-5 text-muted-foreground" />
+              </button>
+
+              {withContact.length > 0 && (
+                <>
+                  <p className="mb-2 px-1 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                    Dènye tranzaksyon
+                  </p>
+                  <div className="space-y-2.5">
+                    {withContact.slice(0, 3).map((tx) => {
+                      const credit = isCredit(tx.type)
+                      return (
+                        <button
+                          key={tx.id}
+                          onClick={() => push('transaction', { transactionId: tx.id })}
+                          className="flex w-full items-center gap-3 rounded-2xl border border-border/70 bg-card p-3.5 text-left shadow-sm transition hover:bg-secondary active:scale-[0.98]"
+                        >
+                          <span
+                            className={cn(
+                              'flex size-9 items-center justify-center rounded-full',
+                              credit ? 'bg-success/12 text-success' : 'bg-secondary text-foreground',
+                            )}
+                          >
+                            {credit ? <ArrowDownLeft className="size-4" /> : <ArrowUpRight className="size-4" />}
+                          </span>
+                          <span className="flex-1 text-sm font-semibold">{tx.title}</span>
+                          <span className={cn('text-sm font-bold tabular-nums', credit && 'text-success')}>
+                            {formatShortHTG(tx.amountHTG)}
+                          </span>
+                        </button>
+                      )
+                    })}
                   </div>
-                </div>
-              ) : (
+                </>
+              )}
+
+              {/* Delete — manual contacts only */}
+              {isManual && (
                 <button
                   type="button"
-                  onClick={() => {
-                    requestFriendship(contact.id)
-                    setFriendState('outgoing')
-                    showToast(`Demann zanmitay voye ba ${contact.name}.`, 'success')
-                  }}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary/10 py-3 text-sm font-bold text-primary transition active:scale-[0.98]"
+                  onClick={() => setShowDelete(true)}
+                  className="flex w-full items-center justify-center gap-2 rounded-2xl border border-destructive/20 bg-destructive/8 py-3.5 font-bold text-destructive transition hover:bg-destructive/15 active:scale-[0.98]"
                 >
-                  <UserPlus className="size-4.5" />
-                  Vin zanmi
+                  <Trash2 className="size-4" />
+                  Efase kontak sa a
                 </button>
               )}
-            </div>
-          </>
-        ) : null}
+            </>
+          )}
 
-        {/* Edit actions */}
-        {editing ? (
-          <div className="mt-6 space-y-2">
-            <PrimaryButton disabled={!editName.trim()} onClick={saveEdit}>
-              Enrejistre chanjman yo
-            </PrimaryButton>
-            <PrimaryButton variant="secondary" onClick={() => setEditing(false)}>
-              Anile
-            </PrimaryButton>
-          </div>
-        ) : (
-          <>
-            {/* Interactions link */}
-            <button
-              onClick={() => push('transfer-interactions', { contact })}
-              className="mt-5 flex w-full items-center gap-3 rounded-2xl bg-card p-4 text-left ring-1 ring-border transition active:scale-[0.98]"
-            >
-              <span className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                <MessageSquare className="size-5" strokeWidth={2.2} />
-              </span>
-              <span className="flex-1">
-                <span className="block font-bold leading-tight">Entèraksyon yo</span>
-                <span className="block text-sm text-muted-foreground">
-                  {withContact.length} tranzaksyon ansanm
-                </span>
-              </span>
-              <ChevronRight className="size-5 text-muted-foreground" />
-            </button>
-
-            {/* Recent interactions */}
-            {withContact.length > 0 ? (
-              <>
-                <h2 className="mb-2 mt-6 px-1 text-xs font-bold uppercase tracking-wide text-muted-foreground">
-                  Dènye tranzaksyon
-                </h2>
-                <div className="flex flex-col gap-2.5">
-                  {withContact.slice(0, 3).map((tx) => {
-                    const credit = isCredit(tx.type)
-                    return (
-                      <button
-                        key={tx.id}
-                        onClick={() => push('transaction', { transactionId: tx.id })}
-                        className="flex items-center gap-3 rounded-2xl bg-card p-3.5 text-left ring-1 ring-border transition active:scale-[0.98]"
-                      >
-                        <span
-                          className={cn(
-                            'flex size-9 items-center justify-center rounded-full',
-                            credit ? 'bg-success/12 text-success' : 'bg-secondary text-foreground',
-                          )}
-                        >
-                          {credit ? <ArrowDownLeft className="size-4" /> : <ArrowUpRight className="size-4" />}
-                        </span>
-                        <span className="flex-1 text-sm font-semibold">{tx.title}</span>
-                        <span className={cn('text-sm font-bold tabular-nums', credit && 'text-success')}>
-                          {formatShortHTG(tx.amountHTG)}
-                        </span>
-                      </button>
-                    )
-                  })}
-                </div>
-              </>
-            ) : null}
-
-            {/* Delete — manual contacts only */}
-            {isManual ? (
-              <button
-                type="button"
-                onClick={() => setShowDelete(true)}
-                className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-destructive/8 py-3.5 font-bold text-destructive transition active:scale-[0.98]"
-              >
-                <Trash2 className="size-4" />
-                Efase kontak sa a
-              </button>
-            ) : null}
-          </>
-        )}
-
-        <button onClick={back} className="mt-8 w-full py-2 text-center text-sm font-semibold text-primary hover:underline">
-          Retounen
-        </button>
+          <button
+            onClick={back}
+            className="w-full py-2 text-center text-sm font-semibold text-primary hover:underline"
+          >
+            Retounen
+          </button>
+        </div>
       </div>
 
       {/* Delete confirm */}
-      {showDelete ? (
+      {showDelete && (
         <div className="absolute inset-0 z-50 flex items-center justify-center p-8">
           <button
             type="button"
@@ -340,7 +367,7 @@ export function ContactDetailScreen() {
             onClick={() => setShowDelete(false)}
             className="absolute inset-0 bg-foreground/40 backdrop-blur-sm animate-[piyes-rise_0.2s]"
           />
-          <div className="animate-pop relative w-full rounded-[2rem] bg-card p-6 shadow-2xl">
+          <div className="animate-pop relative w-full max-w-md rounded-[2rem] bg-card p-6 shadow-2xl">
             <div className="flex flex-col items-center pt-2 text-center">
               <span className="flex size-14 items-center justify-center rounded-3xl bg-destructive/10 text-destructive">
                 <Trash2 className="size-7" />
@@ -366,11 +393,12 @@ export function ContactDetailScreen() {
             </div>
           </div>
         </div>
-      ) : null}
+      )}
     </div>
   )
 }
 
+// ============================================================ ACTION
 function Action({
   icon: Icon,
   label,
@@ -391,7 +419,9 @@ function Action({
       <span
         className={cn(
           'flex size-12 items-center justify-center rounded-2xl transition-colors',
-          active ? 'bg-accent/15 text-accent' : 'bg-secondary text-primary hover:bg-primary/10',
+          active
+            ? 'bg-accent/15 text-accent ring-1 ring-accent/20'
+            : 'border border-border/70 bg-card text-foreground shadow-sm hover:bg-secondary',
         )}
       >
         <Icon className="size-5" strokeWidth={2.2} />

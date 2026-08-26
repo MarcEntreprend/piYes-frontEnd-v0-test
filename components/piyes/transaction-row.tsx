@@ -1,3 +1,4 @@
+// components/piyes/transaction-row.tsx
 'use client'
 
 import {
@@ -13,6 +14,7 @@ import { formatHTG, isCredit } from '@/lib/format'
 import type { Transaction } from '@/lib/types'
 import { useNav } from './navigation'
 
+// === EXPORT txVisual (pour les autres écrans) ===
 const methodIcon: Record<string, LucideIcon> = {
   piyes: ArrowUpRight,
   qr: QrCode,
@@ -29,29 +31,50 @@ export function txVisual(tx: Transaction) {
   return { Icon: ArrowUpRight, tone: 'default' as const, credit }
 }
 
+// === Fonction utilitaire pour parser le subtitle ===
+function parseSubtitle(subtitle: string) {
+  const parts = subtitle.split('·')
+  return {
+    time: parts[0]?.trim() || '',
+    tag: parts[1]?.trim() || '',
+  }
+}
+
+// === EXPORT TransactionRow (version carte, pour le nouveau home) ===
 export function TransactionRow({ tx }: { tx: Transaction }) {
   const { push } = useNav()
-  const { Icon, tone, credit } = txVisual(tx)
+  const credit = isCredit(tx.type)
+  const { time, tag } = parseSubtitle(tx.subtitle)
+
+  // On utilise le nom du contact ou le titre comme initiales pour l'avatar
+  const initial = tx.title.charAt(0).toUpperCase()
+  const avatarColor = credit ? 'bg-success/20 text-success' : 'bg-secondary text-foreground'
 
   return (
     <button
       type="button"
       onClick={() => push('transaction', { transactionId: tx.id })}
-      className="flex w-full items-center gap-3 rounded-2xl px-2 py-2.5 text-left transition-colors duration-150 hover:bg-secondary active:bg-muted"
+      className="flex w-full items-center gap-4 rounded-2xl bg-card px-4 py-3 shadow-sm ring-1 ring-border transition hover:bg-secondary/50 active:scale-[0.98]"
     >
-      <span
-        className={cn(
-          'flex size-11 shrink-0 items-center justify-center rounded-full',
-          tone === 'success' ? 'bg-success/12 text-success' : 'bg-secondary text-foreground',
-        )}
-      >
-        <Icon className="size-5" strokeWidth={2.2} />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-[15px] font-bold leading-tight">{tx.title}</span>
-        <span className="block truncate text-sm text-muted-foreground">{tx.subtitle}</span>
-      </span>
-      <span className="text-right">
+      {/* Avatar avec initiale */}
+      <div className={cn('flex size-12 shrink-0 items-center justify-center rounded-full text-base font-bold', avatarColor)}>
+        {initial}
+      </div>
+
+      <div className="flex-1 min-w-0 text-left">
+        <p className="truncate text-[15px] font-bold leading-tight">{tx.title}</p>
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <span>{time}</span>
+          {tag && (
+            <>
+              <span className="text-xs">·</span>
+              <span className="text-xs font-medium">{tag}</span>
+            </>
+          )}
+        </div>
+      </div>
+
+      <div className="text-right">
         <span
           className={cn(
             'block text-[15px] font-extrabold tabular-nums',
@@ -60,19 +83,7 @@ export function TransactionRow({ tx }: { tx: Transaction }) {
         >
           {formatHTG(credit ? tx.amountHTG : -tx.amountHTG, { withSign: true })}
         </span>
-        {tx.status !== 'completed' ? (
-          <span
-            className={cn(
-              'mt-0.5 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold',
-              tx.status === 'pending'
-                ? 'bg-accent/12 text-accent'
-                : 'bg-destructive/12 text-destructive',
-            )}
-          >
-            {tx.status === 'pending' ? 'An atant' : 'Echwe'}
-          </span>
-        ) : null}
-      </span>
+      </div>
     </button>
   )
 }

@@ -1,3 +1,5 @@
+// components\piyes\navigation.tsx
+
 'use client'
 
 import { createContext, useContext } from 'react'
@@ -18,7 +20,7 @@ export type ScreenName =
   | 'send'
   | 'send-amount'
   | 'send-success'
-  | 'receive'
+  | 'my-qr-code'
   | 'scan'
   | 'transaction'
   | 'notifications'
@@ -44,7 +46,6 @@ export type ScreenName =
   | 'verification'
   | 'plans'
   | 'keys-management'
-  | 'keys-settings'
   | 'financial-tools'
   | 'cards-hub'
   | 'open-banking'
@@ -60,6 +61,7 @@ export type ScreenName =
   | 'legal'
   | 'settings'
   | 'profile-info'
+  | 'my-qr-code'
 
 export type NavPayload = {
   contact?: Contact
@@ -72,15 +74,20 @@ export type NavPayload = {
   accountId?: string
   legalType?: 'about' | 'terms' | 'privacy'
   scheduledPaymentId?: string
-  // Résultat d'opération (OperationResult v0)
+  // RÃ©sultat d'opÃ©ration (OperationResult v0)
   outcome?: 'success' | 'failed'
   reason?: string
   txId?: string
   authCode?: string
   payerName?: string
+  // OTP (canal + destination affichÃ©s Ã  l'Ã©cran de vÃ©rification)
+  channel?: 'sms' | 'email'
+  destination?: string
+  // Deep-highlight d'une transaction dans Aktivite
+  highlightTxId?: string
 }
 
-export type Tab = 'home' | 'activity' | 'wallet' | 'profile'
+export type Tab = 'home' | 'activity' | 'wallet' | 'settings'
 
 type NavContextValue = {
   push: (screen: ScreenName, payload?: NavPayload) => void
@@ -99,7 +106,7 @@ export function useNav() {
   return ctx
 }
 
-export const MAIN_TABS: ScreenName[] = ['home', 'activity', 'wallet', 'profile']
+export const MAIN_TABS: ScreenName[] = ['home', 'activity', 'wallet', 'settings', 'profile']
 
 export function isMainTab(screen: ScreenName): screen is Tab {
   return (MAIN_TABS as string[]).includes(screen)

@@ -1,5 +1,7 @@
 import type { Transaction } from '@/lib/types'
 import { mockTransactions, mockGeneratedTransactions } from '@/data'
+import { pushNotification } from '@/lib/data/notifications'
+import { formatShortHTG } from '@/lib/format'
 
 // Maps OpenAPI transaction types + role to the UI transaction type.
 // Centimes HTG → gourdes HTG (amount / 100).
@@ -60,5 +62,21 @@ export const transactions: Transaction[] = [...mockTransactions, ...mockGenerate
 // reçu /transactions/receipts/{id} devient consultable.
 export function recordTransaction(tx: Transaction): Transaction {
   transactions.unshift(tx)
+  // Auto-notify : pousse une notification correspondante.
+  const credit = tx.type === 'receive' || tx.type === 'deposit'
+  pushNotification({
+    id: `nt_live_${Date.now()}`,
+    type: credit ? 'money-in' : 'money-out',
+    title: credit
+      ? `Ou resevwa ${formatShortHTG(tx.amountHTG)}`
+      : `Ou voye ${formatShortHTG(tx.amountHTG)}`,
+    body: tx.title,
+    amount: `${credit ? '+' : '-'}${Math.floor(tx.amountHTG).toLocaleString('fr-FR')} HTG`,
+    isRead: false,
+    route: 'activity',
+    targetId: 'tx-' + tx.id,
+    timestamp: new Date().toISOString(),
+    data: { txId: tx.id },
+  })
   return tx
 }

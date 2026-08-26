@@ -1,3 +1,5 @@
+// components\piyes\global-search.tsx
+
 'use client'
 
 import { useMemo, useState } from 'react'
@@ -88,7 +90,7 @@ function buildIndex(nav: ReturnType<typeof useNav>): Item[] {
     { key: 'p-home', label: 'Akèy', category: 'Paj', Icon: HomeIcon, keywords: 'home accueil balans dashboard', go: () => g('home') },
     { key: 'p-act', label: 'Aktivite - istwa tranzaksyon', category: 'Paj', Icon: BarChart3, keywords: 'history historique activity istwa transactions', go: () => g('activity') },
     { key: 'p-wal', label: 'Bous / kont ki konekte', category: 'Paj', Icon: Wallet, keywords: 'wallet bous banques comptes linked', go: () => g('wallet') },
-    { key: 'p-prof', label: 'Profil mwen', category: 'Paj', Icon: Crown, keywords: 'profile profil compte', go: () => g('profile') },
+    { key: 'p-prof', label: 'Profil mwen', category: 'Paj', Icon: Crown, keywords: 'profile profil compte', go: () => g('settings') },
     { key: 'p-cont', label: 'Kontak yo', category: 'Paj', Icon: Users, keywords: 'contacts amis friends zanmi', go: () => p('contacts') },
     { key: 'p-inter', label: 'Entèraksyon pa kontak', category: 'Paj', Icon: Users, keywords: 'interactions historique par personne', go: () => p('transfer-interactions') },
     { key: 'p-idv', label: 'Verifye idantite mwen', category: 'Paj', Icon: BadgeCheck, keywords: 'identity kyc persona verifier identite', go: () => p('identity-verification') },
@@ -102,12 +104,12 @@ function buildIndex(nav: ReturnType<typeof useNav>): Item[] {
     { key: 's-plans', label: 'Club piYès - abònman', category: 'Sèvis', Icon: Crown, keywords: 'plans subscription abonnement club fidélité', go: () => p('plans') },
 
     { key: 't-set', label: 'Paramèt', category: 'Paramèt', Icon: SlidersHorizontal, keywords: 'settings paramètres réglages', go: () => p('settings') },
-    { key: 't-lang', label: 'Lang (chanje lang app la)', category: 'Paramèt', Icon: Globe, targetId: 'profile-language', keywords: 'lang language langue kreyol francais english traduction', go: () => g('profile') },
+    { key: 't-lang', label: 'Lang (chanje lang app la)', category: 'Paramèt', Icon: Globe, targetId: 'profile-language', keywords: 'lang language langue kreyol francais english traduction', go: () => g('settings') },
     { key: 't-sec', label: 'Sekirite & PIN', category: 'Paramèt', Icon: ShieldCheck, keywords: 'security pin password sessions appareils mfa', go: () => p('security') },
     { key: 't-pin', label: 'Chanje kòd sekrè (PIN)', category: 'Paramèt', Icon: ShieldCheck, targetId: 'security-changepin', keywords: 'change pin changer code mot de passe', go: () => p('security') },
     { key: 't-dev', label: 'Aparèy ki konekte (sesyon)', category: 'Paramèt', Icon: Smartphone, targetId: 'security-sessions', keywords: 'sessions devices logout deconnecter appareils', go: () => p('security') },
     { key: 't-keys', label: 'Kle peman (@tag, imèl…)', category: 'Paramèt', Icon: KeyRound, keywords: 'keys pix clés identité tag email', go: () => p('keys-management') },
-    { key: 't-kset', label: 'Jere kle idantite', category: 'Paramèt', Icon: KeyRound, keywords: 'keys settings gérer clés verify otp', go: () => p('keys-settings') },
+
     { key: 't-ob', label: 'Open Banking & kle API', category: 'Paramèt', Icon: KeyRound, keywords: 'open banking api developer obp x-api-key', go: () => p('open-banking') },
     { key: 't-notif', label: 'Notifikasyon', category: 'Paramèt', Icon: Bell, keywords: 'notifications alerts push', go: () => p('notifications') },
     { key: 't-nset', label: 'Paramèt notifikasyon', category: 'Paramèt', Icon: Bell, keywords: 'notification preferences préférences push sms email', go: () => p('notifications-settings') },
@@ -120,7 +122,7 @@ function buildIndex(nav: ReturnType<typeof useNav>): Item[] {
     { key: 't-qr', label: 'Kòd QR peman pèmanan', category: 'Paramèt', Icon: QrCode, targetId: 'settings-qr', keywords: 'qr code permanent partager tag receive', go: () => p('settings') },
     { key: 't-theme', label: 'Tèm & aparans (blè, nuit…)', category: 'Paramèt', Icon: Sparkles, targetId: 'settings-appearance', keywords: 'theme dark light appearance couleur police font size', go: () => p('settings') },
     { key: 't-font', label: 'Gwosè tekswa', category: 'Paramèt', Icon: SlidersHorizontal, targetId: 'settings-fontsize', keywords: 'font size texte police agrandir', go: () => p('settings') },
-    { key: 't-out', label: 'Dekonekte / sesyon yo', category: 'Paramèt', Icon: X, targetId: 'profile-logout', keywords: 'logout deconnexion quitter sortir sessions', go: () => g('profile') },
+    { key: 't-out', label: 'Dekonekte / sesyon yo', category: 'Paramèt', Icon: X, targetId: 'profile-logout', keywords: 'logout deconnexion quitter sortir sessions', go: () => g('settings') },
   ]
 }
 

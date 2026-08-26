@@ -24,7 +24,7 @@ type Step = 'identifier' | 'otp' | 'reset' | 'done'
 
 /** Flow v0 : identifiant -> OTP 6 chif -> nouvo modpas + konfime -> siksè (auto-login). */
 export function ForgotPasswordScreen() {
-  const { replace } = useNav()
+  const { replace, reset } = useNav()
   const { showToast } = useToast()
   const [step, setStep] = useState<Step>('identifier')
   const [email, setEmail] = useState('')
@@ -264,12 +264,23 @@ export function ForgotPasswordScreen() {
               <Check className="size-10" strokeWidth={3} />
             </span>
             <h1 className="mt-6 text-2xl font-extrabold">Modpas chanje!</h1>
-            <p className="mt-2 max-w-64 text-sm text-muted-foreground">
-              Ou ka konekte ak nouvo modpas ou kounye a.
-            </p>
-            <PrimaryButton className="mt-8" onClick={() => replace('login')}>
-              Konekte kounye a
+            {/* Auto-login (v0) — sesyon mock kreye dirèkteman apre reset. */}
+            <PrimaryButton
+              className="mt-8"
+              onClick={() => {
+                showToast('Ou konekte otomatikman.', 'success')
+                reset('home')
+              }}
+            >
+              Antre nan app la
             </PrimaryButton>
+            <button
+              type="button"
+              onClick={() => replace('login')}
+              className="mt-4 py-2 text-center text-sm font-semibold text-muted-foreground hover:text-foreground"
+            >
+              Konekte manyèlman pito
+            </button>
           </div>
         ) : null}
       </div>

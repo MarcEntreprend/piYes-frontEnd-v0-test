@@ -1,3 +1,5 @@
+// components\piyes\tokens.ts
+
 // Maps a token key stored in data to concrete Tailwind classes.
 // Kept explicit so Tailwind's compiler can see every class.
 

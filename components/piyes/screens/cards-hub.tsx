@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   Plus,
   Eye,
@@ -17,6 +17,8 @@ import {
 import { StatusBar } from '../status-bar'
 import { ScreenHeader } from '../screen-header'
 import { PrimaryButton } from '../primary-button'
+import { SecurePinSheet } from '../secure-pin-sheet'
+import { useToast } from '../toast'
 import { useNav } from '../navigation'
 import { virtualCards } from '@/lib/data/cards'
 import { mockCardColors } from '@/data'
@@ -25,7 +27,15 @@ import { cn } from '@/lib/utils'
 
 export function CardsHubScreen() {
   const { push } = useNav()
-  const [cards, setCards] = useState<VirtualCard[]>(virtualCards)
+  const [cards, setCards] = useState<VirtualCard[]>(() => {
+    // Persistance localStorage — les cartes survivent au refresh.
+    try {
+      const saved = JSON.parse(localStorage.getItem('piyes-cards') ?? '[]') as VirtualCard[]
+      return saved.length > 0 ? saved : virtualCards
+    } catch {
+      return virtualCards
+    }
+  })
   const [index, setIndex] = useState(0)
   const [revealed, setRevealed] = useState<string | null>(null)
   const [detailsOpen, setDetailsOpen] = useState(false)
@@ -36,6 +46,19 @@ export function CardsHubScreen() {
 
   const card = cards[index]
 
+  // Persistance à chaque mutation.
+  useEffect(() => {
+    try {
+      localStorage.setItem('piyes-cards', JSON.stringify(cards))
+    } catch {
+      /* noop */
+    }
+  }, [cards])
+
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null)
+  const [showRevealPin, setShowRevealPin] = useState(false)
+  const { showToast } = useToast()
+
   const toggleFreeze = (id: string) => {
     setCards((cs) => cs.map((c) => (c.id === id ? { ...c, frozen: !c.frozen } : c)))
   }
@@ -43,6 +66,7 @@ export function CardsHubScreen() {
   const removeCard = (id: string) => {
     const next = cards.filter((c) => c.id !== id)
     setCards(next)
+    setConfirmDelete(null)
     if (next.length === 0) return
     setIndex((i) => Math.min(i, next.length - 1))
   }
@@ -75,43 +99,50 @@ export function CardsHubScreen() {
 
   const actions = card
     ? [
-        {
-          key: 'reveal',
-          label: revealed === card.id ? 'Kache done' : 'Wè done',
-          icon: revealed === card.id ? EyeOff : Eye,
-          onClick: () => setRevealed((r) => (r === card.id ? null : card.id)),
+      {
+        key: 'reveal',
+        label: revealed === card.id ? 'Kache done' : 'Wè done',
+        icon: revealed === card.id ? EyeOff : Eye,
+        onClick: () => {
+          if (revealed === card.id) {
+            setRevealed(null)
+          } else {
+            // Conformité fintech : PIN requis pour révéler les données.
+            setShowRevealPin(true)
+          }
         },
-        {
-          key: 'freeze',
-          label: card.frozen ? 'Degiele' : 'Giele',
-          icon: Snowflake,
-          onClick: () => toggleFreeze(card.id),
-        },
-        {
-          key: 'delete',
-          label: 'Efase',
-          icon: Trash2,
-          onClick: () => removeCard(card.id),
-        },
-        {
-          key: 'topup',
-          label: 'Ajoute lajan',
-          icon: Wallet,
-          onClick: () => push('deposit'),
-        },
-        {
-          key: 'transfer',
-          label: 'Transfè',
-          icon: ArrowUpRight,
-          onClick: () => push('send'),
-        },
-        {
-          key: 'settings',
-          label: 'Konfigirasyon',
-          icon: Settings2,
-          onClick: () => push('support'),
-        },
-      ]
+      },
+      {
+        key: 'freeze',
+        label: card.frozen ? 'Degiele' : 'Giele',
+        icon: Snowflake,
+        onClick: () => toggleFreeze(card.id),
+      },
+      {
+        key: 'delete',
+        label: 'Efase',
+        icon: Trash2,
+        onClick: () => setConfirmDelete(card.id),
+      },
+      {
+        key: 'topup',
+        label: 'Ajoute lajan',
+        icon: Wallet,
+        onClick: () => push('deposit'),
+      },
+      {
+        key: 'transfer',
+        label: 'Transfè',
+        icon: ArrowUpRight,
+        onClick: () => push('send'),
+      },
+      {
+        key: 'settings',
+        label: 'Konfigirasyon',
+        icon: Settings2,
+        onClick: () => push('support'),
+      },
+    ]
     : []
 
   return (
@@ -221,6 +252,55 @@ export function CardsHubScreen() {
           </div>
         ) : null}
       </div>
+
+      {/* PIN requis pour révéler les données sensibles (conformité fintech) */}
+      {showRevealPin && card ? (
+        <SecurePinSheet
+          sub="Pou wè done sensib kat la"
+          onSuccess={() => {
+            setShowRevealPin(false)
+            setRevealed(card.id)
+          }}
+          onClose={() => setShowRevealPin(false)}
+          onError={(m) => showToast(m, 'error')}
+        />
+      ) : null}
+
+      {/* Confirmation suppression carte */}
+      {confirmDelete ? (
+        <div className="absolute inset-0 z-50 flex items-center justify-center p-8">
+          <button
+            type="button"
+            aria-label="Fèmen"
+            onClick={() => setConfirmDelete(null)}
+            className="absolute inset-0 bg-foreground/40 backdrop-blur-sm animate-[piyes-rise_0.2s]"
+          />
+          <div className="animate-pop relative w-full rounded-[2rem] bg-card p-6 shadow-2xl">
+            <div className="flex flex-col items-center pt-2 text-center">
+              <span className="flex size-14 items-center justify-center rounded-3xl bg-destructive/10 text-destructive">
+                <Trash2 className="size-7" />
+              </span>
+              <h2 className="mt-4 text-lg font-extrabold">Efase kat la?</h2>
+              <p className="mt-1 max-w-64 text-sm text-muted-foreground">
+                Kat •••• {card?.lastFour} ap disparèt definitivman.
+              </p>
+              <div className="mt-6 flex w-full flex-col gap-2">
+                <PrimaryButton
+                  className="bg-destructive shadow-destructive/25"
+                  onClick={() => {
+                    if (confirmDelete) removeCard(confirmDelete)
+                  }}
+                >
+                  Wi, efase
+                </PrimaryButton>
+                <PrimaryButton variant="secondary" onClick={() => setConfirmDelete(null)}>
+                  Anile
+                </PrimaryButton>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {/* Add card modal — step 1 : type */}
       {addOpen === 1 ? (
@@ -360,7 +440,7 @@ function CardVisual({
       type="button"
       onClick={onClick}
       className={cn(
-        'relative mt-2 flex h-48 w-full flex-col justify-between overflow-hidden rounded-3xl bg-gradient-to-br p-5 text-left text-white shadow-xl transition active:scale-[0.98]',
+        'relative mt-2 flex h-48 w-full flex-col justify-between overflow-hidden rounded-3xl bg-linear-to-br p-5 text-left text-white shadow-xl transition active:scale-[0.98]',
         gradient,
       )}
     >

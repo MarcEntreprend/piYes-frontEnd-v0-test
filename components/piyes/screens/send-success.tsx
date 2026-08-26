@@ -1,3 +1,5 @@
+// components\piyes\screens\send-success.tsx
+
 'use client'
 
 import { useEffect, useState } from 'react'
@@ -19,11 +21,14 @@ export function SendSuccessScreen() {
   const amount = payload.amount ?? 0
   const note = payload.note
   const [seconds, setSeconds] = useState(10)
+  // Countdown en pause dès que l'utilisateur touche l'écran (lecture du resi).
+  const [paused, setPaused] = useState(false)
 
   useEffect(() => {
+    if (paused) return
     const i = setInterval(() => setSeconds((s) => (s > 0 ? s - 1 : 0)), 1000)
     return () => clearInterval(i)
-  }, [])
+  }, [paused])
 
   useEffect(() => {
     if (seconds === 0) reset('home')
@@ -31,6 +36,7 @@ export function SendSuccessScreen() {
 
   return (
     <div
+      onTouchStart={() => setPaused(true)}
       className={cn(
         'flex h-full flex-col',
         failed ? 'bg-destructive text-white' : 'bg-primary text-primary-foreground',
@@ -119,7 +125,13 @@ export function SendSuccessScreen() {
 
       <div className="px-6 pb-8">
         <p className={cn('mb-3 text-center text-xs font-semibold', failed ? 'text-white/60' : 'text-primary-foreground/60')}>
-          Otomatikman lakay nan <span className="tabular-nums">{seconds}s</span>
+          {paused ? (
+            'Countdown an pawze — pran tan ou.'
+          ) : (
+            <>
+              Otomatikman lakay nan <span className="tabular-nums">{seconds}s</span>
+            </>
+          )}
         </p>
         <div className="mb-4 flex gap-3">
           {success && payload.transactionId ? (

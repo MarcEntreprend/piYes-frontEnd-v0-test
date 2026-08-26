@@ -464,13 +464,18 @@ export type ParsedTransaction = {
 
 export type AppNotification = {
   id: string
-  icon: 'money-in' | 'money-out' | 'security' | 'info'
+  type: 'money-in' | 'money-out' | 'security' | 'info' | 'reminder' | 'promo'
   title: string
   body: string
-  timeLabel: string
-  unread: boolean
+  amount?: string
+  isRead: boolean
+  route?: string // écran de destination (ex. 'activity', 'scheduled-payments')
+  targetId?: string // bloc à surligner après navigation
+  timestamp: string // ISO
+  data?: Record<string, unknown>
 }
 
+// Alias rétro-compatible (icon → type).
 export type NotificationPrefs = {
   push: boolean
   email: boolean
@@ -506,6 +511,7 @@ export type AppConfig = {
   statusBarTime: string
   todayISO: string
   defaultLoginPassword: string
+  mockOtpCode: string // kod OTP demen — tout flux (login/register/forgot)
   quickAmounts: number[] // HTG gourdes
   fallbackContactName: string
   fallbackContactInitials: string
@@ -539,5 +545,12 @@ export type AppConfig = {
     interbankOutPercent: number // virement sortant interbancaire
     internationalPercent: number // virement international
     withdrawFee: number // retrait cash agence/ATM (fixe, HTG)
+  }
+  /** Taux d'échec simulés — source unique pour tester les chemins d'erreur. */
+  mockFailureRates: {
+    transfer: number
+    interbank: number
+    international: number
+    recharge: number
   }
 }
