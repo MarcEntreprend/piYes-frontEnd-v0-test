@@ -24,6 +24,7 @@ import {
   Calculator,
   BadgeCheck,
   CreditCard,
+  QrCode,
 } from 'lucide-react'
 import { StatusBar } from '../status-bar'
 import { TabBar } from '../tab-bar'
@@ -164,12 +165,12 @@ export function HomeScreen() {
             {/* Ligne avatar + nom + cloche + recherche */}
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-4">
-                {/* Avatar cliquable vers profil */}
+                {/* Avatar cliquable vers le code QR */}
                 <button
                   type="button"
-                  onClick={() => push('profile')}
+                  onClick={() => push('my-qr-code')}
                   className="transition-transform active:scale-95"
-                  aria-label="Pwofil"
+                  aria-label="Kòd QR"
                 >
                   <div className="pointer-events-none">
                     <Avatar
